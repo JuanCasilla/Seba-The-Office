@@ -1,0 +1,23 @@
+# Temporales y respaldos
+*.tmp
+*.temp
+*.bak
+*.orig
+*.log
+*.swp
+*~
+
+# Sistema operativo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores y configuración local
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# Entorno y paquetes
+.env
+.env.*
+node_modules/

@@ -1,0 +1,15 @@
+SEBA INTO THE OFFICE v0.7.0 PRE-SPRITES — MANIFEST DE ENTREGA
+index.html
+styles.css
+game.js
+assets/seba/ (8 recursos existentes)
+cartas/LEEME.txt (fallbacks de arte de cartas)
+references/seba_face_reference.png
+previews/ (capturas previas a la Fase 2)
+README_v0.7.0_PRE_SPRITES.txt
+NOTAS_DEL_PARCHE_SEBA_INTO_THE_OFFICE_v0.7.0.txt
+REPORTE_TECNICO_SEBA_INTO_THE_OFFICE_v0.7.0_PRE_SPRITES.txt
+DIRECCION_ARTISTICA_FASE_2_GEMINI_v0.7.0.txt
+QA_v0.7.0_PRE_SPRITES.txt
+
+No se incluyó node_modules ni dependencias externas. Las carpetas originales assets/, cartas/ y previews/ se conservaron; se añadieron referencias, capturas y documentación v0.7.0.

@@ -1,0 +1,93 @@
+SEBA INTO THE OFFICE v0.7.0 — NOTAS DEL PARCHE
+EDICIÓN PRE-SPRITES · 28/12/2026
+
+ESTADO DE ESTA ENTREGA
+Esta es la primera entrega funcional de v0.7.0. Consolida mecánicas, catálogo, balance y ajustes de interfaz que no dependen de ilustraciones nuevas. Se conserva la arquitectura modular de la build recibida: index.html + styles.css + game.js + assets/ + cartas/.
+
+IMPORTANTE: EL REDISEÑO ARTÍSTICO COMPLETO QUEDA COMO FASE 2 DE v0.7.0
+Esta entrega NO contiene sprites nuevos generados. No se debe interpretar el trabajo CSS actual como el arte final. El objetivo acordado para la siguiente sesión es rediseñar todas las pantallas y escenas con un paquete coherente de sprites originales, tomando el PNG de referencia de Seba y la documentación del juego como guía. El documento DIRECCION_ARTISTICA_FASE_2_GEMINI_v0.7.0.txt especifica el brief y puede utilizarse para pedirle a Gemini un prompt de generación de assets.
+
+CAMBIOS IMPLEMENTADOS
+
+1. Catálogo y coleccionismo
+- Catálogo ampliado a 59 cartas sin renumerar ni eliminar #01–#44; se agregan #45–#59.
+- #18 Seba Mamá Claus cambia a rareza Épico.
+- Las 59 fichas cuentan con lore ampliado y texto preparado para lectura en el modal.
+- El registro y la interfaz aceptan varias sinergias por carta; se reflejan en la Oficina y en el filtro de Colección.
+- Se reemplaza el grupo Monarquía por FDDERECHO.
+
+2. Sinergias
+- Queda implementado el mapa de 16 sinergias definido en el prompt de esta versión.
+- Se mantiene el caso especial de Seba-Slots (#44): suma de forma permanente como 1/3 de Judíos al desbloquearse, sin ocupar un escritorio.
+- Las sinergias muestran estado inactivo, parcial o completo y conservan los tooltips de integrantes.
+- Se aplican bonus de grado 1 y grado 2 definidos por grupo; los porcentajes se detallan en el reporte técnico.
+
+3. Nuevas pasivas y activas
+- Se implementan las habilidades de #45 a #59, respetando sus descripciones funcionales.
+- Se incorporan las nuevas variables de estado necesarias y se mantienen dentro de STATE para persistencia.
+- Los cooldowns/consumos diarios que cruzan meses se comparan con un serial absoluto de jornada.
+- La pausa Zen congela a la vez reloj laboral y plazo del alumno durante 10 segundos, sin consumir Comer.
+- Thanoski resuelve correctamente el expediente vigente y descuenta 5 segundos del reloj laboral.
+- Testigo de Jehovinski actualiza el plazo del ticket ALUMNO al asignarlo o retirarlo durante la atención.
+- Se evita duplicar la recompensa de reparación perfecta de Mario Seba Bros: el extra se liquida por el circuito normal de cierre de jornada.
+
+4. Economía y progresión
+- El Cuartito y Heladera utilizan crecimiento local de costo 1,36 y multiplicador global 1,02 por total de niveles de setup.
+- El último tier de las mejoras con cuatro o más estados tiene un salto adicional ×2,2.
+- El teléfono conserva costo base de 2.600 ◈.
+- La expansión de Oficina mantiene base 900 ◈, crecimiento independiente 1,15 y máximo de 10 puestos.
+- Se aplican descuentos de Seba Futurista, Elfoski (con Mamá Claus adyacente) y Cangrejo Sebastián según sus condiciones.
+- Los precios exactos dependen del total de niveles ya comprados; el escenario base reproducible figura en el reporte técnico.
+
+5. El Kiosco
+- Los sobres Regular y Especial son más grandes y tienen protagonismo visual.
+- Los sobres son clicables desde sus paneles principales y cuentan con estado hover.
+- Los rates quedan visibles en cada sobre.
+- Sobre Regular: Común 68%, Poco Común 25%, Raro 5,8%, Épico 1%, Legendario 0,2%.
+- Sobre Especial: Raro 84%, Épico 15%, Legendario 1%.
+
+6. Oficina
+- Se mantiene la interacción de arrastrar/intercambiar cartas y se añade una X roja de retiro rápido en cada puesto ocupado.
+- La grilla se adapta a puestos múltiples y el panel de sinergias ya no se superpone a la última fila del tablero.
+- Los puestos restantes se consultan mediante desplazamiento interno cuando la altura disponible no permite mostrarlos todos de una vez.
+- Se conserva el inventario TCG, con proporción de carta 5:7 y bordes más finos.
+
+7. Sala de Servidores
+- Se conserva la composición Heladera a la izquierda, racks SRV-01 a SRV-04 al centro y El Cuartito a la derecha.
+- H abre/cierra Heladera; C abre/cierra El Cuartito. Al pulsar la misma tecla otra vez, el módulo se cierra.
+- Se mantienen las puertas en estados SVG abierto/cerrado existentes y el panel de upgrades correspondiente.
+
+8. Escritorio / UX
+- Se conserva un único actor Seba y un único nodo de sprite.
+- Se corrige el clipping provocado por contain:layout paint en .seba-actor; la capa vuelve a permitir overflow visible durante animaciones.
+- Se reubican accesos rápidos y notificaciones para reducir solapamiento con el diálogo del ciudadano y la fila.
+- Los objetos de setup siguen vinculados a su tier. Se añade data-tier a cada prop para que la siguiente fase artística pueda cambiar el sprite exacto de cada nivel sin rehacer la lógica.
+- El arte actual queda como fallback temporal hasta instalar el paquete de sprites de fase 2.
+
+COMPATIBILIDAD
+- Se conserva la clave de guardado local: seba_into_the_office_save_v1.
+- Se conserva DEV_PASSWORD: talkowskideveloper.
+- migrateState completa los campos faltantes, normaliza las cartas desbloqueadas y actualiza saveVersion a 0.7.0 sin reiniciar progreso.
+- Se probó una partida sintética 0.6.0 con 44 cartas, jornada activa y expediente ALUMNO: conserva saldo, estadísticas, puestos, setup, ticket y 44 desbloqueos. Las cartas 45–59 no se entregan automáticamente; se obtienen mediante el sistema de colección.
+
+FASE 2 — OBJETIVO ARTÍSTICO EXPLÍCITO
+- Rediseño de las cinco pestañas: Escritorio, Oficina, Sala de Servidores, El Kiosco y Colección.
+- Construcción por capas de escenas pixel-art, evitando convertir todo el escenario en una imagen plana.
+- En Escritorio, cada tier debe sustituir VISUALMENTE el objeto real sobre el escritorio: silla, monitor, teclado, mouse, mousepad, parlantes, café, teléfono, anillo y provisiones. Una compra de monitor debe cambiar ese monitor en la escena; una compra de mousepad debe cambiar el mousepad, y así sucesivamente. No basta con un icono de nivel en el panel.
+- Seba debe conservar una sola presencia en la escena, con animaciones diferenciadas para trabajar, celebrar, equivocarse, descansar y tomar café.
+- Oficina debe tener escritorios y suelo cohesionados, cartas insertas como elementos del espacio y sinergias legibles sin superposición.
+- Heladera y El Cuartito deberán contar con sprites específicos cerrados/abiertos; los cuatro racks SRV deben integrarse en la misma perspectiva.
+- Kiosco y colección tendrán identidad artística propia y conectada con el mismo universo.
+- Añadir feedback juicy de clicker: rebotes, squash/stretch, destellos de monedas, brillo holográfico y animaciones breves de compra/desbloqueo, con opción reduced-motion.
+- No copiar assets, composición ni personajes de Cookie Clicker o Scritchy Scratchy: tomar únicamente referencias de ritmo, claridad, recompensa visual y sensación incremental.
+
+ARCHIVOS DE ESTA ENTREGA
+- index.html / styles.css / game.js: build jugable v0.7.0 PRE-SPRITES.
+- assets/seba/: recursos de Seba existentes en la build de origen.
+- references/seba_face_reference.png: referencia facial aportada por el usuario para el rediseño artístico.
+- previews/: capturas de validación funcional PRE-SPRITES; no son mockups finales.
+- REPORTE_TECNICO_SEBA_INTO_THE_OFFICE_v0.7.0_PRE_SPRITES.txt: detalle de implementación, balance y QA.
+- DIRECCION_ARTISTICA_FASE_2_GEMINI_v0.7.0.txt: brief de arte y guía para generar el prompt de la fase 2.
+
+NOTA DE BASE
+El prompt original menciona una base v0.6.5, pero el ZIP efectivamente recibido contiene la build SEBA_INTO_THE_OFFICE_v0.6.0_HOTFIX2_ENTREGA. Se desarrolló sobre esa build real y no se inventó una versión fuente intermedia.
