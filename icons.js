@@ -1,6 +1,7 @@
 // Iconos pixel art propios, en grilla de 12×12. '#' toma el color del texto; las letras usan colores fijos.
 const PX_COLORS = { y: '#f5c542', w: '#f7ead0', r: '#e74c3c', g: '#2ecc71', b: '#38bdf8', o: '#c89a67', d: '#0d0f16', p: '#a678de' };
 const PX_ICONS = {
+  hammer: ['............','..wwwwww....','.wwwwwwww...','.wwwwwwwww..','....ooww.ww.','....oo......','....oo......','....oo......','....oo......','....oo......','....oo......','............'],
   desk:   ['............','.##########.','.#bbbbbbbb#.','.#bwbbbbbb#.','.#bbbbbbbb#.','.##########.','.....##.....','....####....','............','oooooooooooo','.oo......oo.','.oo......oo.'],
   office: ['............','....####....','....#..#....','.##########.','.#oooooooo#.','.#oooooooo#.','.####yy####.','.#oooooooo#.','.#oooooooo#.','.##########.','............','............'],
   server: ['.##########.','.#dddddddd#.','.#dgd....d#.','.##########.','.#dddddddd#.','.#dbd....d#.','.##########.','.#dddddddd#.','.#dyd....d#.','.##########.','..##....##..','............'],

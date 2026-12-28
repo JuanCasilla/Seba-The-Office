@@ -49,10 +49,10 @@
 /* Versiones chicas: solo cabecera y arte. */
 @container (max-width: 150px) {
   .tc-syns, .tc-ability, .tc-type, .tc-foot { display: none; }
-  .tc-head { grid-template-rows: 1fr; }
-  .tc-name { grid-row: 1; align-self: center; font-size: 9cqw; }
-  .tc-pps { grid-row: 1; font-size: 9cqw; }
-  .tc-art { top: 22cqw; bottom: 6cqw; height: auto; }
+  .tc-head { top: 4cqw; height: 22cqw; grid-template-rows: auto auto; }
+  .tc-name { grid-column: 1 / -1; grid-row: 1; font-size: 10cqw; text-align: center; }
+  .tc-pps { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 9cqw; }
+  .tc-art { top: 28cqw; bottom: 6cqw; height: auto; }
 }
 
 /* Colección */
@@ -80,10 +80,10 @@
 
 /* En la grilla: nombre, arte y número. La habilidad y el lore están en la ficha. */
 .collection-grid .tc-syns, .collection-grid .tc-ability, .collection-grid .tc-type { display: none; }
-.collection-grid .tc-head { grid-template-rows: 1fr; }
-.collection-grid .tc-name { grid-row: 1; align-self: center; font-size: 8cqw; }
-.collection-grid .tc-pps { grid-row: 1; font-size: 9cqw; }
-.collection-grid .tc-art { top: 21cqw; bottom: 14cqw; height: auto; }
+.collection-grid .tc-head { height: 21cqw; grid-template-rows: auto auto; }
+.collection-grid .tc-name { grid-column: 1 / -1; grid-row: 1; font-size: 8.5cqw; text-align: center; }
+.collection-grid .tc-pps { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 8cqw; }
+.collection-grid .tc-art { top: 27cqw; bottom: 14cqw; height: auto; }
 .collection-grid .tc-foot { display: flex; font-size: 7cqw; bottom: 4cqw; }
 
 /* Ficha y premio: un poco menos de arte para que la habilidad no pise el número. */

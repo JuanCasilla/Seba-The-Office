@@ -7,15 +7,15 @@
 .dk-sign span { color: var(--coin); margin-left: 6px; }
 .stage-top-right { right: 8px; }
 .dk-viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; container-type: size; }
-/* Recorta los costados como mucho un 25%; si el marco es más alto, sobra una franja arriba. */
-.dk-scene { --w: max(100cqw, min(100cqh * 16 / 9, 100cqw * 1.33)); position: absolute; width: var(--w); height: calc(var(--w) * 9 / 16); left: calc((100cqw - var(--w)) * .6); bottom: 0; }
+/* Recorta los costados como mucho un 13% para no perder objetos; si el marco es más alto, arriba queda el fondo desenfocado. */
+.dk-scene { --w: max(100cqw, min(100cqh * 16 / 9, 100cqw * 1.15)); position: absolute; width: var(--w); height: calc(var(--w) * 9 / 16); left: calc((100cqw - var(--w)) * .55); bottom: 0; }
 .dk-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dk-item, .seba-pixel-sprite { position: absolute; display: block; }
 .dk-item { filter: drop-shadow(0 3px 2px rgba(20, 10, 4, .55)); }
 
 /* El solicitante está del otro lado del vidrio: la capa se recorta por el marco y la repisa. */
 .booth-citizen { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: polygon(42.1% 0, 86.6% 0, 86.6% 57.8%, 42.1% 50.8%); }
-.booth-citizen img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkArrive .3s ease-out, dkBreathe 3.6s ease-in-out .3s infinite; transform-origin: bottom; filter: saturate(.82) brightness(.95) sepia(.14) drop-shadow(-6px 0 0 rgba(30, 24, 40, .18)); }
+.booth-citizen img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkBreathe 3.6s ease-in-out .3s infinite; transform-origin: bottom; filter: saturate(.82) brightness(.95) sepia(.14) drop-shadow(-6px 0 0 rgba(30, 24, 40, .18)); }
 /* Reflejo del vidrio sobre la persona. */
 .booth-citizen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 48%, rgba(255, 248, 230, .16) 50%, rgba(255, 248, 230, .16) 53%, transparent 55%, transparent 58%, rgba(255, 248, 230, .1) 59%, transparent 62%); }
 /* La bandeja se vuelve a dibujar por delante. */
@@ -25,7 +25,7 @@
 .citizen-speech::before { content: ''; position: absolute; right: -12px; top: 14px; border: 6px solid transparent; border-left: 9px solid var(--text-main); }
 
 /* El sprite ocupa un lienzo de 900×900 con la base en y=880. */
-.seba-actor { position: absolute; left: 21.1%; bottom: -1.8%; width: 41.5%; aspect-ratio: 1; z-index: 5; pointer-events: none; }
+.seba-actor { position: absolute; left: 21.1%; bottom: -3.4%; width: 41.5%; aspect-ratio: 1; z-index: 5; pointer-events: none; }
 .seba-sprite-box, .seba-pixel-sprite { width: 100%; height: 100%; }
 .seba-pixel-sprite { inset: 0; transform-origin: 50% 98%; animation: dkBreathe 3s ease-in-out infinite; }
 .seba-pixel-sprite.state-work { animation: dkType .45s steps(2) infinite; }
@@ -37,15 +37,21 @@
 
 .dk-light { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; background: #fff; transition: background 1s; }
 .desk-stage[data-day-phase="golden"] .dk-light { background: #ffdcb4; }
-.desk-stage[data-day-phase="dusk"] .dk-light { background: #a9a6d8; }
+.desk-stage[data-day-phase="dusk"] .dk-light { background: #c7a3b4; }
+.desk-stage[data-day-phase="night"] .dk-light { background: #6a70ab; }
 .seba-caption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 8; padding: 3px 10px; background: rgba(24, 27, 34, .82); border-radius: 10px; font-size: 12px; white-space: nowrap; }
 .seba-caption:empty { display: none; }
-.slots-symbol { position: absolute; z-index: 8; left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; }
-.slots-symbol svg { width: clamp(52px, 5vw, 72px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+.slots-symbol { position: absolute; z-index: 8; left: 6px; bottom: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; }
+.slots-symbol svg { width: clamp(40px, 3.6vw, 60px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
 .slots-symbol b { padding: 1px 7px; border: 2px solid #14111f; border-radius: 4px; background: var(--coin); color: #14111f; font: 900 11px/1.3 "Seba Pixel", monospace; letter-spacing: 1px; }
 .slots-symbol:hover svg, .slots-symbol:focus-visible svg { transform: translateY(-3px); }
 .buff-badge, .stage-stun-alert, .skill-banner { position: absolute; z-index: 9; left: 34%; max-width: 40%; padding: 6px 10px; background: rgba(24, 27, 34, .92); border: 2px solid var(--coin); border-radius: 8px; font-weight: 800; font-size: 13px; }
-.buff-badge { top: 55%; }
+.buff-badge { left: 8px; right: auto; top: 70px; max-width: none; width: 176px; }
+.buff-badge i { display: block; height: 7px; margin-top: 5px; background: #14111f; border-radius: 4px; overflow: hidden; }
+.buff-badge em { display: block; height: 100%; background: var(--coin); transition: width .15s linear; }
+/* Los objetos de las láminas ya traen su sombra. */
+.dk-item.dk-set { filter: none; }
+.dk-item.dk-ringing { animation: dkShake .3s linear infinite; filter: drop-shadow(0 0 8px var(--coin)); }
 .stage-stun-alert { top: 65%; display: flex; gap: 8px; align-items: center; border-color: var(--reject); }
 .skill-banner { top: 25%; }
 
@@ -68,7 +74,6 @@
 .desk-stage.stage-flash-err { box-shadow: inset 0 0 0 4px var(--reject); }
 .desk-stage.stage-shake { animation: dkShake .22s; }
 
-@keyframes dkArrive { from { opacity: 0; translate: 40px 0; } }
 @keyframes dkBreathe { 50% { transform: scale(1.006, 1.012); } }
 @keyframes dkType { 50% { transform: translateY(2px); } }
 @keyframes dkCheer { 40% { transform: translateY(-3%); } }
@@ -131,3 +136,15 @@
 
 /* Las poses de atención usan un lienzo más ancho (1040 en vez de 900) para no cortar el brazo. */
 .seba-pixel-sprite[src*="/sentado-work"], .seba-pixel-sprite[src*="/sentado-stamp"], .seba-pixel-sprite[src*="/sentado-eat"] { width: 115.556%; }
+
+/* Pedido del día y ventajas */
+.order-chip { position: absolute; left: 8px; top: 38px; z-index: 9; display: flex; gap: 8px; align-items: center; padding: 3px 10px; background: rgba(24, 27, 34, .9); border: 2px solid var(--coin); border-radius: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.order-chip.done { border-color: var(--approve); color: var(--approve); }
+.order-chip.failed { border-color: var(--border-dark); color: var(--text-muted); }
+.dossier-note.bad { border-color: var(--reject); color: #a3261b; background: rgba(231, 76, 60, .14); font-weight: 800; }
+.dossier-note.hintv { font-weight: 700; }
+/* En pantallas menos apaisadas el expediente se angosta para que la ventanilla entre casi entera. */
+.dk-viewport::before { content: ''; position: absolute; inset: -12px; background: url('../assets/art/fondo.jpg') top center / cover; filter: blur(7px) brightness(.55); }
+@media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px); } }
+.buff-badge.debuff { border-color: var(--reject); color: #ffb4ac; }
+.buff-badge.debuff em { background: var(--reject); }

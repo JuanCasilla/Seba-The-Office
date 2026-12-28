@@ -13,7 +13,7 @@
 }
 body, button, input, select { font-family: var(--font-ui); }
 body { background: var(--bg-deep); color: var(--text-main); line-height: 1.45; }
-.stat-chip strong, #clock, #ambient-clock, #wallet, #header-pps { font-variant-numeric: tabular-nums; }
+#clock, #ambient-clock, #wallet, #header-pps { font-variant-numeric: tabular-nums; }
 .brand h1 small { font-size: .55em; color: var(--coin); }
 
 .toast {

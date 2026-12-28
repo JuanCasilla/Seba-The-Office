@@ -1,4 +1,4 @@
-# Seba: The Office v0.1
+# Seba: The Office v0.1.2
 
 Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La interfaz y los textos están en español.
 
@@ -26,7 +26,7 @@ Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La i
   - `DEV_PASSWORD = 'talkowskideveloper'`
 - **Migración:** `migrateState` debe seguir siendo retrocompatible con partidas anteriores.
 - **Sin farmeo offline:** no se calcula ni se acredita tiempo con el juego cerrado.
-- **Nombre del juego:** Seba: The Office v0.1.
+- **Nombre del juego:** Seba: The Office v0.1.2.
 - **Cartas TCG:** son 59. La lista es append-only: se agrega al final y no se renumera de #01 a #44.
 - **Sinergias:** una carta puede pertenecer a varias (multi-sinergia).
 - **Seba-Slots (#44):** NO se coloca en escritorios. Se abre desde un símbolo en Ventanilla.
