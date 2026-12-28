@@ -167,3 +167,27 @@ body:has(.pk-reveal) [class*="toast"] { display: none; }
 @keyframes tsZ { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(-46px, -70px) scale(1.25); } }
 @keyframes tsPulse { 50% { transform: scale(1.05); } }
 @media (prefers-reduced-motion: reduce) { .title-screen, .title-screen *, .title-screen.leaving { animation: none !important; } .ts-z { opacity: .8; } }
+
+/* Ayuda con pestañas */
+.help-modal { width: min(800px, 94vw); }
+.help-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0; }
+.help-tab { padding: 5px 12px; font: inherit; font-size: 13px; color: var(--text-muted); background: var(--box-hi); border: 3px solid var(--ink); border-radius: 10px; cursor: pointer; }
+.help-tab.on { color: var(--ink); background: var(--coin); }
+.help-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-content: start; gap: 6px 14px; min-height: 190px; margin: 6px 0; text-align: left; font-size: 13px; line-height: 1.45; }
+.help-list dt { font-weight: 800; color: var(--coin); }
+.help-list dd { margin: 0; }
+
+/* Objetivos */
+.goals-btn { position: relative; }
+.goals-btn i { position: absolute; top: -6px; right: -6px; min-width: 17px; padding: 0 4px; font-style: normal; font-size: 11px; font-weight: 900; line-height: 17px; color: #fff; background: var(--reject); border-radius: 9px; }
+.goals-modal { width: min(620px, 94vw); display: flex; flex-direction: column; max-height: 92vh; }
+.goal-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin: 6px 0; padding: 0 4px 0 0; list-style: none; text-align: left; }
+.goal { display: grid; grid-template-columns: minmax(0, 1fr) 90px 86px; align-items: center; gap: 10px; padding: 5px 10px; margin-bottom: 5px; background: var(--box-hi); border: 2px solid var(--ink); border-radius: 10px; font-size: 13px; }
+.goal b { display: block; }
+.goal span { font-size: 12px; color: var(--coin); }
+.goal em { font-style: normal; text-align: center; font-variant-numeric: tabular-nums; color: var(--text-muted); }
+.goal-bar { height: 8px; background: #14111f; border-radius: 4px; overflow: hidden; }
+.goal-bar i { display: block; height: 100%; background: var(--coin); }
+.goal.done { border-color: var(--approve); }
+.goal.done .goal-bar i { background: var(--approve); }
+.goal.claimed { opacity: .55; }

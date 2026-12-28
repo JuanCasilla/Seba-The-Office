@@ -148,3 +148,24 @@
 @media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px); } }
 .buff-badge.debuff { border-color: var(--reject); color: #ffb4ac; }
 .buff-badge.debuff em { background: var(--reject); }
+
+/* Cartelitos al pasar el mouse */
+.item-tip { position: fixed; z-index: 3000; width: max-content; max-width: 280px; padding: 8px 11px; background: rgba(24, 27, 34, .97); border: 2px solid var(--coin); border-radius: 10px; box-shadow: 0 6px 16px rgba(0, 0, 0, .45); font-size: 12px; line-height: 1.4; color: var(--text-main); pointer-events: none; }
+.item-tip[hidden] { display: none; }
+.item-tip b { display: block; font-size: 13px; color: var(--coin); }
+.item-tip span { display: block; margin-top: 3px; }
+.dk-props [data-tip] img:hover { filter: brightness(1.15) drop-shadow(0 0 6px rgba(245, 197, 66, .8)); }
+.quick-btn:disabled { pointer-events: auto; }
+/* Sombra al pie de la escena: apoya la silla y a Seba en vez de cortarlos en seco. */
+.dk-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11%; z-index: 6; background: linear-gradient(transparent, rgba(14, 11, 22, .55) 55%, rgba(14, 11, 22, .95)); pointer-events: none; }
+/* Auditoría sorpresa */
+.surprise-chip { position: absolute; right: 8px; top: 8px; z-index: 11; display: grid; gap: 1px; max-width: 46%; padding: 6px 11px; background: rgba(42, 22, 28, .95); border: 2px solid var(--reject); border-radius: 10px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; animation: surprisePulse 1.4s ease-in-out infinite; }
+.surprise-chip b { font-size: 13px; color: #ffb4ac; }
+.surprise-chip span { font-weight: 900; color: var(--coin); }
+@keyframes surprisePulse { 50% { box-shadow: 0 0 14px rgba(231, 76, 60, .8); } }
+@media (prefers-reduced-motion: reduce) { .surprise-chip { animation: none; } }
+
+/* Símbolo de Slots: la maquinita con borde brillante */
+.slots-symbol svg { filter: drop-shadow(1px 0 0 #ffd84d) drop-shadow(-1px 0 0 #ffd84d) drop-shadow(0 1px 0 #ffd84d) drop-shadow(0 -1px 0 #ffd84d) drop-shadow(0 0 7px rgba(255, 216, 77, .9)); animation: slotsGlow 1.8s ease-in-out infinite; }
+@keyframes slotsGlow { 50% { filter: drop-shadow(1px 0 0 #fff0a8) drop-shadow(-1px 0 0 #fff0a8) drop-shadow(0 1px 0 #fff0a8) drop-shadow(0 -1px 0 #fff0a8) drop-shadow(0 0 16px #ffd84d); } }
+@media (prefers-reduced-motion: reduce) { .slots-symbol svg { animation: none; } }
