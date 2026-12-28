@@ -4,9 +4,13 @@ Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La i
 
 ## Estructura
 
-- `index.html`: entrada; carga `styles.css` y `game.js`.
+- `index.html`: entrada; carga `styles.css`, `css/`, `icons.js` y `game.js`.
+- `icons.js`: iconos pixel art propios (`pxIcon(nombre)`).
 - `game.js`: lógica, cartas (`CONFIG.cards`), sinergias, balance y guardado.
-- `styles.css`: interfaz.
+- `styles.css`: interfaz (pantallas todavía sin rediseñar).
+- `css/`: estilos de v0.1 (`theme.css` tema pixel art; el resto, uno por pantalla).
+- `assets/fonts/`: fuente pixel propia; se regenera con `node assets/fonts/make-font.js`.
+- `assets/art/`: arte recortado de v0.1; los originales están en `previews/`.
 - `cartas/`: arte de las cartas (`1.png` a `59.png`).
 - `assets/seba/`: sprites de Seba.
 - `references/`: referencia facial para la fase artística.
@@ -34,10 +38,3 @@ Al terminar cambios en JavaScript, correr siempre:
 ```
 node --check game.js
 ```
-
-## Diferencias entre estas reglas y el código (revisado el 2026-12-28)
-
-Las reglas de arriba mandan. Borrar cada punto cuando se resuelva.
-
-- **Nombre y versión:** `index.html` y `game.js` muestran "SEBA INTO THE OFFICE" con `APP_VERSION = '0.7.0'`.
-- **`cartas/LEEME.txt`:** todavía habla de 44 cartas.

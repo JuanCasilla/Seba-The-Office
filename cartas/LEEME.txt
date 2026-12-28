@@ -1,12 +1,4 @@
-ILUSTRACIONES TCG · SEBA INTO THE OFFICE v0.6.0
+ILUSTRACIONES TCG · SEBA: THE OFFICE v0.1
 
-Copiá aquí tu carpeta original de ilustraciones 1:1, manteniendo los nombres de archivo.
-El juego continúa cargando las cartas desde ./cartas/ y conserva los fallbacks SVG.
-
-Rutas/nombres compatibles del cargador:
-- 1.jpg ... 44.jpg
-- 1.png ... 44.png como fallback
-- 001.jpg ... 044.jpg
-- 001.png ... 044.png
-
-Este paquete no contiene las ilustraciones originales de las 44 cartas; no se reemplazaron ni renumeraron.
+Una ilustración 1:1 por carta, de 1.png a 59.png, con el número de la carta como nombre.
+La lista de cartas solo crece: las nuevas van al final (60.png en adelante) y no se renumera nada.

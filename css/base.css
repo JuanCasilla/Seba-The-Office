@@ -1,0 +1,24 @@
+/* Seba: The Office v0.1 — paleta, tipografía y piezas compartidas. */
+:root {
+  color-scheme: dark;
+  --bg-deep: #161920; --panel-solid: #1f2430; --panel-alt: #2a3140; --panel-bg: rgba(31, 36, 48, .97);
+  --border-dark: #3b4456; --border-light: #c89a67;
+  --wood-light: #c89a67; --wood-mid: #7a5438; --wood-dark: #4a3222;
+  --text-main: #f2eadc; --text-muted: #b9b3a6;
+  --approve: #2ecc71; --approve-border: #1f8c4d; --derive: #38bdf8; --derive-border: #2078a6;
+  --reject: #e74c3c; --reject-border: #93291f; --coin: #f5c542; --coin-border: #9e7b1f;
+  --common: #a8b4bc; --uncommon: #2ecc71; --rare: #4a90ff; --epic: #b066f0; --legendary: #f5c542;
+  --font-ui: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-pixel: var(--font-ui);
+}
+body, button, input, select { font-family: var(--font-ui); }
+body { background: var(--bg-deep); color: var(--text-main); line-height: 1.45; }
+.stat-chip strong, #clock, #ambient-clock, #wallet, #header-pps { font-variant-numeric: tabular-nums; }
+.brand h1 small { font-size: .55em; color: var(--coin); }
+
+.toast {
+  position: fixed; top: 76px; left: 50%; transform: translateX(-50%); z-index: 140; pointer-events: none;
+  width: max-content; max-width: min(520px, calc(100vw - 28px)); padding: 10px 16px; border-radius: 8px;
+  background: rgba(24, 27, 34, .88); border: 1px solid rgba(242, 234, 220, .22);
+  font-weight: 800; font-size: clamp(.95rem, 1.05vw, 1.12rem); text-align: center;
+}

@@ -1,0 +1,133 @@
+/* Escritorio: escena por capas sobre un fondo 16:9. */
+.dk-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, .9fr); gap: 10px; overflow: hidden; }
+.desk-stage { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--panel-solid); border: 2px solid var(--wood-mid); border-radius: 10px; }
+.dk-dock { display: flex; align-items: center; gap: 12px; padding: 6px 10px; flex: 0 0 auto; }
+.dk-sign, .stage-top-right { position: absolute; top: 8px; z-index: 10; }
+.dk-sign { left: 8px; padding: 4px 10px; background: rgba(24, 27, 34, .82); border-radius: 10px; font-size: 12px; }
+.dk-sign span { color: var(--coin); margin-left: 6px; }
+.stage-top-right { right: 8px; }
+.dk-viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; container-type: size; }
+/* Recorta los costados como mucho un 25%; si el marco es más alto, sobra una franja arriba. */
+.dk-scene { --w: max(100cqw, min(100cqh * 16 / 9, 100cqw * 1.33)); position: absolute; width: var(--w); height: calc(var(--w) * 9 / 16); left: calc((100cqw - var(--w)) * .6); bottom: 0; }
+.dk-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dk-item, .seba-pixel-sprite { position: absolute; display: block; }
+.dk-item { filter: drop-shadow(0 3px 2px rgba(20, 10, 4, .55)); }
+
+/* El solicitante está del otro lado del vidrio: la capa se recorta por el marco y la repisa. */
+.booth-citizen { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: polygon(42.1% 0, 86.6% 0, 86.6% 57.8%, 42.1% 50.8%); }
+.booth-citizen img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkArrive .3s ease-out, dkBreathe 3.6s ease-in-out .3s infinite; transform-origin: bottom; filter: saturate(.82) brightness(.95) sepia(.14) drop-shadow(-6px 0 0 rgba(30, 24, 40, .18)); }
+/* Reflejo del vidrio sobre la persona. */
+.booth-citizen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 48%, rgba(255, 248, 230, .16) 50%, rgba(255, 248, 230, .16) 53%, transparent 55%, transparent 58%, rgba(255, 248, 230, .1) 59%, transparent 62%); }
+/* La bandeja se vuelve a dibujar por delante. */
+.dk-tray { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url('../assets/art/fondo.jpg') 0 0 / 100% 100%; clip-path: polygon(56.2% 55.2%, 57.6% 54%, 57.6% 48%, 58.8% 46.7%, 67.8% 47.4%, 69.6% 49.8%, 69.6% 54.6%, 70.6% 55.4%, 67% 57.8%, 56.2% 56.2%); }
+.booth-closed-sign { position: absolute; left: 64.5%; top: 32%; translate: -50% 0; padding: 6px 14px; background: rgba(24, 27, 34, .9); border: 3px solid var(--wood-light); border-radius: 10px; font-size: 13px; text-align: center; white-space: nowrap; }
+.citizen-speech { position: absolute; right: 43.5%; top: max(21%, calc((var(--w) * 9 / 16 - 100cqh) * .7 + 44px)); max-width: 20%; z-index: 8; padding: 8px 12px; background: var(--text-main); color: #241a12; border: 3px solid var(--ink); border-radius: 12px; font-size: 13px; }
+.citizen-speech::before { content: ''; position: absolute; right: -12px; top: 14px; border: 6px solid transparent; border-left: 9px solid var(--text-main); }
+
+/* El sprite ocupa un lienzo de 900×900 con la base en y=880. */
+.seba-actor { position: absolute; left: 21.1%; bottom: -1.8%; width: 41.5%; aspect-ratio: 1; z-index: 5; pointer-events: none; }
+.seba-sprite-box, .seba-pixel-sprite { width: 100%; height: 100%; }
+.seba-pixel-sprite { inset: 0; transform-origin: 50% 98%; animation: dkBreathe 3s ease-in-out infinite; }
+.seba-pixel-sprite.state-work { animation: dkType .45s steps(2) infinite; }
+.seba-pixel-sprite.state-cheer { animation: dkCheer .7s ease-out; }
+.seba-sleep-z { position: absolute; left: 62%; top: 32%; font-weight: 900; font-size: 22px; animation: dkBreathe 2s ease-in-out infinite; }
+.seba-ring-pixel { position: absolute; left: 66%; top: 46%; color: var(--approve); font-size: 14px; }
+.seba-ring-pixel.active { font-size: 24px; text-shadow: 0 0 12px var(--approve); }
+.seba-lookback-bubble { position: absolute; left: 60%; top: 24%; width: 45%; padding: 6px 10px; background: var(--text-main); color: #241a12; border-radius: 8px; font-weight: 800; font-size: 13px; }
+
+.dk-light { position: absolute; inset: 0; z-index: 7; pointer-events: none; mix-blend-mode: multiply; background: #fff; transition: background 1s; }
+.desk-stage[data-day-phase="golden"] .dk-light { background: #ffdcb4; }
+.desk-stage[data-day-phase="dusk"] .dk-light { background: #a9a6d8; }
+.seba-caption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 8; padding: 3px 10px; background: rgba(24, 27, 34, .82); border-radius: 10px; font-size: 12px; white-space: nowrap; }
+.seba-caption:empty { display: none; }
+.slots-symbol { position: absolute; z-index: 8; left: 10px; bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; }
+.slots-symbol svg { width: clamp(52px, 5vw, 72px); height: auto; filter: drop-shadow(0 4px 0 rgba(0, 0, 0, .45)); }
+.slots-symbol b { padding: 1px 7px; border: 2px solid #14111f; border-radius: 4px; background: var(--coin); color: #14111f; font: 900 11px/1.3 "Seba Pixel", monospace; letter-spacing: 1px; }
+.slots-symbol:hover svg, .slots-symbol:focus-visible svg { transform: translateY(-3px); }
+.buff-badge, .stage-stun-alert, .skill-banner { position: absolute; z-index: 9; left: 34%; max-width: 40%; padding: 6px 10px; background: rgba(24, 27, 34, .92); border: 2px solid var(--coin); border-radius: 8px; font-weight: 800; font-size: 13px; }
+.buff-badge { top: 55%; }
+.stage-stun-alert { top: 65%; display: flex; gap: 8px; align-items: center; border-color: var(--reject); }
+.skill-banner { top: 25%; }
+
+.dk-dock { border-top: 3px solid var(--ink); }
+.shift-hud { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 12px; font-size: 14px; }
+.sh-time { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; font-size: 18px; }
+.shift-hud .progress { flex: 1 1 40px; height: 10px; background: var(--ink); border-radius: 6px; overflow: hidden; }
+.shift-hud .progress i { display: block; height: 100%; background: var(--coin); }
+.sh-stats { display: flex; gap: 10px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sh-stats span { display: flex; align-items: center; gap: 3px; }
+.quick-hud-grid { display: flex; gap: 8px; }
+.quick-btn { position: relative; display: grid; place-items: center; width: 46px; height: 42px; padding: 0; color: var(--text-main); cursor: pointer; }
+.quick-btn .px { width: 26px; height: 26px; }
+.quick-btn small { position: absolute; right: -6px; bottom: -5px; padding: 0 5px; background: var(--ink); border-radius: 8px; font-size: 10px; font-variant-numeric: tabular-nums; }
+.quick-btn:hover:not(:disabled) { border-color: var(--wood-light); }
+.quick-btn:active:not(:disabled) { transform: translateY(1px); }
+.quick-btn:disabled { opacity: .45; cursor: default; }
+
+.desk-stage.stage-flash-ok { box-shadow: inset 0 0 0 4px var(--approve); }
+.desk-stage.stage-flash-err { box-shadow: inset 0 0 0 4px var(--reject); }
+.desk-stage.stage-shake { animation: dkShake .22s; }
+
+@keyframes dkArrive { from { opacity: 0; translate: 40px 0; } }
+@keyframes dkBreathe { 50% { transform: scale(1.006, 1.012); } }
+@keyframes dkType { 50% { transform: translateY(2px); } }
+@keyframes dkCheer { 40% { transform: translateY(-3%); } }
+@keyframes dkShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+@media (max-width: 900px) {
+  .dk-main { grid-template-columns: 1fr; overflow: visible; }
+  .dk-viewport { flex: 0 0 auto; aspect-ratio: 4 / 3; }
+}
+@media (max-height: 780px) {
+  .dk-dock { padding: 4px 8px; }
+  .citizen-speech { font-size: 12px; padding: 5px 8px; }
+}
+@media (max-width: 1420px) { .sh-stats { gap: 7px; } .shift-hud { gap: 8px; } }
+
+/* Expediente: solo se desplaza la ficha; APROBAR/DERIVAR/RECHAZAR quedan siempre a la vista. */
+.dk-main .case-panel { overflow: hidden; }
+.dk-main .case-panel > * { flex: 0 0 auto; }
+.dk-main .case-panel > .case-dossier { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+@media (max-height: 780px) {
+  .dk-main .case-panel { gap: 6px; padding: 8px; }
+  .dk-main .case-head { padding: 6px 10px; }
+  .dk-main .case-head h2 { font-size: 16px; }
+}
+
+/* Ficha del expediente: pocos bloques y preguntas como fichas grandes. */
+.case-dossier { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #f2eadc; color: #241a12; border: 3px solid var(--ink); }
+.dossier-person b { display: block; font-size: 18px; }
+.dossier-person span { font-size: 12px; color: #6b5844; }
+.dossier-person { padding-bottom: 6px; border-bottom: 3px dotted #c9b79a; }
+.ticket-deadline-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; cursor: help; }
+.ticket-deadline-track { height: 8px; margin-top: 3px; background: #d9ccb4; border-radius: 5px; overflow: hidden; }
+.ticket-deadline-track i { display: block; height: 100%; background: #23835a; }
+.ticket-deadline.urgent .ticket-deadline-track i { background: var(--reject); }
+.ticket-deadline.urgent strong { color: #a52d22; }
+.dossier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
+.dossier-grid:empty { display: none; }
+.dossier-field { padding: 5px 10px; background: #fffaf0; border: 2px solid #c9b79a; }
+.dossier-field small { display: block; font-size: 10px; color: #7a6a55; }
+.dossier-field b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.dossier-field span { display: block; font-size: 12px; }
+.dossier-field.revealed { background: #e3f4e6; border-color: #3f9a66; }
+.dossier-field.warning { background: #fbe5df; border-color: #c4584a; }
+.dossier-note { padding: 6px 10px; background: #fdf0c8; font-size: 13px; }
+.dossier-questions { display: flex; flex-direction: column; gap: 6px; }
+.q-title { font: 11px var(--font-pixel); color: #7a6a55; }
+.q-btn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--box-hi); color: var(--cream); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 14px var(--font-pixel); text-align: left; cursor: pointer; }
+.q-btn .px { width: 22px; height: 22px; }
+.q-btn:hover:not(:disabled) { filter: brightness(1.2); }
+.q-btn:disabled { opacity: .5; cursor: default; }
+
+.dk-main .case-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-bottom: 4px; }
+.dk-main .case-actions .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px 2px; font-size: 13px; }
+.dk-main .case-actions .px { width: 24px; height: 24px; }
+.case-dossier > * { flex: 0 0 auto; }
+/* El anillo solo se marca sobre Seba mientras está activo. */
+.seba-ring-pixel:not(.active) { display: none; }
+
+.case-head .pill { flex: 0 0 auto; white-space: nowrap; }
+
+/* Las poses de atención usan un lienzo más ancho (1040 en vez de 900) para no cortar el brazo. */
+.seba-pixel-sprite[src*="/sentado-work"], .seba-pixel-sprite[src*="/sentado-stamp"], .seba-pixel-sprite[src*="/sentado-eat"] { width: 115.556%; }
