@@ -1,0 +1,83 @@
+/* Sala de Servidores: fondo con racks, Heladera a la izquierda y El Cuartito a la derecha. */
+.srv-main { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.server-scene { --w: max(100cqw, 100cqh * 16 / 9); --x: calc((100cqw - var(--w)) / 2); position: relative; flex: 0 0 auto; height: calc(100% - 52px); min-height: 280px; overflow: hidden; container-type: size; background-size: cover; background-position: center bottom; border: 3px solid #0d0f16; border-radius: 14px; }
+
+.srv-rack { position: absolute; top: max(4px, calc(100cqh - var(--w) * 9 / 16 * .87)); width: calc(var(--w) * .084); display: flex; justify-content: center; gap: .5cqw; flex-wrap: wrap; font-size: max(11px, 1.3cqw); }
+.srv-rack b { width: 100%; text-align: center; background: rgba(24, 27, 34, .85); border-radius: 4px; }
+.srv-rack i { width: .7cqw; height: .7cqw; border-radius: 50%; background: var(--approve); box-shadow: 0 0 8px var(--approve); animation: srvLed 1.6s steps(2) infinite; }
+.srv-rack i:nth-of-type(2) { background: var(--derive); box-shadow: 0 0 8px var(--derive); animation-delay: .5s; }
+.srv-rack i:nth-of-type(3) { animation-delay: 1.1s; }
+.srv-rack-1 { left: calc(var(--x) + var(--w) * .28); } .srv-rack-2 { left: calc(var(--x) + var(--w) * .386); } .srv-rack-3 { left: calc(var(--x) + var(--w) * .496); } .srv-rack-4 { left: calc(var(--x) + var(--w) * .62); }
+
+.srv-unit { position: absolute; bottom: 4%; height: 74%; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; }
+.srv-unit img { display: block; height: 100%; width: auto; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .5)); transform-origin: bottom center; transition: transform .15s; }
+.srv-unit:hover img, .srv-unit:focus-visible img { transform: scale(1.025); filter: drop-shadow(0 0 12px var(--coin)); }
+.srv-unit.is-open img { animation: srvOpen .22s ease-out; }
+.srv-unit span { position: absolute; left: 0; top: -2.2em; white-space: nowrap; padding: 3px 10px; background: rgba(24, 27, 34, .9); border: 2px solid var(--wood-light); border-radius: 6px; color: var(--text-main); font-weight: 900; font-size: max(12px, 1.35cqw); }
+.srv-unit kbd { margin-left: 6px; padding: 0 6px; border-radius: 4px; background: var(--coin); color: #241a12; font-family: inherit; }
+.srv-fridge { left: 3%; }
+.srv-door { right: 2%; height: 72%; }
+.srv-door span { left: auto; right: 0; }
+
+.server-machine-panel { position: absolute; z-index: 5; left: 2%; right: 2%; bottom: 3%; max-height: 66%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: rgba(24, 27, 34, .96); border: 2px solid var(--wood-light); border-radius: 10px; }
+.server-machine-panel.animate-in { animation: srvPanel .2s ease-out; }
+.machine-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.machine-panel-top small { display: block; color: var(--text-muted); font-size: 12px; }
+.machine-panel-actions { display: flex; gap: 6px; }
+.machine-tab { padding: 5px 12px; background: var(--panel-alt); color: var(--text-main); border: 2px solid var(--border-dark); border-radius: 6px; font: inherit; font-weight: 800; font-size: 12px; cursor: pointer; }
+.machine-tab.active { border-color: var(--coin); color: var(--coin); }
+.machine-shelf-area { display: flex; gap: 6px; min-height: 0; }
+
+.machine-upgrade-track { flex: 1; min-width: 0; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(170px, 1fr); gap: 8px; overflow: auto; }
+.machine-upgrade-tile { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 8px; background: var(--panel-alt); border: 2px solid var(--border-dark); border-radius: 8px; font-size: 13px; }
+.machine-upgrade-icon { height: max(62px, 7cqw); display: grid; place-items: center; }
+.machine-upgrade-icon { grid-auto-flow: column; justify-content: center; align-items: end; gap: 4px; }
+.machine-upgrade-icon img { max-height: max(62px, 7cqw); max-width: 100%; min-width: 0; }
+.machine-upgrade-icon .up-now:not(:only-child) { max-width: 84px; }
+.machine-upgrade-icon .up-next:not(:only-child) { max-width: 46px; max-height: 40px; opacity: .8; }
+.machine-upgrade-icon .up-arrow { align-self: center; color: var(--coin); font-style: normal; font-weight: 900; }
+.machine-upgrade-tile > b i { font-style: normal; color: var(--text-muted); font-size: 11px; }
+.machine-upgrade-tile .tile-now { font-size: 12px; color: var(--text-muted); }
+.machine-upgrade-tile .tile-next { font-size: 13px; color: var(--approve); }
+.machine-upgrade-tile small { font-size: 12px; line-height: 1.3; color: var(--text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: help; }
+.machine-tile-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.machine-tile-footer strong { color: var(--coin); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+@keyframes srvLed { 50% { opacity: .25; } }
+@keyframes srvOpen { from { transform: scaleX(.94); opacity: .5; } }
+@keyframes srvPanel { from { transform: translateY(14px); opacity: 0; } }
+
+@media (max-width: 900px) {
+  .server-machine-panel { position: static; margin: 8px; }
+  .server-scene { height: 420px; }
+}
+@media (max-height: 780px) {
+  .srv-main .room-head p { display: none; }
+  .server-machine-panel { max-height: 88%; }
+  .machine-upgrade-icon, .machine-upgrade-icon img { height: auto; max-height: 56px; }
+}
+
+/* El panel se abre del lado contrario para que se vea el mueble abierto. */
+@media (min-width: 901px) {
+  .server-machine-panel { bottom: 3%; max-height: 94%; }
+  .server-scene:has(.srv-fridge.is-open) .server-machine-panel { left: 36%; }
+  .server-scene:has(.srv-door.is-open) .server-machine-panel { right: 40%; }
+}
+
+/* 0.1.2 */
+.server-machine-panel, .server-scene:has(.srv-fridge.is-open) .server-machine-panel, .server-scene:has(.srv-door.is-open) .server-machine-panel { position: absolute; inset: 8px; max-height: none; margin: 0; }
+.machine-upgrade-track { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-columns: auto; align-content: start; overflow-x: hidden; overflow-y: auto; }
+.machine-upgrade-tile { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto 1fr auto; column-gap: 10px; row-gap: 4px; }
+.machine-upgrade-tile > .machine-upgrade-icon { grid-row: 1 / 4; align-self: center; height: auto; }
+.machine-upgrade-tile > b { grid-column: 2; font-size: 15px; }
+.tile-info { grid-column: 2; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tile-info p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-main); }
+.machine-upgrade-tile > .machine-tile-footer { grid-column: 2; }
+.machine-upgrade-tile { grid-template-columns: 92px minmax(0, 1fr); }
+.machine-upgrade-tile > .machine-upgrade-icon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+.machine-upgrade-tile .machine-upgrade-icon img, .machine-upgrade-tile .machine-upgrade-icon .up-now:not(:only-child) { max-width: 90px; max-height: 70px; width: auto; height: auto; }
+.machine-upgrade-tile .machine-upgrade-icon .up-next:not(:only-child) { max-width: 52px; max-height: 38px; }
+.machine-upgrade-tile .up-arrow { line-height: 1; transform: rotate(90deg); }
+.server-machine-panel, .server-scene:has(.srv-fridge.is-open) .server-machine-panel, .server-scene:has(.srv-door.is-open) .server-machine-panel { bottom: auto; max-height: calc(100% - 16px); }
+.tile-perk { display: block; font-size: 12px; line-height: 1.35; color: var(--coin); opacity: .75; }
+.tile-perk.on { color: var(--approve); opacity: 1; }

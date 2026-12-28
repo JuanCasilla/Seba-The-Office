@@ -1,0 +1,92 @@
+/* Cartas TCG: un solo diseño que escala con el ancho (unidades cqw). */
+.rarity-common { --rc: var(--common); }
+.rarity-uncommon { --rc: var(--uncommon); }
+.rarity-rare { --rc: var(--rare); }
+.rarity-epic { --rc: var(--epic); }
+.rarity-legendary { --rc: var(--legendary); }
+
+.tcg-card { position: relative; width: 100%; min-width: 0; aspect-ratio: 2.5 / 3.5; container-type: inline-size; text-align: left; color: var(--text-main); --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 50%; transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .12s ease-out; }
+.tcg-card::before { content: ""; position: absolute; inset: 0; border-radius: 5cqw; background: var(--panel-solid); border: 2.4cqw solid var(--rc); }
+.tcg-card.rarity-legendary::before { border-color: transparent; background: linear-gradient(var(--panel-solid), var(--panel-solid)) padding-box, linear-gradient(135deg, #fff3b0, #c9951f 30%, #fff8d0 50%, #b8821a 72%, #ffe58a) border-box; }
+.tcg-card.rarity-epic::before { box-shadow: 0 0 5cqw rgba(176, 102, 240, .55); }
+.tcg-card.rarity-legendary::before { box-shadow: 0 0 6cqw rgba(245, 197, 66, .6); }
+.tcg-card.selected { outline: 3px solid var(--approve); }
+.tcg-card.is-pressed { transform: perspective(700px) translateY(1px); }
+
+.tc-head, .tc-art, .tc-syns, .tc-ability, .tc-foot { position: absolute; left: 5cqw; right: 5cqw; overflow: hidden; }
+.tc-head { top: 4cqw; height: 15cqw; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr; column-gap: 2cqw; align-content: center; line-height: 1.1; }
+.tc-type { grid-column: 1; justify-self: start; font-size: 4.8cqw; font-weight: 900; padding: 0 1.8cqw; border-radius: 1.5cqw; background: var(--rc); color: #14161c; }
+.tc-name { grid-column: 1; font-size: 6.4cqw; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tc-pps { grid-column: 2; grid-row: 1 / 3; align-self: center; font-size: 8cqw; font-weight: 900; color: var(--coin); font-variant-numeric: tabular-nums; }
+.tc-pps small { font-size: 4.2cqw; }
+.tc-art { top: 20cqw; left: 8cqw; right: 8cqw; height: 84cqw; border: 1cqw solid var(--rc); border-radius: 2cqw; background: var(--bg-deep); }
+.tc-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.tcg-art-fallback { display: grid; place-items: center; height: 100%; font-size: 30cqw; font-weight: 900; color: var(--border-dark); }
+.tcg-art-fallback[hidden] { display: none; }
+.tc-syns { top: 105.5cqw; height: 7cqw; display: flex; gap: 1.5cqw; white-space: nowrap; }
+.tc-syns i { font-style: normal; font-weight: 800; font-size: 4.3cqw; line-height: 6.4cqw; padding: 0 2cqw; border-radius: 99px; background: var(--panel-alt); border: 1px solid var(--border-dark); }
+.tc-ability { top: 114cqw; height: 18.5cqw; line-height: 1.2; }
+.tc-ability b { display: block; font-size: 5cqw; color: var(--rc); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.tc-ability p { margin: 0; font-size: 5cqw; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.tc-foot { bottom: 3.2cqw; display: flex; justify-content: space-between; font-size: 4.2cqw; font-weight: 800; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+
+/* Ficha modal: habilidad completa. */
+.tcg-card.large .tc-ability p { display: block; font-size: 4.2cqw; }
+.tcg-card.large .tc-ability { overflow-y: auto; }
+
+.tc-sheen { position: absolute; inset: 0; border-radius: 5cqw; pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity .2s; background: radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,.35), transparent 45%), linear-gradient(115deg, transparent 30%, rgba(120,220,255,.22) 42%, rgba(255,120,220,.22) 50%, rgba(255,230,120,.22) 58%, transparent 70%); background-size: 100% 100%, 220% 220%; background-position: 0 0, var(--mx) var(--my); }
+.tcg-card.is-tilting .tc-sheen { opacity: .55; }
+.tcg-card.rarity-epic .tc-sheen, .tcg-card.rarity-legendary .tc-sheen { opacity: .35; }
+.tcg-card.rarity-epic.is-tilting .tc-sheen, .tcg-card.rarity-legendary.is-tilting .tc-sheen { opacity: 1; }
+
+/* Carta bloqueada: dorso. */
+.tcg-card.locked::before { display: none; }
+.tc-back { width: 100%; height: 100%; border-radius: 5cqw; filter: saturate(.35) brightness(.55); }
+.tc-locked { position: absolute; left: 10cqw; right: 10cqw; bottom: 12cqw; display: grid; text-align: center; padding: 2cqw; border-radius: 3cqw; background: rgba(24, 27, 34, .88); border: 1px solid var(--rc); }
+.tc-locked b { font-size: 8cqw; font-variant-numeric: tabular-nums; }
+.tc-locked span { font-size: 6cqw; font-weight: 800; color: var(--rc); }
+
+/* Versiones chicas: solo cabecera y arte. */
+@container (max-width: 150px) {
+  .tc-syns, .tc-ability, .tc-type, .tc-foot { display: none; }
+  .tc-head { top: 4cqw; height: 22cqw; grid-template-rows: auto auto; }
+  .tc-name { grid-column: 1 / -1; grid-row: 1; font-size: 10cqw; text-align: center; }
+  .tc-pps { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 9cqw; }
+  .tc-art { top: 28cqw; bottom: 6cqw; height: auto; }
+}
+
+/* Colección */
+.collection-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 12px; background: var(--panel-solid); border: 2px solid var(--border-dark); border-radius: 10px; }
+.collection-filters label { display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; }
+.collection-filters select, .collection-filters input { background: var(--bg-deep); color: var(--text-main); border: 2px solid var(--border-light); border-radius: 6px; padding: 6px 8px; font-size: 13px; min-width: 0; }
+.collection-group h3 { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; font-size: 17px; color: var(--rc); }
+.collection-group h3::after { content: ""; flex: 1; height: 2px; background: var(--rc); opacity: .35; }
+.collection-group h3 span { order: 1; font-size: 13px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.collection-group h3::after { order: 2; }
+.collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 11.5vw, 190px), 1fr)); gap: 12px; }
+.collection-tile { display: block; min-width: 0; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.collection-tile:disabled { cursor: default; }
+.collection-tile[hidden], .collection-group[hidden] { display: none; }
+
+/* Ficha modal */
+.reveal-card-stage .tcg-card { width: min(340px, 100%, 52dvh); margin: 0 auto; }
+.lore-box { border: 1px solid var(--wood-light); border-radius: 8px; padding: 10px 12px; background: rgba(122, 84, 56, .18); }
+.lore-box p { margin: 4px 0 0; font-style: italic; line-height: 1.45; color: var(--text-main); }
+
+/* Ruleta: el nombre y el número ya van fuera de la carta, así que solo se ve el arte. */
+.tcg-card.wheel { aspect-ratio: 1; }
+.tcg-card.wheel::before, .tcg-card.wheel .tc-head, .tcg-card.wheel .tc-syns, .tcg-card.wheel .tc-ability, .tcg-card.wheel .tc-foot { display: none; }
+.tcg-card.wheel .tc-art { inset: 0; height: auto; }
+
+/* En la grilla: nombre, arte y número. La habilidad y el lore están en la ficha. */
+.collection-grid .tc-syns, .collection-grid .tc-ability, .collection-grid .tc-type { display: none; }
+.collection-grid .tc-head { height: 21cqw; grid-template-rows: auto auto; }
+.collection-grid .tc-name { grid-column: 1 / -1; grid-row: 1; font-size: 8.5cqw; text-align: center; }
+.collection-grid .tc-pps { grid-column: 1 / -1; grid-row: 2; justify-self: center; font-size: 8cqw; }
+.collection-grid .tc-art { top: 27cqw; bottom: 14cqw; height: auto; }
+.collection-grid .tc-foot { display: flex; font-size: 7cqw; bottom: 4cqw; }
+
+/* Ficha y premio: un poco menos de arte para que la habilidad no pise el número. */
+.tcg-card.large .tc-art { height: 78cqw; }
+.tcg-card.large .tc-syns { top: 99.5cqw; }
+.tcg-card.large .tc-ability { top: 108cqw; height: 23cqw; }

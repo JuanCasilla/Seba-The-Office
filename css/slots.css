@@ -1,0 +1,45 @@
+/* Seba-Slots: máquina a la izquierda, apuesta y tabla de pagos a la derecha. */
+.modal.sl-modal { position: relative; display: grid; grid-template-columns: auto minmax(260px, 340px); gap: 16px; align-items: center; width: auto; max-width: 96vw; max-height: 96dvh; padding: 16px; background: #221a2e; }
+/* La máquina se redibuja al tirar y al cobrar: sin fundido de entrada para que no parpadee. */
+.modal-overlay:has(.sl-modal), .modal.sl-modal { animation: none; }
+.sl-close { position: absolute; top: 10px; right: 10px; z-index: 3; }
+.sl-machine { position: relative; height: min(84dvh, 640px, 120vw); aspect-ratio: 657 / 939; container-type: inline-size; }
+.sl-cabinet { display: block; width: 100%; height: 100%; }
+.sl-title { position: absolute; left: 21%; width: 58%; top: 13.2%; height: 6.4%; display: grid; place-items: center; color: #ffd75e; font-size: 5.6cqw; line-height: 1; white-space: nowrap; text-shadow: 0 .6cqw 0 #3a0d10; }
+.sl-reel { position: absolute; top: 35.8%; height: 16.4%; width: 14.4%; overflow: hidden; }
+.sl-reel-0 { left: 20.8%; } .sl-reel-1 { left: 39%; } .sl-reel-2 { left: 56.7%; }
+.sl-strip { width: 100%; height: 100%; }
+.sl-strip img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.sl-side { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-top: 34px; }
+.sl-balance { display: flex; justify-content: space-between; padding: 6px 12px; background: var(--box); border: 3px solid var(--ink); border-radius: 12px; font-size: 16px; }
+.sl-balance b { color: var(--coin); }
+.sl-message { min-height: 2.6em; margin: 0; display: grid; place-items: center; text-align: center; color: var(--cream); font-family: var(--font-pixel); font-size: 16px; }
+.sl-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.sl-chip { padding: 5px; background: var(--box-hi); color: var(--cream); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 0 3px 0 var(--ink); font-size: 14px; cursor: pointer; }
+.sl-chip:not(:disabled):active { transform: translateY(2px); box-shadow: none; }
+.sl-chip:disabled { opacity: .45; }
+.sl-input { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.sl-input input { flex: 1; min-width: 0; padding: 6px 10px; background: #14131e; color: var(--coin); border: 3px solid var(--ink); border-radius: 10px; font-size: 16px; }
+.sl-spin { min-height: 48px; font-size: 24px; }
+.sl-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.sl-table th { color: var(--text-muted); text-align: left; }
+.sl-table td { padding: 1px 0; border-top: 1px solid var(--edge); }
+.sl-table img { width: 18px; height: 18px; vertical-align: middle; }
+.sl-burst { position: absolute; left: 50%; top: 44%; pointer-events: none; }
+.sl-burst img { position: absolute; width: 26px; height: 26px; opacity: 0; animation: slCoin .9s ease-out var(--d) forwards; }
+.sl-modal.win { animation: slFlash .5s ease-out 2; }
+.sl-modal.jackpot .sl-machine { animation: slShake .12s linear 8; }
+@keyframes slCoin { 0% { opacity: 1; transform: translate(0, 0) scale(.6); } 70% { opacity: 1; transform: translate(var(--dx), var(--dy)) scale(1); } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 90px)) scale(.9); } }
+@keyframes slFlash { 40% { background: #6a4d14; box-shadow: 0 0 40px var(--coin); } }
+@keyframes slShake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (max-width: 760px) {
+  .modal.sl-modal { grid-template-columns: 1fr; justify-items: center; }
+  .sl-machine { height: min(52dvh, 120vw); }
+  .sl-side { width: 100%; padding-top: 0; }
+}
+@media (max-height: 680px) {
+  .modal.sl-modal { padding: 10px; }
+  .sl-side { gap: 5px; }
+  .sl-spin { min-height: 38px; font-size: 16px; }
+  .sl-message { min-height: 1.4em; }
+}

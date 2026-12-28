@@ -1,0 +1,92 @@
+/* Oficina: piso continuo con los puestos apoyados encima. */
+.of-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.of-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.of-head h2 { margin: 0; }
+.of-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.of-metrics { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
+.of-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 460px); gap: 10px; }
+
+.of-floor { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 2px solid var(--wood-mid); border-radius: 10px; background-size: cover; background-position: center top; }
+.of-desks { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: end; gap: 10px 8px; padding: 12px; }
+.of-desk { position: relative; min-width: 0; }
+.of-label { display: flex; justify-content: space-between; gap: 4px; padding: 2px 7px; background: rgba(24, 27, 34, .85); border-radius: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.of-label span { color: var(--coin); }
+.of-drop { position: relative; aspect-ratio: 1; cursor: pointer; }
+.of-furniture { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; filter: drop-shadow(0 6px 4px rgba(10, 8, 5, .45)); }
+.of-card { position: absolute; z-index: 1; left: 27%; width: 56%; top: 0; } /* dentro del marco del escritorio */
+.of-empty { position: absolute; left: 41.5%; width: 27%; top: 12%; height: 36%; display: grid; place-items: center; text-align: center; padding: 2px; border: 2px dashed var(--text-main); border-radius: 8px; background: rgba(24, 27, 34, .55); font-size: 12px; font-weight: 900; }
+.of-drop.drag-over .of-empty, .of-drop.drag-over .of-card { outline: 3px solid var(--approve); border-color: var(--approve); }
+.of-stun { position: absolute; z-index: 2; inset: 45% 5% auto; text-align: center; padding: 3px; background: var(--reject); border-radius: 6px; font-size: 12px; font-weight: 900; }
+.of-remove { position: absolute; z-index: 3; top: 24px; right: 2px; width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 4px; background: var(--reject); color: #fff; font-weight: 900; line-height: 1; cursor: pointer; }
+.of-remove:disabled { opacity: .5; cursor: default; }
+.of-skill { display: block; width: 100%; margin-top: 2px; }
+
+.of-synergies { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: rgba(24, 27, 34, .9); border-top: 2px solid var(--wood-dark); border-radius: 0 0 8px 8px; }
+.of-synergy-empty { margin: 0; font-size: 13px; color: var(--text-muted); }
+.of-synergy { display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; padding: 4px 10px; background: var(--panel-alt); border: 2px solid var(--border-dark); border-radius: 8px; font-size: 13px; }
+.of-synergy small { grid-column: 1; font-size: 12px; color: var(--text-muted); }
+.of-synergy strong { grid-column: 2; grid-row: 1 / 3; color: var(--approve); font-variant-numeric: tabular-nums; }
+.of-synergy.partial { border-color: var(--coin); }
+.of-synergy.full { border-color: var(--approve); box-shadow: 0 0 10px rgba(46, 204, 113, .45); }
+.of-tooltip { display: none; position: absolute; z-index: 20; left: 10px; top: 10px; width: min(320px, 90%); padding: 10px 12px; background: #181b22; border: 2px solid var(--wood-light); border-radius: 8px; font-size: 13px; line-height: 1.4; text-align: left; box-shadow: 0 6px 18px rgba(0, 0, 0, .5); pointer-events: none; }
+.of-tooltip p { margin: 4px 0; }
+.of-tooltip ul { margin: 0; padding: 0; list-style: none; color: var(--text-muted); }
+.of-tooltip li.present { color: var(--approve); font-weight: 800; }
+.of-synergy:hover .of-tooltip, .of-synergy:focus .of-tooltip { display: block; }
+
+.of-rail { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; padding: 10px; background: var(--panel-solid); border: 2px solid var(--border-light); border-radius: 10px; }
+.of-rail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.of-rail-head h3 { margin: 0; font-size: 15px; }
+.of-tray { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); align-content: start; gap: 7px; padding: 4px; }
+.of-tray-card { min-width: 0; padding: 0; border: 0; background: none; font: inherit; cursor: grab; }
+
+@media (max-width: 900px) {
+  .of-layout { grid-template-columns: 1fr; }
+  .of-desks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .of-floor { min-height: 520px; }
+  .of-tray { max-height: 420px; }
+}
+@media (max-height: 780px) {
+  .of-head p { display: none; }
+  .of-desks { padding: 6px; gap: 6px; }
+}
+
+/* Los puestos crecen o se achican según cuántos haya y el alto del piso. */
+.of-desks { container-type: size; grid-template-columns: repeat(var(--cols), max-content); justify-content: center; }
+.of-desk { width: min(calc(100cqw / var(--cols) - 10px), calc(100cqh / var(--rows) - 34px)); min-width: 96px; }
+.of-label, .of-drop { width: 100%; }
+.of-skill { position: absolute; z-index: 3; left: 10%; right: 10%; bottom: 0; width: auto; }
+.of-skill:disabled { opacity: 1; background: var(--panel-solid); color: var(--text-muted); border-color: var(--border-dark); }
+@media (max-height: 780px) {
+  .of-synergy { padding: 2px 8px; }
+  .of-synergy small { line-height: 1.2; }
+}
+
+.of-desk { container-type: inline-size; }
+.of-label b i { font-style: normal; }
+@container (max-width: 170px) { .of-label { font-size: 10px; padding: 1px 4px; } .of-label b i { display: none; } .of-empty { font-size: 10px; } }
+@media (max-height: 700px) {
+  .of-synergies { gap: 4px; padding: 5px; }
+  .of-synergy { display: flex; gap: 6px; align-items: baseline; padding: 1px 8px; font-size: 12px; }
+  .of-synergy small { font-size: 10px; }
+}
+
+/* El próximo puesto se compra desde el mismo piso. */
+.of-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; aspect-ratio: 1; padding: 6px; border: 3px dashed var(--coin); border-radius: 12px; background: rgba(24, 27, 34, .72); color: var(--text-main); font: inherit; cursor: pointer; }
+.of-buy i { font-style: normal; font-size: clamp(22px, 22cqw, 44px); line-height: 1; color: var(--coin); }
+.of-buy strong { color: var(--coin); font-size: clamp(12px, 9cqw, 18px); font-variant-numeric: tabular-nums; }
+.of-buy small { font-size: clamp(10px, 7cqw, 13px); text-align: center; }
+.of-buy:not(:disabled):hover { background: rgba(42, 49, 64, .92); transform: translateY(-2px); }
+.of-buy:disabled { cursor: default; border-color: var(--border-light); }
+.of-buy:disabled i { opacity: .45; }
+
+/* 0.1.2 */
+.of-tray-card { position: relative; }
+.of-tray-card.working > :not(.of-working) { filter: brightness(.38) saturate(.6); }
+.of-working { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; pointer-events: none; }
+.of-working .px { width: 34px; height: 34px; filter: drop-shadow(0 2px 0 var(--ink)); }
+.of-working b { font-size: 9px; letter-spacing: .5px; color: var(--coin); background: var(--ink); padding: 1px 4px; border-radius: 4px; }
+.of-floor { position: relative; }
+.of-synergies { max-height: 28%; overflow-y: auto; }
+.of-synergy.ready > b { color: var(--coin); }
+.of-tooltip li.owned { color: var(--coin); }
