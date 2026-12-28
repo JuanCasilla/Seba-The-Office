@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'seba_into_the_office_save_v1';
 const TAB_SAVE_KEY = 'seba_into_the_office_ui_v2';
-const APP_VERSION = '0.1.2';
+const APP_VERSION = '0.1.3';
 const ART = './assets/art/';
 const CARD_ART_DIR = './cartas/';
 const DEV_PASSWORD = 'talkowskideveloper';
@@ -12,8 +12,8 @@ const SEBA_SLOTS_ID = '44';
 const SEBA_SLOTS = {
   minBet: 10,
   presets: [100, 500, 1000, 5000],
-  pairMultiplier: 1,
-  // Retorno esperado ≈ 95%: mucha varianza, pero a la larga gana la casa.
+  pairMultiplier: 1.08,
+  // Retorno esperado ≈ 99%: un par deja una ganancia chica; a la larga la casa apenas gana.
   symbols: [
     { id: 'coffee', name: 'Café', weight: 30, triple: 5 },
     { id: 'folder', name: 'Legajo', weight: 24, triple: 8 },
@@ -124,6 +124,18 @@ const CONFIG = {
   specialOdds: [['Raro', 75], ['Épico', 21], ['Legendario', 4]],
   ticketBase: { hit: 16, minor: -8, major: -18, timeout: 15 },
   callEvents: [
+    { id: 'bedelia', caller: 'Bedelía', text: 'Se colgó el acta de examen y hay 80 alumnos esperando la nota.', options: [
+      { label: 'Recuperar el acta del backup', kind: 'ok', msg: 'El acta apareció entera. Bedelía te invita facturas.' },
+      { label: 'Que la carguen a mano', kind: 'bad_strong', penalty: 110, endChance: 0.3, msg: '80 alumnos en tu puerta.' },
+      { label: 'Probá reiniciar', kind: 'bad', penalty: 55, endChance: 0.3, msg: 'Reiniciaron el servidor equivocado.' } ] },
+    { id: 'tesoreria', caller: 'Tesorería', text: 'Nos llegó un mail pidiendo la clave del sistema de sueldos, ¿se la pasamos?', options: [
+      { label: 'No responder y reportar phishing', kind: 'ok_bonus', bonus: 80, msg: 'Era phishing. Tesorería te paga el café.' },
+      { label: 'Pasale una clave vieja', kind: 'bad', penalty: 60, endChance: 0.3, msg: 'La clave vieja todavía funcionaba.' },
+      { label: 'Sí, si es urgente', kind: 'bad_strong', penalty: 120, endChance: 0.3, msg: 'Desaparecieron los aguinaldos.' } ] },
+    { id: 'profesor', caller: 'Profesor Gentile', text: 'El proyector del aula magna no prende y el congreso empieza ya.', options: [
+      { label: 'Revisar la entrada HDMI y la zapatilla', kind: 'ok', msg: 'Estaba desenchufado. Aplausos.' },
+      { label: 'Comprá otro', kind: 'bad', penalty: 65, endChance: 0.3, msg: 'El Decano vio el presupuesto.' },
+      { label: 'No es mi sector', kind: 'bad_strong', penalty: 105, endChance: 0.3, msg: 'Era tu sector.' } ] },
     {
       id: 'zoppi',
       caller: 'Zoppi',
@@ -335,7 +347,7 @@ const INITIAL_STATE = {
   tucuStatus: 'LOCKED', tucuTrialDaysStreak: 0, hasPhoneCalled: false, pendingTucu: false, phonePurchasedDay: null, hasStartedDay: false,
   dailyWarnings: 0, dailyErrors: 0, dailyHits: 0, streakHits: 0, approvedStreak: 0, dailyNetSebacoins: 0, dailyPenaltyForgiven: false,
   jodinskiUsedDay: 0, zenUsedDay: 0, zenActiveTime: 0, thanosLastUsedDay: -99, mcTalkowskiPending: false,
-  timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
+  timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, derivedSeen: {}, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
   gusanoUsedDay: 0, spiderArmedDay: 0, spiderUsedToday: false, electricCooldownDay: 0, autoRejectCooldown: 0, cyberCooldown: 0,
   foodBreakUsedDay: 0, foodBreakRemaining: 0, cerealBars: 0, cerealBarsPurchased: 0,
   setup: { silla: 0, teclado: 0, mouse: 0, mousepad: 0, monitor: 0, parlantes: 0, cafe: 0, arroz: 0, pollo: 0, arvejas: 0, telefono: 0, anillo: 0 },
@@ -414,7 +426,7 @@ function migrateState(raw) {
     const baseLimit = CONFIG.pace.studentDeadline;
     const ownsDeadlineBonus = Array.isArray(s.officeSlots) && s.officeSlots.includes('55') && !!s.unlockedSebas?.['55'];
     const limit = baseLimit + (ownsDeadlineBonus ? 4 : 0) + (Number(s.setup.cafe) >= 3 ? 2 : 0);
-    if (!(Number(s.currentTicket.responseTimeLimit) > 0 && Number(s.currentTicket.responseTimeLimit) <= limit)) s.currentTicket.responseTimeLimit = limit;
+    if (!(Number(s.currentTicket.responseTimeLimit) > 0 && Number(s.currentTicket.responseTimeLimit) <= limit + 8)) s.currentTicket.responseTimeLimit = limit;
     if (!Number.isFinite(Number(s.currentTicket.responseTimeRemaining))) s.currentTicket.responseTimeRemaining = s.currentTicket.responseTimeLimit;
     s.currentTicket.responseTimeRemaining = clamp(Number(s.currentTicket.responseTimeRemaining), 0, Number(s.currentTicket.responseTimeLimit));
   }
@@ -489,7 +501,7 @@ function owns(id) { return !!(STATE.unlockedSebas[id] && (STATE.unlockedSebas[id
 function hasAssigned(id) { return STATE.officeSlots.includes(String(id)) && owns(String(id)); }
 function currentDaySerial() { return (Math.max(1, Number(STATE.month) || 1) - 1) * 31 + Math.max(1, Number(STATE.day) || 1); }
 // 10 s fijos; llamadas, cortes de luz y eventos pausan el plazo.
-function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + (hasAssigned('55') ? 4 : 0) + (perk('cafe', 4) ? 2 : 0); }
+function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + (hasAssigned('55') ? 4 : 0); }
 function hasStudentDeadline(ticket) { return !!ticket && ticket.role === 'ALUMNO'; }
 function studentDeadlineProtectionHint() {
   if (hasAssigned('17') && STATE.gusanoUsedDay !== STATE.day) return 'Seba Gusano Salvador está asignado y puede rescatar este caso una vez por día.';
@@ -549,8 +561,21 @@ function triggerStageJuice(ok) {
     setTimeout(() => st.classList.remove('stage-flash-ok', 'stage-flash-err', 'stage-shake'), 380);
   }
 }
+const OFFICE_COLS = 5;
+const OFFICE_CELLS = {
+  0: { icon: 'window', name: 'Ventana', bonus: .10 },
+  4: { icon: 'cup', name: 'Cafetera', bonus: .15 },
+  7: { icon: 'wifi', name: 'Router', bonus: .20 }
+};
+const NEIGHBOR_BONUS = .06;
+// Cuántos puestos pegados (arriba, abajo o a los lados) comparten una sinergia con este.
+function affinity(i) {
+  const c = cardObj(STATE.officeSlots[i]);
+  if (!c) return 0;
+  return neighbors(i, STATE.officeSlots.length).filter(j => cardObj(STATE.officeSlots[j])?.synergies.some(g => c.synergies.includes(g))).length;
+}
 function neighbors(i, len) {
-  const cols = 3, rows = Math.ceil(len / cols), r = Math.floor(i / cols), c = i % cols, out = [];
+  const cols = OFFICE_COLS, rows = Math.ceil(len / cols), r = Math.floor(i / cols), c = i % cols, out = [];
   if (c > 0) out.push(i - 1);
   if (c < cols - 1 && i + 1 < len) out.push(i + 1);
   if (r > 0) out.push(i - cols);
@@ -598,6 +623,7 @@ function productionForSlot(i) {
   const c = cardObj(id), owned = STATE.unlockedSebas[id];
   if (!c || !owned) return 0;
   let mod = 1;
+  mod *= (1 + NEIGHBOR_BONUS * affinity(i)) * (1 + (OFFICE_CELLS[i]?.bonus || 0));
   if (c.id === '11') mod *= 0.75;
   if (c.id === '21') mod *= 1.20;
   if (c.id === '13' && neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] && cardObj(STATE.officeSlots[j])?.synergies.includes('DC'))) mod *= 2;
@@ -605,7 +631,7 @@ function productionForSlot(i) {
   if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) mod *= 1.20;
   if (neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] === '49')) mod *= 1.20;
   if (c.id === '50' && STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= Math.min(25, durationForDay() / 3)) mod *= 1.40;
-  if (c.id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / 3) === Math.floor(i / 3) && j !== i)) mod *= 1.10;
+  if (c.id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / OFFICE_COLS) === Math.floor(i / OFFICE_COLS) && j !== i)) mod *= 1.10;
   if (neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] === '39')) mod *= 1.50;
   if (c.id === '07' && neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] && j !== i)) mod *= 1.05;
   if (STATE.setup.arroz > 0 && STATE.setup.pollo > 0) mod *= 1.15;
@@ -940,13 +966,13 @@ function citizenSpeech(t) {
   return t.role === 'GRADUADO' ? 'Necesito blanquear mi clave de graduado.' : 'Hola, necesito que me blanqueen la contraseña.';
 }
 function ticketNeedsDni(t) {
-  return !!t && t.role !== 'AUTORIDAD' && t.type !== 'GRADUADO_MAIL_CREATE' && !t.isDeriveCase;
+  return !!t && t.role !== 'AUTORIDAD' && t.type !== 'GRADUADO_MAIL_CREATE' && !(t.isDeriveCase && t.explain);
 }
 function ticketNeedsResolution(t) {
   return !!t && ((t.type === 'CREACION_MAIL' && t.role === 'DOCENTE') || t.type === 'CAMBIO_MAIL_DOCENTE' || t.type === 'CAMBIO_MAIL_NO_DOCENTE');
 }
 function ticketQuestionsComplete(t) {
-  if (!t || t.type === 'AUTORIDAD' || t.type === 'GRADUADO_MAIL_CREATE' || t.isDeriveCase) return true;
+  if (!t || t.type === 'AUTORIDAD' || t.type === 'GRADUADO_MAIL_CREATE' || (t.isDeriveCase && t.explain)) return true;
   const q = t.questions || {};
   return (!ticketNeedsDni(t) || !!q.dniAsked) && (!ticketNeedsResolution(t) || !!q.resolutionAsked);
 }
@@ -991,7 +1017,7 @@ function generateTicket() {
       { type: 'DERIVAR_WIFI', role: 'ALUMNO', dependencia: 'CENTRO DE ESTUDIANTES', deriveQuote: 'Te van a ayudar en el centro de estudiantes...' }
     ];
     const dc = deriveCases[Math.floor(Math.random() * deriveCases.length)];
-    t = { id: Date.now() + Math.random(), type: dc.type, role: dc.role, name, dniDeclarado: dni, dniFisico: dni, dniFisicoPresentado: true, esDniTercero: false, motivo: dc.dependencia, resolucion: null, dependencia: dc.dependencia, isDeriveCase: true, deriveQuote: dc.deriveQuote, questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
+    t = { id: Date.now() + Math.random(), type: dc.type, role: dc.role, name, dniDeclarado: dni, dniFisico: dni, dniFisicoPresentado: true, esDniTercero: false, motivo: dc.dependencia, resolucion: null, dependencia: dc.dependencia, isDeriveCase: true, explain: !STATE.derivedSeen?.[dc.type], deriveQuote: dc.deriveQuote, questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
     if (!STATE.tutorialFlags.derive) showGuidanceOnce('derive', '↗ Casos para Derivar', 'Cuando alguien pide un título, reclama salario o no tiene UBA-WIFI, debés usar el botón DERIVAR.');
   } else if (STATE.tucuStatus === 'PERMANENT' && Math.random() < clamp(adaptiveSpecialProb() * 0.25, 0.03, 0.09)) {
     const authorityRequest = CONFIG.economy.authorityRequests[Math.floor(Math.random() * CONFIG.economy.authorityRequests.length)];
@@ -1035,7 +1061,7 @@ function generateTicket() {
   t.mossadHint = hasAssigned('28') && !!t.resolucion && !t.resolucion.firmada;
   t._startedAt = Date.now();
   if (hasStudentDeadline(t)) {
-    t.responseTimeLimit = studentTicketTimeLimit(STATE.telemetry?.totalDaysWorked || 1);
+    t.responseTimeLimit = studentTicketTimeLimit(STATE.telemetry?.totalDaysWorked || 1) + (roll('cafe', 'plazo') ? 3 : 0) + (surprise()?.deadline || 0);
     t.responseTimeRemaining = t.responseTimeLimit;
   } else {
     t.responseTimeLimit = null;
@@ -1067,7 +1093,8 @@ function expireStudentTicket() {
   }
   if (useChairForgiveness()) {
     STATE.stats.casesAnswered++; STATE.currentTicket = generateTicket();
-    if (!perk('mousepad', 4)) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
+    if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
+    surpriseAnswer(false);
     toast('El sillón te cubre: el plazo vencido no cuenta como error.'); playSfx('success'); save(); render();
     return true;
   }
@@ -1079,7 +1106,8 @@ function expireStudentTicket() {
   STATE.dailyNetSebacoins -= penalty;
   STATE.dailyErrors++;
   if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) STATE.dailyWarnings++;
-  if (!perk('mousepad', 4)) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
+  if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
+  surpriseAnswer(false);
   STATE.mcTalkowskiPending = false; STATE.alCapoArmed = false;
   STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;
   STATE.lookbackQuote = 'Se venció el plazo… ¡hay que atender más rápido!';
@@ -1114,6 +1142,7 @@ function resolveTicket(action) {
   if (!ticketQuestionsComplete(t)) { toast('Consultá los documentos obligatorios antes de resolver.'); return; }
   const correct = action === t.expectedAction, activeBuilds = synergyInfo().active, comboCharge = Number(STATE.comboCharge) || 0;
   const comboMult = 1 + Math.min(0.25, Math.max(0, STATE.streakHits - 2) * 0.05) + (activeBuilds.includes('DC') && comboCharge === 2 ? 0.15 : 0) + (perk('parlantes', 5) && STATE.streakHits >= 1 ? 0.05 : 0);
+  if (!correct && !t.braked && roll('monitor', 'freno')) { t.braked = true; playSfx('paper'); toast('El monitor frenó el envío: revisá los datos antes de decidir.'); save(); render(); return; }
   const wasTalkowskiPending = !!STATE.mcTalkowskiPending;
   let delta = 0;
   if (correct) {
@@ -1128,7 +1157,13 @@ function resolveTicket(action) {
     if (hasAssigned('03') && t.type === 'BLANQUEO_CLAVE') delta *= 1.05;
     if ((STATE.telemetry?.totalDaysWorked || 1) >= 5 && hasAssigned('16')) delta *= 1.15;
     if (activeBuilds.includes('Breaking Badski') && STATE.breakingRejectBonusPending && action === 'RECHAZAR') { delta *= 1.1; STATE.breakingRejectBonusPending = false; }
+    if (STATE.energyHits > 0) { delta *= 1.25; STATE.energyHits--; }
+    if (surprise()?.pay) delta *= surprise().pay;
+    if (roll('mouse', 'oro')) { delta *= 2; spawnJuice('¡Clic de oro!', 'good', 50, 30); }
+    if (roll('teclado', 'atajo')) { STATE.timeRemaining = Math.min(durationForDay(), STATE.timeRemaining + 2); spawnJuice('+2s', 'coin', 22, 42); }
+    if (STATE.ringActiveTime > 0 && roll('anillo', 'recarga')) STATE.ringActiveTime += 1;
     STATE.dailyHits++; STATE.streakHits++;
+    STATE.stats.casesCorrect = stat('casesCorrect') + 1; STATE.stats.bestStreak = Math.max(stat('bestStreak'), STATE.streakHits);
     if (STATE.dayOrder) STATE.dayOrder.best = Math.max(STATE.dayOrder.best, STATE.streakHits);
     if (action === 'APROBAR') { STATE.approvedStreak = (STATE.approvedStreak || 0) + 1; if (hasAssigned('47') && STATE.approvedStreak % 4 === 0) { delta += 22; toast('Sebakong arroja un barril: +22 ◈ por cuatro aprobaciones consecutivas.'); } } else STATE.approvedStreak = 0;
     if (hasAssigned('59') && STATE.streakHits % 3 === 0) STATE.mcTalkowskiPending = true;
@@ -1145,11 +1180,14 @@ function resolveTicket(action) {
     var chairSave = useChairForgiveness();
     if (hasAssigned('04') && !severe) delta *= 0.9;
     if (!severe && hasAssigned('48') && STATE.jodinskiUsedDay !== currentDaySerial()) { delta *= 0.5; STATE.jodinskiUsedDay = currentDaySerial(); toast('Jodinski interviene: la multa leve se reduce a la mitad.'); }
+    if (surprise()?.penalty) delta *= surprise().penalty;
     if (chairSave) { delta = 0; toast('El sillón te cubre: el primer error del día no cuenta.'); }
+    else if (STATE.foodShield) { STATE.foodShield = false; delta = 0; toast('La panza llena te tranquiliza: este error no se cobra.'); }
     else if (activeBuilds.includes('Back-Up') && severe && STATE.backupGuardUsedDay !== STATE.day) { STATE.backupGuardUsedDay = STATE.day; delta = 0; toast('BACKUP amortiguó la penalización severa.'); }
     else if (activeBuilds.includes('Breaking Badski') && STATE.breakingForgivenDay !== STATE.day) { STATE.breakingForgivenDay = STATE.day; STATE.breakingRejectBonusPending = true; delta = 0; toast('Breaking Badski archivó la primera sanción del día.'); }
     if (!chairSave) { if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) STATE.dailyWarnings++; STATE.dailyErrors++; }
-    STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.comboCharge = 0; STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;
+    if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
+    STATE.mcTalkowskiPending = false; STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;
     STATE.lookbackQuote = ['¿En serio aprobaste eso, hermano?','Después me preguntan por qué hay auditoría…','Decime que fue sin querer.','Ale va a pedir explicaciones por este expediente.'][Math.floor(Math.random() * 4)];
     playSfx('error');
     spawnJuice(`${fmt(delta)} ◈`, 'bad', 40 + Math.random() * 14, 42);
@@ -1164,6 +1202,7 @@ function resolveTicket(action) {
   ticketStampFx = { label: correct ? (action === 'APROBAR' ? 'APROBADO' : action === 'DERIVAR' ? 'DERIVADO' : 'RECHAZADO') : 'OBSERVADO', kind: correct ? (action === 'RECHAZAR' ? 'reject-ok' : action.toLowerCase()) : 'error' };
   clearTimeout(ticketStampTimer); ticketStampTimer = setTimeout(() => { ticketStampFx = null; if (activeTab === 'Escritorio') render(); }, 1250);
   playSfx('stamp');
+  surpriseAnswer(correct);
   STATE.currentTicket = generateTicket(); save(); render();
   clearTimeout(lookbackTimer);
   if (!correct) lookbackTimer = setTimeout(() => { if (STATE.avatarMood === 'sad') { STATE.avatarMood = STATE.dailyErrors >= 3 ? 'sleep' : 'work'; STATE.avatarMoodTime = STATE.avatarMood === 'sleep' ? 2.6 : 0; STATE.lookbackQuote = ''; save(); render(); } }, 1800);
@@ -1175,6 +1214,8 @@ function startDay() {
   STATE.hasStartedDay = true; STATE.phase = 'DAY_ACTIVE'; STATE.avatarMood = 'work'; STATE.avatarMoodTime = 0; STATE.lookbackQuote = '';
   STATE.timeRemaining = durationForDay(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = 0; STATE.dailyPenaltyForgiven = false;
   beginDayOrder();
+  STATE.surprise = null; STATE.energyHits = 0; STATE.foodShield = false;
+  STATE.surpriseAt = (Number(STATE.stats.daysPlayed) || 0) >= 2 && Math.random() < 0.55 ? Math.round(STATE.timeRemaining * (0.4 + Math.random() * 0.35)) : 0;
   STATE.currentTicket = generateTicket(); STATE.audit = null; STATE.eventSummary = null; STATE.spiderUsedToday = false; STATE.ringActiveTime = 0; STATE.doomActiveTime = 0; STATE.alCapoArmed = false; STATE.stunnedSlot = null;
   if (!(socketCountdown > 0)) socketCountdown = 54 + Math.random() * 34;
   if (hasAssigned('21')) socketCountdown = Math.min(socketCountdown, 38 + Math.random() * 20);
@@ -1186,6 +1227,7 @@ function closeDay() {
   if (!['DAY_ACTIVE', 'FOOD_BREAK'].includes(STATE.phase)) return;
   stopAmbient(); activeCallEvent = null;
   const bills = dayBills(); // antes de sumar el día jugado
+  STATE.surprise = null; STATE.surpriseAt = 0;
   const closedDay = STATE.day; STATE.telemetry.totalDaysWorked = Math.max(1, (STATE.telemetry.totalDaysWorked || 1) + 1);
   const unlocks = [];
   for (const [tab, day] of Object.entries({ 'Oficina': 1, 'Sala de Servidores': 2, 'El Kiosco': 3 })) if (closedDay >= day && !STATE.unlockedTabs[tab]) { STATE.unlockedTabs[tab] = true; unlocks.push(tab); }
@@ -1222,7 +1264,11 @@ function startFoodBreak() {
   if (STATE.foodBreakUsedDay === STATE.day) { toast('Ya usaste la pausa de hoy.'); return; }
   if (STATE.setup.arroz <= 0 && STATE.setup.pollo <= 0 && (STATE.setup.arvejas || 0) <= 0) { toast('Comprá comida en la Heladera (Sala de Servidores).'); return; }
   STATE.foodBreakUsedDay = STATE.day; STATE.foodBreakRemaining = foodBreakDuration(); STATE.phase = 'FOOD_BREAK';
-  playSfx('food'); toast(`Pausa de comida: reloj pausado por ${fmt(STATE.foodBreakRemaining)}s. La Oficina sigue produciendo.`);
+  const got = [];
+  if (roll('arroz', 'energia')) { STATE.energyHits = 3; got.push('energía para 3 aciertos'); }
+  if (roll('pollo', 'escudo')) { STATE.foodShield = true; got.push('un error sin multa'); }
+  if (roll('arvejas', 'tiempo')) { STATE.timeRemaining = Math.min(durationForDay() + 10, STATE.timeRemaining + 10); got.push('+10 s de jornada'); }
+  playSfx('food'); toast(`Pausa de comida: reloj pausado por ${fmt(STATE.foodBreakRemaining)}s.${got.length ? ' Te dio ' + got.join(' y ') + '.' : ''}`);
   save(); render();
 }
 function buyCerealBar() { const p = cerealBarPrice(); if (!spend(p)) { toast('No alcanzan los Sebacoins.'); return; } STATE.cerealBars++; STATE.cerealBarsPurchased++; save(); render(); playSfx('success'); toast('Barra de cereal guardada (+15 s).'); }
@@ -1246,6 +1292,7 @@ function answerCallEvent(idx) {
   if (opt.kind === 'ok' || opt.kind === 'ok_bonus') {
     STATE.callBuffTime = 20; STATE.callDebuffTime = 0;
     if (opt.bonus) { earns(opt.bonus); spawnJuice(`+${opt.bonus} ◈`, 'coin', 50, 32); }
+    if (roll('telefono', 'propina')) { STATE.freePacks.regular = (STATE.freePacks.regular || 0) + 1; spawnJuice('¡Sobre gratis!', 'good', 50, 24); }
     playSfx('success');
     toast(`${caller}: ${opt.msg}`);
   } else {
@@ -1558,7 +1605,7 @@ function startEvents() { if (isPackPresentationOpen()) { STATE.deferredSystemEve
 function spawnBubble(now) { const good = ['🔌','💻','📶'], bad = ['🖨️','📁','📞','☕','🪑','📦'], icon = Math.random() < 0.55 ? good[Math.floor(Math.random() * good.length)] : bad[Math.floor(Math.random() * bad.length)]; bubbles.push({ id: ++bubbleId, icon, x: 5 + Math.random() * 82, y: 6 + Math.random() * 74, expires: now + 1050 + Math.random() * 450 }); }
 function clickBubble(id) { if (STATE.phase !== 'EVENTS_MINIGAME') return; const b = bubbles.find(x => x.id === id); if (!b) return; STATE.eventSummary.shown++; if (['🔌','💻','📶'].includes(b.icon)) { STATE.eventSummary.hits++; STATE.eventSummary.reward += STATE.eventSummary.unit || eventUnitValue(); playSfx('success'); } else { STATE.eventSummary.incorrect++; STATE.eventSummary.reward = Math.max(0, STATE.eventSummary.reward - Math.round((STATE.eventSummary.unit || eventUnitValue()) / 2)); playSfx('error'); } bubbles = bubbles.filter(x => x.id !== id); renderBubbles(); updateLiveUI(); save(); }
 const EVENT_ICONS = { '🔌': 'plug', '💻': 'laptop', '📶': 'wifi', '🖨️': 'printer', '📁': 'folder', '📞': 'phone', '☕': 'cup', '🪑': 'chair', '📦': 'box' };
-function bubbleMarkup(b) { return `<button class="event-bubble ${perk('mouse', 3) ? 'big' : ''}" style="left:${b.x}%;top:${b.y}%" data-action="event-bubble" data-id="${b.id}">${pxIcon(EVENT_ICONS[b.icon])}</button>`; }
+function bubbleMarkup(b) { if (b.big === undefined) b.big = roll('mouse', 'burbuja'); return `<button class="event-bubble ${b.big ? 'big' : ''}" style="left:${b.x}%;top:${b.y}%" data-action="event-bubble" data-id="${b.id}">${pxIcon(EVENT_ICONS[b.icon])}</button>`; }
 function renderBubbles() {
   const f = document.getElementById('event-field'); if (!f) return;
   const live = new Set(bubbles.map(b => String(b.id)));
@@ -1617,18 +1664,23 @@ function artMarkup(id, mode = 'gallery', locked = false) {
 }
 
 /* Render Vistas */
+function goalsButton() {
+  const n = goalList().filter(g => g.done && !g.claimed).length;
+  return `<button class="hud-btn goals-btn" data-action="goals-open" title="Objetivos" aria-label="Objetivos">${pxIcon('star')}${n ? `<i>${n}</i>` : ''}</button>`;
+}
 function renderHeader() {
   const tabs = [['Escritorio','desk','Escritorio',true],['Oficina','office','Oficina',!!STATE.unlockedTabs?.Oficina],['Sala de Servidores','server','Servidores',!!STATE.unlockedTabs?.['Sala de Servidores']],['El Kiosco','shop','Kiosco',!!STATE.unlockedTabs?.['El Kiosco']],['Colección','cards','Colección',!!STATE.unlockedTabs?.['El Kiosco']]];
   const legajo = STATE.tucuStatus === 'LOCKED' ? 'Contratado' : STATE.tucuStatus === 'TRIAL' ? `Trans. (${STATE.tucuTrialDaysStreak}/7)` : `Cat. ${STATE.category}`;
+  const keyOf = t => Object.keys(TAB_KEYS).find(k => TAB_KEYS[k] === t).toUpperCase();
   const tool = (action, icon, label) => `<button class="hud-btn" data-action="${action}" title="${label}" aria-label="${label}">${pxIcon(icon)}</button>`;
   return `<header class="topline">
     <h1 class="brand">Seba: <span>The Office</span> <small>v${APP_VERSION}</small></h1>
-    <nav class="nav">${tabs.map(([t, icon, short, un]) => `<button data-action="tab" data-tab="${t}" title="${t}" class="${activeTab === t ? 'active' : ''} ${un ? '' : 'locked'}" ${un ? '' : 'disabled'}>${pxIcon(un ? icon : 'lock')}<span>${short}</span></button>`).join('')}</nav>
+    <nav class="nav">${tabs.map(([t, icon, short, un]) => `<button data-action="tab" data-tab="${t}" title="${t}" class="${activeTab === t ? 'active' : ''} ${un ? '' : 'locked'}" ${un ? '' : 'disabled'}>${pxIcon(un ? icon : 'lock')}<span>${short}</span><kbd class="key">${keyOf(t)}</kbd></button>`).join('')}</nav>
     <div class="top-stats">
       <div class="hud-pill" title="Sebacoins y producción por segundo">${pxIcon('coin')}<strong class="coin" id="wallet">${money(STATE.sebacoins)}</strong><small id="header-pps">${fmt(getProductionPerSecond(), 1)} ◈</small></div>
       <div class="hud-pill" title="Día y mes · Legajo">${pxIcon('calendar')}<strong>Día ${STATE.day}<i> · M${STATE.month}</i></strong><small>${legajo}</small></div>
       ${STATE.seniorityPoints > 0 ? `<div class="hud-pill" title="Antigüedad permanente: +${STATE.seniorityPoints * 5}%">${pxIcon('star')}<strong>${STATE.seniorityPoints}</strong></div>` : ''}
-      ${tool('sound-toggle', STATE.settings.sound ? 'sound' : 'mute', 'Sonido')}${tool('open-tutorial', 'help', 'Ayuda')}${tool('save-menu', 'save', 'Partida')}${tool('dev-open', 'dev', 'Modo desarrollador')}
+      ${tool('sound-toggle', STATE.settings.sound ? 'sound' : 'mute', 'Sonido')}${goalsButton()}${tool('open-tutorial', 'help', 'Ayuda')}${tool('save-menu', 'save', 'Partida')}${tool('dev-open', 'dev', 'Modo desarrollador')}
     </div>
   </header>`;
 }
@@ -1666,9 +1718,18 @@ function deskSetImg(sheet, name, cls = 'dk-set') {
 }
 function deskTier(key) { return Math.max(0, Math.min(Number(STATE.setup[key]) || 0, CONFIG.upgrades[key].tiers.length - 1)); }
 function deskGroup(keys, art) {
-  const title = keys.map(k => `${CONFIG.upgrades[k].label} · ${CONFIG.upgrades[k].tiers[deskTier(k)]} — ${CONFIG.upgrades[k].benefit}`).join('\n');
-  return `<span title="${escapeHTML(title)}">${art}</span>`;
+  return `<span data-tip="${escapeHTML(keys.map(itemTip).join('\n'))}">${art}</span>`;
 }
+// Texto del cartelito: nombre, qué hace y sus efectos por probabilidad. La primera línea es el título.
+function itemTip(key) {
+  const u = CONFIG.upgrades[key], lines = [`${u.label}: ${u.tiers[deskTier(key)]}`, u.benefit];
+  for (const [id, [level, base, , text]] of Object.entries(PERKS[key] || {})) {
+    const on = itemLevel(key) >= level;
+    lines.push(`${on ? '✓' : `Nivel ${level}:`} ${Math.round((on ? perkChance(key, id) : base) * 100)}% ${text}`);
+  }
+  return lines.join('\n');
+}
+function cupTip() { return `Taza equipada: ${STATE.activeCoffeeMug}\nEs tu vitrina: las tazas salen del Sobre de Taza en El Kiosco.`; }
 // El mouse y el mousepad son piezas sueltas. Los pads grandes pasan por debajo del teclado.
 const PAD_AT = [null, [1233, 926, 180], [1215, 938, 216], [1064, 964, 399], [940, 974, 537]];
 const MOUSE_AT = [null, [1275, 909, 85], [1281, 901, 74], [1273, 909, 89], [1274, 909, 88]];
@@ -1691,7 +1752,8 @@ function renderDeskProps() {
   ];
   const [sheet, name] = CAFE_ART[deskTier('cafe')], [x, , w] = DESK_ART[sheet][name];
   const cup = Math.max(0, CONFIG.cups.indexOf(STATE.activeCoffeeMug));
-  out.push(deskGroup(['cafe'], deskSetImg(sheet, name) + deskImg(`taza/${cup}`, x + w - 22, 848, 60, 4)));
+  out.push(deskGroup(['cafe'], deskSetImg(sheet, name)));
+  out.push(`<span data-tip="${escapeHTML(cupTip())}">${deskImg(`taza/${cup}`, x + w - 22, 848, 60, 4)}</span>`);
   if (deskTier('telefono')) out.push(deskGroup(['telefono'], deskSetImg(2, 'telefono', activeCallEvent || STATE.pendingTucu ? 'dk-set dk-ringing' : 'dk-set')));
   out.push(deskImg('escritorio/bandeja', 170, 945, 270, 4, 'dk-set'));
   for (const food of FOODS) {
@@ -1790,6 +1852,7 @@ function finishSebaSlots(bet, prize, triple) {
   const jackpot = triple && triple.triple >= 60;
   sebaSlotsMessage = triple ? `${jackpot ? '¡JACKPOT! ' : ''}Tres ${triple.name}: ganaste ${money(prize)}.` : prize ? `Par: recuperás ${money(prize)}.` : `Perdiste ${money(bet)}.`;
   save(); render(); updateLiveUI();
+  if (jackpot) STATE.stats.jackpots = stat('jackpots') + 1;
   if (jackpot) playLegendaryFanfare(); else playSfx(triple ? 'win' : prize ? 'win-small' : 'error');
   const modal = root.querySelector('.sl-modal');
   if (modal && triple) {
@@ -1803,19 +1866,20 @@ function closeSebaSlots() { if (sebaSlotsSpinning) return; sebaSlotsOpen = false
 function renderTicketDossier(t) {
   if (!t) return `<div class="case-dossier"><div class="dossier-person"><b>Sin expediente en ventanilla</b><span>Comenzá una jornada para recibir solicitudes.</span></div><p style="margin:0;font-size:14px">Podés mejorar el puesto en Sala de Servidores, armar la Oficina o abrir sobres en El Kiosco.</p></div>`;
   const q = t.questions || {}, isAuth = t.type === 'AUTORIDAD', isGrad = t.role === 'GRADUADO', role = isAuth ? 'AUTORIDAD' : isGrad ? 'GRADUADO' : t.role === 'DOCENTE' ? 'DOCENTE' : 'ALUMNO', fields = [];
-  if (!isAuth && t.type !== 'GRADUADO_MAIL_CREATE' && !t.isDeriveCase) fields.push(`<div class="dossier-field"><small>DNI DECLARADO</small><b>${escapeHTML(t.dniDeclarado)}</b></div>`);
+  if (!isAuth && t.type !== 'GRADUADO_MAIL_CREATE' && !(t.isDeriveCase && t.explain)) fields.push(`<div class="dossier-field"><small>DNI DECLARADO</small><b>${escapeHTML(t.dniDeclarado)}</b></div>`);
   if (isAuth) fields.push(`<div class="dossier-field"><small>SOLICITUD PRIORITARIA</small><b>${escapeHTML(t.authorityRequest)}</b><span>Sin DNI ni resolución.</span></div>`);
-  if (t.isDeriveCase) fields.push(`<div class="dossier-field revealed"><small>COMPETENCIA</small><b>Corresponde DERIVAR</b><span>${escapeHTML(t.dependencia)}</span></div>`);
+  if (t.isDeriveCase && t.explain) fields.push(`<div class="dossier-field revealed"><small>COMPETENCIA</small><b>Corresponde DERIVAR</b><span>${escapeHTML(t.dependencia)}</span></div>`);
   if (t.type === 'CORREGIR_SIU') fields.push(`<div class="dossier-field"><small>MOTIVO SIU</small><b>${escapeHTML((t.motivo || '').replaceAll('_', ' ').toLowerCase())}</b><span>${isGrad?'Graduado: válido con DNI.':'Olvido de clave es autogestión.'}</span></div>`);
   if (t.type === 'GRADUADO_MAIL_CREATE') fields.push(`<div class="dossier-field warning"><small>NORMATIVA</small><b>Alta graduado suspendida</b><span>Rechazar siempre.</span></div>`);
   if (q.dniAsked) fields.push(`<div class="dossier-field ${t.dniFisicoPresentado&&t.dniFisico===t.dniDeclarado&&!t.esDniTercero?'revealed':'warning'}"><small>DNI FÍSICO</small><b>${t.dniFisicoPresentado?escapeHTML(t.dniFisico)+(t.esDniTercero?' (TERCERO)':''):'NO PRESENTADO'}</b></div>`);
   if (q.resolutionAsked) fields.push(`<div class="dossier-field ${t.resolucion?.firmada?'revealed':'warning'}"><small>RESOLUCIÓN</small><b>${t.resolucion?`${escapeHTML(t.resolucion.numero)} · ${t.resolucion.firmada?'FIRMADA':'SIN FIRMA'}`:'NO PRESENTA'}</b>${t.resolucion?`<span>${escapeHTML(resolutionHolder(t))} · DNI ${escapeHTML(t.resolucion.dni)}</span>`:''}</div>`);
+  if (t.isDeriveCase && t.explain && isShiftOpen()) (STATE.derivedSeen || (STATE.derivedSeen = {}))[t.type] = true;
   const qs = [];
-  if (ticketNeedsDni(t) && !q.dniAsked) qs.push(`<button class="q-btn" data-action="ask-dni" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>¿Trajo DNI físico?</span></button>`);
-  if (ticketNeedsResolution(t) && !q.resolutionAsked) qs.push(`<button class="q-btn" data-action="ask-resolution" ${isShiftOpen()?'':'disabled'}>${pxIcon('doc')}<span>¿Tiene resolución firmada?</span></button>`);
-  if (qs.length === 2 && perk('teclado', 3)) qs.unshift(`<button class="q-btn" data-action="ask-all" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>Pedir todo (E)</span></button>`);
+  if (ticketNeedsDni(t) && !q.dniAsked) qs.push(`<button class="q-btn" data-action="ask-dni" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>¿Trajo DNI físico?</span><kbd class="key">Q</kbd></button>`);
+  if (ticketNeedsResolution(t) && !q.resolutionAsked) qs.push(`<button class="q-btn" data-action="ask-resolution" ${isShiftOpen()?'':'disabled'}>${pxIcon('doc')}<span>¿Tiene resolución firmada?</span><kbd class="key">W</kbd></button>`);
+  if (qs.length === 2 && ticketRoll(t, 'teclado', 'doble')) qs.unshift(`<button class="q-btn" data-action="ask-all" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>Pedir todo</span><kbd class="key">E</kbd></button>`);
   const deadlineMarkup = hasStudentDeadline(t) && Number.isFinite(Number(t.responseTimeRemaining)) ? `<div class="ticket-deadline ${Number(t.responseTimeRemaining)<=3?'urgent':''}" id="ticket-deadline"><div class="ticket-deadline-head" title="Si vence, el expediente se pierde y genera una sanción. ${escapeHTML(studentDeadlineProtectionHint())}"><b>${pxIcon('clock')} PLAZO</b><strong id="ticket-deadline-seconds">${fmt(t.responseTimeRemaining,1)} s</strong></div><div class="ticket-deadline-track"><i id="ticket-deadline-bar" style="width:${clamp(Number(t.responseTimeRemaining)/Math.max(1,Number(t.responseTimeLimit)||30)*100,0,100)}%"></i></div></div>` : '';
-  return `<div class="case-dossier"><div class="dossier-person"><b>${escapeHTML(t.name)}</b><span>${role} · ${escapeHTML(ticketTypeLabel(t))}</span></div>${deadlineMarkup}<div class="dossier-grid">${fields.join('')}</div>${t.isDeriveCase?`<div class="dossier-note derive">↗ Usá DERIVAR para orientarlo al área correcta.</div>`:''}${t.mossadHint&&!q.resolutionAsked?`<div class="dossier-note warn">🕵️ Mossadski: esta resolución carece de firma válida.</div>`:''}${t.selwareHint&&q.dniAsked?`<div class="dossier-note warn">🤖 Selware: discrepancia detectada en el DNI.</div>`:''}${renderMonitorHelp(t)}<div class="dossier-questions"><div class="q-title">PREGUNTAR</div>${qs.length?qs.join(''):`<div style="font-size:13px;font-weight:800;color:#1d543a">✓ Listo para decidir.</div>`}</div></div>`;
+  return `<div class="case-dossier"><div class="dossier-person"><b>${escapeHTML(t.name)}</b><span>${role} · ${escapeHTML(ticketTypeLabel(t))}</span></div>${deadlineMarkup}<div class="dossier-grid">${fields.join('')}</div>${t.isDeriveCase&&t.explain?`<div class="dossier-note derive">↗ Este caso no es del CEA: usá DERIVAR. No te lo vamos a volver a avisar; la lista está en el botón ?.</div>`:''}${t.mossadHint&&!q.resolutionAsked?`<div class="dossier-note warn">🕵️ Mossadski: esta resolución carece de firma válida.</div>`:''}${t.selwareHint&&q.dniAsked?`<div class="dossier-note warn">🤖 Selware: discrepancia detectada en el DNI.</div>`:''}${renderMonitorHelp(t)}<div class="dossier-questions"><div class="q-title">PREGUNTAR</div>${qs.length?qs.join(''):`<div style="font-size:13px;font-weight:800;color:#1d543a">✓ Listo para decidir.</div>`}</div></div>`;
 }
 
 function getDeskLightingState() {
@@ -1853,12 +1917,13 @@ function renderDesk() {
         ${t?`<div class="citizen-speech">${escapeHTML(citizenSpeech(t))}</div>`:''}
         <div class="seba-caption">${escapeHTML(cap)}</div>
       </div>
-        ${owns(SEBA_SLOTS_ID)?`<button class="slots-symbol" data-action="slots-open" title="Abrir Seba-Slots" aria-label="Abrir Seba-Slots">${slotsCabinetSvg()}<b>SLOTS</b></button>`:''}
+        ${owns(SEBA_SLOTS_ID)?`<button class="slots-symbol" data-action="slots-open" data-tip="Seba-Slots&#10;Apostá Sebacoins: un par deja una ganancia chica, un trío paga mucho." aria-label="Abrir Seba-Slots">${slotsCabinetSvg()}</button>`:''}
         ${STATE.callDebuffTime>0?`<div class="buff-badge debuff" id="call-debuff"><span>INGRESOS ×0,5 · ${fmt(STATE.callDebuffTime,0)}s</span><i><em style="width:${Math.min(100, STATE.callDebuffTime * 5)}%"></em></i></div>`:''}
         ${STATE.callBuffTime>0?`<div class="buff-badge" id="call-buff"><span>BUFF ×1.5 · ${fmt(STATE.callBuffTime,0)}s</span><i><em style="width:${Math.min(100, STATE.callBuffTime * 5)}%"></em></i></div>`:''}
         ${STATE.stunnedSlot!==null?`<div class="stage-stun-alert"><span>⚡ Puesto ${STATE.stunnedSlot+1} stunneado</span><button class="btn small primary" data-action="socket-start">Reconectar</button></div>`:''}
         ${STATE.skillFeedback?`<div class="skill-banner"><div class="status-line"><b>✦ ${escapeHTML(STATE.skillFeedback.title)}</b><button class="btn small ghost" data-action="skill-feedback-close">✕</button></div><p>${escapeHTML(STATE.skillFeedback.message)}</p></div>`:''}
         ${renderOrderChip()}
+        ${renderSurprise()}
         <div class="dk-sign">VENTANILLA 01 <span id="ambient-clock">13:00</span></div>
         <div class="stage-top-right">${statusPill}</div>
       </div>
@@ -1868,13 +1933,13 @@ function renderDesk() {
           <div class="progress"><i id="day-progress" style="width:${pct}%"></i></div>
           <div class="sh-stats"><span title="Aciertos">${pxIcon('check','ok')}<b id="hits">${STATE.dailyHits}</b></span><span title="Racha">${pxIcon('fire')}<b id="streak">${STATE.streakHits}</b></span><span title="Errores">${pxIcon('cross','bad')}<b id="errors">${STATE.dailyErrors}</b></span><span title="Advertencias">${pxIcon('warn')}<b id="warnings">${STATE.dailyWarnings}</b></span><span title="Multiplicador">×${fmt(adaptiveRewardMultiplier(),2)}</span></div>
         </div>
-        <div class="quick-hud" aria-label="Accesos rápidos"><div class="quick-hud-grid"><button class="quick-btn cereal" data-action="cereal-eat" ${!canCereal?'disabled':''} title="Cereal: +15 segundos · stock ${STATE.cerealBars}">${pxIcon('cereal')}<small>${STATE.cerealBars}</small></button><button class="quick-btn" data-action="food-break" ${!canEat?'disabled':''} title="Comer: pausa el reloj">${pxIcon('food')}<small>${eating?fmt(STATE.foodBreakRemaining,0)+'s':STATE.foodBreakUsedDay===STATE.day?'✓':fmt(foodBreakDuration(),0)+'s'}</small></button>${ring?`<button class="quick-btn ring" data-action="ring" ${!active||STATE.ringCooldown>0?'disabled':''} title="Anillo ×2">${pxIcon('ring')}<small id="ring-state">${STATE.ringActiveTime>0?fmt(STATE.ringActiveTime,0)+'s':STATE.ringCooldown>0?'CD '+fmt(STATE.ringCooldown,0)+'s':'Listo'}</small></button>`:''}</div></div>
+        <div class="quick-hud" aria-label="Accesos rápidos"><div class="quick-hud-grid"><button class="quick-btn cereal" data-action="cereal-eat" ${!canCereal?'disabled':''} data-tip="Barra de cereal (quedan ${STATE.cerealBars})&#10;Suma 15 s a la jornada. Se compra en El Kiosco.">${pxIcon('cereal')}<small>${STATE.cerealBars}</small><kbd class="key">C</kbd></button><button class="quick-btn" data-action="food-break" ${!canEat?'disabled':''} data-tip="${escapeHTML(`Comer (una vez por día)\nPausa el reloj ${fmt(foodBreakDuration(),0)} s. La Oficina sigue produciendo.\nSegún tu comida puede dar energía, un error sin multa o más tiempo.`)}">${pxIcon('food')}<small>${eating?fmt(STATE.foodBreakRemaining,0)+'s':STATE.foodBreakUsedDay===STATE.day?'✓':fmt(foodBreakDuration(),0)+'s'}</small><kbd class="key">F</kbd></button>${ring?`<button class="quick-btn ring" data-action="ring" ${!active||STATE.ringCooldown>0?'disabled':''} data-tip="${escapeHTML(itemTip('anillo') + '\nTocalo para activarlo.')}">${pxIcon('ring')}<small id="ring-state">${STATE.ringActiveTime>0?fmt(STATE.ringActiveTime,0)+'s':STATE.ringCooldown>0?'CD '+fmt(STATE.ringCooldown,0)+'s':'Listo'}</small><kbd class="key">R</kbd></button>`:''}</div></div>
       </div>
     </section>
     <aside class="case-panel">
       <div class="case-head"><div><div class="label">EXPEDIENTE ENTRANTE</div><h2>${t?escapeHTML(ticketTypeLabel(t)):'Mesa de Entradas CEA'}</h2></div><span class="pill ${active?'green':eating?'amber':'amber'}">${active?'● ACTIVO':eating?'🍱 PAUSA':'EN PAUSA'}</span></div>
       ${renderTicketDossier(t)}
-      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)}"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('check')}<span>APROBAR</span></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('derive')}<span>DERIVAR</span></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('cross')}<span>RECHAZAR</span></button></div>
+      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)}"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('check')}<span>APROBAR</span><kbd class="key">1</kbd></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('derive')}<span>DERIVAR</span><kbd class="key">2</kbd></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('cross')}<span>RECHAZAR</span><kbd class="key">3</kbd></button></div>
       ${ticketStampFx?`<div class="ticket-stamp-fx ${ticketStampFx.kind}" aria-live="polite"><span>${ticketStampFx.label}</span></div>`:''}
     </aside>
   </main>`;
@@ -1916,20 +1981,42 @@ function renderOfficeSynergies(info) {
   }).join('');
   return items || '<p class="of-synergy-empty">Colocá una carta en un puesto para ver sus sinergias.</p>';
 }
+// Escritorio visto desde arriba, en pixel art.
+function deskTopSvg(state) {
+  const screen = state === 'stun' ? '#e74c3c' : state === 'lit' ? '#7cf7b0' : state === 'on' ? '#38bdf8' : '#2a3140';
+  const r = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  return `<svg class="of-top" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
+    ${r(1, 2, 30, 24, '#14111f')}${r(2, 3, 28, 22, '#a86f42')}${r(2, 3, 28, 2, '#c89a67')}${r(2, 23, 28, 2, '#7a5438')}
+    ${r(9, 4, 14, 5, '#14111f')}${r(10, 5, 12, 2, screen)}${r(14, 9, 4, 1, '#14111f')}
+    ${r(3, 14, 4, 6, '#f2eadc')}${r(4, 15, 2, 1, '#9aa4b5')}${r(4, 17, 2, 1, '#9aa4b5')}
+    ${r(25, 15, 4, 4, '#14111f')}${r(26, 16, 2, 2, '#6d3f22')}
+    ${r(10, 26, 12, 6, '#14111f')}${r(11, 27, 10, 4, state === 'empty' ? '#3b4458' : '#2b6b51')}
+  </svg>`;
+}
+function cellTag(i) {
+  const cell = OFFICE_CELLS[i];
+  return cell ? `<span class="of-cell-tag" title="${cell.name}: +${Math.round(cell.bonus * 100)}% de producción">${pxIcon(cell.icon)}+${Math.round(cell.bonus * 100)}%</span>` : '';
+}
 function renderOfficeDesk(id, i, info) {
-  const c = cardObj(id), stun = STATE.stunnedSlot === i;
+  const c = cardObj(id), stun = STATE.stunnedSlot === i, near = affinity(i);
   const lit = !!(c && c.synergies.some(g => info.active.includes(g)) && info.activeMembers.includes(i));
   const label = `<i>PUESTO </i>${String(i + 1).padStart(2, '0')}`;
-  return `<article class="of-desk ${id ? 'occupied' : ''} ${stun ? 'stunned' : ''} ${lit ? 'lit' : ''}" data-office-index="${i}">
+  return `<article class="of-desk ${id ? 'occupied' : ''} ${stun ? 'stunned' : ''} ${lit ? 'lit' : ''} ${near ? 'linked' : ''}" data-office-index="${i}">
     <div class="of-label"><b>${label}</b><span>${id ? `${fmt(productionForSlot(i), 1)} ◈/s` : 'LIBRE'}</span></div>
     <div class="of-drop" data-action="office-slot" data-index="${i}" ${id ? `data-id="${id}" draggable="true"` : ''} tabindex="0" role="button" aria-label="${id ? `Ver carta ${escapeHTML(c.name)} del puesto ${i + 1}` : `Asignar carta al puesto ${i + 1}`}" title="${stun ? 'Puesto stunneado' : id ? 'Clic: ficha · Arrastrar: mover o intercambiar' : 'Soltá una carta aquí'}">
-      <img class="of-furniture" src="${ART}oficina/desk-${stun ? 3 : lit ? 2 : id ? 1 : 0}.png" alt="" draggable="false">
-      ${id ? `<div class="of-card">${artMarkup(id, 'tiny')}</div>` : `<div class="of-empty">${stun ? 'PUESTO BLOQUEADO' : 'SOLTAR CARTA'}</div>`}
+      ${deskTopSvg(stun ? 'stun' : lit ? 'lit' : id ? 'on' : 'empty')}
+      ${id ? `<div class="of-card">${artMarkup(id, 'tiny')}</div>` : `<div class="of-empty">${stun ? 'BLOQUEADO' : 'SOLTAR CARTA'}</div>`}
       ${stun ? '<span class="of-stun">⚡ STUNNEADO</span>' : ''}
+      ${near ? `<span class="of-link" title="Vecinos con la misma sinergia">⛓ +${Math.round(near * NEIGHBOR_BONUS * 100)}%</span>` : ''}
     </div>
+    ${cellTag(i)}
     ${id ? `<button class="of-remove" data-action="office-quick-remove" data-slot="${i}" aria-label="Quitar ${escapeHTML(c.name)} del puesto ${i + 1}" title="Quitar carta" ${stun ? 'disabled' : ''}>✕</button>` : ''}
     ${c?.type === 'ACTIVA' ? `<button class="btn small of-skill" data-action="skill-use" data-id="${id}" title="${escapeHTML(c.skill)}" ${canUseOfficeSkill(id) ? '' : 'disabled'}>⚡ ACTIVAR</button>` : ''}
   </article>`;
+}
+// Puestos todavía bloqueados: se ven en el tablero para planificar.
+function renderOfficeLocked(i) {
+  return `<article class="of-desk of-locked"><div class="of-label"><b><i>PUESTO </i>${String(i + 1).padStart(2, '0')}</b><span></span></div><div class="of-lock">${pxIcon('lock')}</div>${cellTag(i)}</article>`;
 }
 function officeBuyNote(price) {
   return STATE.sebacoins < price ? `Te faltan ${money(Math.ceil(price - STATE.sebacoins))}` : 'Comprar';
@@ -1938,6 +2025,7 @@ function renderOfficeBuy() {
   const price = officeSlotPrice(), n = STATE.officeSlots.length + 1;
   return `<article class="of-desk of-new">
     <div class="of-label"><b><i>PUESTO </i>${String(n).padStart(2, '0')}</b><span>NUEVO</span></div>
+    ${cellTag(n - 1)}
     <button class="of-buy" data-action="office-expand" data-price="${price}" ${STATE.sebacoins < price ? 'disabled' : ''} aria-label="Comprar el puesto ${n} por ${money(price)}">
       <i aria-hidden="true">＋</i><strong>${money(price)}</strong><small>${officeBuyNote(price)}</small>
     </button>
@@ -1946,12 +2034,12 @@ function renderOfficeBuy() {
 function renderOffice() {
   const ids = assignedIds(), info = synergyInfo(), inv = Object.keys(STATE.unlockedSebas).sort((a, b) => compareCards(cardObj(a), cardObj(b)));
   const max = CONFIG.economy.officeSlots.max, full = STATE.officeSlots.length >= max;
-  const tiles = STATE.officeSlots.length + (full ? 0 : 1), cols = tiles > 5 ? Math.min(5, Math.ceil(tiles / 2)) : Math.max(3, tiles);
+  const locked = Array.from({ length: Math.max(0, max - STATE.officeSlots.length - 1) }, (_, k) => renderOfficeLocked(STATE.officeSlots.length + 1 + k)).join('');
   return `<main class="of-main">
-    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2><p>Arrastrá una carta de un puesto a otro para moverla o intercambiarla. Hacé clic para ver su ficha.</p></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(getProductionPerSecond(), 2)} ◈/s</strong></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
+    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2><p>Arrastrá las cartas por el tablero. Vecinos con la misma sinergia suman +6% y algunas casillas tienen premio.</p></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(getProductionPerSecond(), 2)} ◈/s</strong></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
     <div class="of-layout">
-      <section class="of-floor" style="background-image:url('${ART}oficina/fondo.jpg')">
-        <div class="of-desks" style="--cols:${cols};--rows:${tiles > 5 ? 2 : 1}" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info)).join('')}${full ? '' : renderOfficeBuy()}</div>
+      <section class="of-floor">
+        <div class="of-desks" style="--cols:${OFFICE_COLS};--rows:2" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info)).join('')}${full ? '' : renderOfficeBuy()}${locked}</div>
         <div class="of-synergies">${renderOfficeSynergies(info)}</div>
       </section>
       <aside class="of-rail">
@@ -2109,18 +2197,41 @@ function renderCallModal() {
   return `<div class="modal-overlay"><section class="modal mg call-modal">${mgHead('phone', escapeHTML(ev.caller), 'Llamada entrante', 'call-time', ev.remaining, ev.total)}<p class="mg-quote">“${escapeHTML(ev.text)}”</p><div class="call-options">${ev.options.map((o,i)=>`<button class="call-opt-btn" data-action="call-answer" data-idx="${i}">${escapeHTML(o.label)}</button>`).join('')}</div></section></div>`;
 }
 /* Ventajas que desbloquea cada objeto. El nivel es el que muestra Servidores (1 = inicial). */
+// Cada efecto se desbloquea en un nivel del objeto y ocurre con una probabilidad que sube con cada nivel.
+// [nivel, probabilidad base, suba por nivel, descripción]
 const PERKS = {
-  monitor: [[3, 'Marca en rojo el dato que no coincide.'], [5, 'Una vez por día sugiere el veredicto.']],
-  teclado: [[3, 'Hace las dos preguntas juntas (tecla E).']],
-  mouse: [[3, 'Burbujas más grandes en el Evento de Sistemas.']],
-  parlantes: [[3, 'Avisa 3 s antes de que suene el teléfono.'], [5, 'La música suma +5% desde la segunda respuesta seguida.']],
-  cafe: [[4, '+2 s de plazo para cada alumno.']],
-  silla: [[4, 'Perdona el primer error del día.']],
-  mousepad: [[4, 'Un plazo vencido no corta la racha.']]
+  monitor: { marca: [3, .35, .15, 'marca en rojo el dato que no coincide'], freno: [4, .12, .08, 'frena un veredicto equivocado antes de enviarlo'], sugiere: [5, .75, 0, 'una vez por día sugiere un veredicto y acierta'] },
+  teclado: { doble: [3, .4, .15, 'deja hacer las dos preguntas juntas (tecla E)'], atajo: [4, .15, .1, 'un acierto suma 2 s a la jornada'] },
+  mouse: { burbuja: [3, .4, .15, 'agranda cada burbuja en el Evento de Sistemas'], oro: [4, .08, .06, 'un acierto paga doble'] },
+  parlantes: { aviso: [3, .5, .15, 'avisa 3 s antes de que suene el teléfono'], musica: [5, 1, 0, 'suma +5% desde la segunda respuesta seguida'] },
+  cafe: { plazo: [4, .35, .15, '+3 s de plazo para un alumno'] },
+  silla: { perdon: [4, .3, .1, 'perdona el primer error del día'] },
+  mousepad: { racha: [4, .4, .2, 'un error o plazo vencido no corta la racha'] },
+  telefono: { propina: [2, .15, 0, 'una llamada bien resuelta deja un Sobre Regular gratis'] },
+  anillo: { recarga: [2, .2, 0, 'con el anillo activo, un acierto suma 1 s de anillo'] },
+  arroz: { energia: [2, .5, .15, 'al comer, los próximos 3 aciertos pagan +25%'] },
+  pollo: { escudo: [2, .4, .15, 'al comer, el próximo error no se cobra'] },
+  arvejas: { tiempo: [2, .5, .15, 'al comer, +10 s de jornada'] }
 };
-function perk(key, level) { return (Number(STATE.setup[key]) || 0) >= level - 1; }
+const itemLevel = key => (Number(STATE.setup[key]) || 0) + 1;
+function perkChance(key, id) {
+  const [level, base, step] = PERKS[key][id];
+  return itemLevel(key) >= level ? Math.min(1, base + step * (itemLevel(key) - level)) : 0;
+}
+function roll(key, id) { return Math.random() < perkChance(key, id); }
+// Una sola tirada por expediente: redibujar la pantalla no vuelve a sortear.
+function ticketRoll(t, key, id) {
+  if (!t.rolls) t.rolls = {};
+  if (!(id in t.rolls)) t.rolls[id] = roll(key, id);
+  return t.rolls[id];
+}
+// Silla, pollo, etc.: compatibilidad para requisitos de pedidos ("tenés el objeto en nivel N").
+function perk(key, level) { return itemLevel(key) >= level; }
 function renderPerks(key) {
-  return (PERKS[key] || []).map(([level, text]) => `<span class="tile-perk ${perk(key, level) ? 'on' : ''}">${perk(key, level) ? '✓' : '★'} Nivel ${level}: ${escapeHTML(text)}</span>`).join('');
+  return Object.entries(PERKS[key] || {}).map(([id, [level, base, , text]]) => {
+    const on = itemLevel(key) >= level, chance = Math.round((on ? perkChance(key, id) : base) * 100);
+    return `<span class="tile-perk ${on ? 'on' : ''}">${on ? '✓' : '★'} Nivel ${level} · ${chance}%: ${escapeHTML(text)}</span>`;
+  }).join('');
 }
 function ticketMismatches(t) {
   const q = t.questions || {}, out = [];
@@ -2142,29 +2253,75 @@ function ticketMismatches(t) {
 }
 function resolutionHolder(t) { return t.resolucion?.titular || (/inconsistente/.test(t.resolucion?.nombre || '') ? 'Otra persona' : t.name); }
 function renderMonitorHelp(t) {
-  if (t.isDeriveCase || !perk('monitor', 3)) return '';
+  if (t.isDeriveCase || !perkChance('monitor', 'marca')) return '';
   const bad = ticketMismatches(t);
-  let html = bad.length ? `<div class="dossier-note bad">${bad.map(escapeHTML).join(' · ')}</div>` : '';
-  if (t.suggested) html += `<div class="dossier-note hintv">El monitor sugiere: <b>${escapeHTML(t.expectedAction)}</b></div>`;
-  else if (perk('monitor', 5) && STATE.monitorHintDay !== currentDaySerial() && isShiftOpen()) html += `<button class="q-btn" data-action="monitor-hint">${pxIcon('laptop')}<span>Sugerir veredicto (1 por día)</span></button>`;
+  let html = bad.length && ticketRoll(t, 'monitor', 'marca') ? `<div class="dossier-note bad">${bad.map(escapeHTML).join(' · ')}</div>` : '';
+  if (t.suggestion) html += `<div class="dossier-note hintv">El monitor sugiere: <b>${escapeHTML(t.suggestion)}</b> (puede fallar)</div>`;
+  else if (perkChance('monitor', 'sugiere') && STATE.monitorHintDay !== currentDaySerial() && isShiftOpen()) html += `<button class="q-btn" data-action="monitor-hint">${pxIcon('laptop')}<span>Sugerir veredicto (1 por día)</span></button>`;
   return html;
 }
 function useMonitorHint() {
   const t = STATE.currentTicket;
-  if (!t || !isShiftOpen() || !perk('monitor', 5) || STATE.monitorHintDay === currentDaySerial()) return;
-  STATE.monitorHintDay = currentDaySerial(); t.suggested = true; playSfx('paper'); save(); render();
+  if (!t || !isShiftOpen() || !perkChance('monitor', 'sugiere') || STATE.monitorHintDay === currentDaySerial()) return;
+  STATE.monitorHintDay = currentDaySerial();
+  const wrong = ['APROBAR', 'DERIVAR', 'RECHAZAR'].filter(a => a !== t.expectedAction);
+  t.suggestion = roll('monitor', 'sugiere') ? t.expectedAction : wrong[Math.floor(Math.random() * wrong.length)];
+  playSfx('paper'); save(); render();
 }
 function askAllQuestions() {
   const t = STATE.currentTicket;
-  if (!perk('teclado', 3) || !t) return;
+  if (!t || !ticketRoll(t, 'teclado', 'doble')) return;
   if (ticketNeedsDni(t)) askTicketQuestion('dni');
   if (ticketNeedsResolution(t)) askTicketQuestion('resolution');
 }
-// Silla: el primer error del día no cuenta ni se cobra.
+// Silla: se sortea una vez, con el primer error del día.
 function useChairForgiveness() {
-  if (!perk('silla', 4) || STATE.chairForgivenDay === currentDaySerial()) return false;
+  if (!perkChance('silla', 'perdon') || STATE.chairForgivenDay === currentDaySerial()) return false;
   STATE.chairForgivenDay = currentDaySerial();
-  return true;
+  return roll('silla', 'perdon');
+}
+
+/* Auditorías sorpresa: aparecen en plena jornada, con su regla y su reloj. */
+const SURPRISES = {
+  relampago: { title: 'Auditoría relámpago', rule: 'Acertá 2 sin errores', time: 30, cases: 2, clean: true, coins: 5, fine: 3 },
+  rector: { title: 'Visita del Rector', rule: '3 aciertos seguidos = Sobre Regular', time: 45, cases: 3, clean: true, pack: 'regular' },
+  control: { title: 'Control de calidad', rule: 'El próximo paga ×4; errar cuesta triple', time: 25, cases: 1, pay: 4, penalty: 3, once: true },
+  pico: { title: 'Hora pico', rule: 'Pagan ×2, los alumnos apuran (−3 s)', time: 20, pay: 2, deadline: -3 },
+  lento: { title: 'SIU lento', rule: '+4 s por alumno, pagan ×0,75', time: 25, pay: .75, deadline: 4 },
+  egresados: { title: 'Fiesta de egresados', rule: 'Cada acierto suma 3 s de jornada', time: 25, seconds: 3 }
+};
+function surprise() { return STATE.surprise && SURPRISES[STATE.surprise.id]; }
+function startSurprise(id) {
+  const ids = Object.keys(SURPRISES);
+  id = SURPRISES[id] ? id : ids[Math.floor(Math.random() * ids.length)];
+  STATE.surpriseAt = 0; STATE.surprise = { id, left: SURPRISES[id].time, hits: 0 };
+  playSfx('call'); toast(`¡Sorpresa! ${SURPRISES[id].title}: ${SURPRISES[id].rule}.`); save(); render();
+}
+function endSurprise(won) {
+  const e = surprise(); if (!e) return;
+  STATE.surprise = null;
+  if (won) STATE.stats.surprisesWon = stat('surprisesWon') + 1;
+  if (won && e.coins) { const c = Math.round(caseValue() * e.coins); earns(c); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
+  else if (won && e.pack) { STATE.freePacks[e.pack] = (STATE.freePacks[e.pack] || 0) + 1; toast(`${e.title}: ganaste un sobre gratis en El Kiosco.`); playSfx('success'); }
+  else if (!won && e.fine) { const f = fineFor(e.fine, 30); STATE.sebacoins = Math.max(0, STATE.sebacoins - f); STATE.dailyNetSebacoins -= f; toast(`${e.title} no superada: −${money(f)}.`); playSfx('error'); }
+  else if (!won && e.pack) toast(`${e.title}: esta vez no hubo premio.`);
+}
+// Se llama con cada expediente resuelto mientras hay una sorpresa activa.
+function surpriseAnswer(correct) {
+  const e = surprise(); if (!e) return;
+  if (correct && e.seconds) STATE.timeRemaining = Math.min(durationForDay(), STATE.timeRemaining + e.seconds);
+  if (e.once) { STATE.surprise = null; return; }
+  if (!e.cases) return;
+  if (!correct && e.clean) return endSurprise(false);
+  if (correct && ++STATE.surprise.hits >= e.cases) endSurprise(true);
+}
+function surpriseText() {
+  const e = surprise(); if (!e) return '';
+  return `${e.cases && !e.once ? `${STATE.surprise.hits}/${e.cases} · ` : ''}${Math.ceil(STATE.surprise.left)} s`;
+}
+function renderSurprise() {
+  const e = surprise(); if (!e || STATE.phase !== 'DAY_ACTIVE') return '';
+  return `<div class="surprise-chip" id="surprise"><b>⚠ ${escapeHTML(e.title)}</b><small>${escapeHTML(e.rule)}</small><span>${surpriseText()}</span></div>`;
 }
 
 /* Economía: gastos al cerrar el día y multas que crecen con el progreso.
@@ -2196,9 +2353,55 @@ function renderBills(audit) {
   return `<div class="bills">${b.items.map(([name, v]) => `<p><span>${name}</span><b>−${money(v)}</b></p>`).join('')}${b.paid < b.total ? `<p><span>Tope 30% del saldo</span><b>+${money(b.total - b.paid)}</b></p>` : ''}<p class="bills-net ${net < 0 ? 'neg' : ''}"><span>Neto del día</span><b>${net < 0 ? '−' : '+'}${money(Math.abs(net))}</b></p></div>`;
 }
 
+/* Objetivos: metas de largo plazo con premio que se cobra a mano. */
+const ownedOf = (...rarities) => Object.keys(STATE.unlockedSebas).filter(id => rarities.includes(cardObj(id)?.rarity)).length;
+const stat = key => Number(STATE.stats[key]) || 0;
+const GOALS = [
+  { id: 'raro', title: 'Primera carta Rara', target: 1, value: () => ownedOf('Raro'), pack: 'regular' },
+  { id: 'epico', title: 'Primera carta Épica', target: 1, value: () => ownedOf('Épico'), pack: 'special' },
+  { id: 'legendario', title: 'Primer Seba Legendario', target: 1, value: () => ownedOf('Legendario'), cases: 25 },
+  { id: 'cartas10', title: 'Juntá 10 cartas distintas', target: 10, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'regular' },
+  { id: 'cartas25', title: 'Juntá 25 cartas distintas', target: 25, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'special' },
+  { id: 'cartas59', title: 'Completá el Multiverso (59 cartas)', target: 59, value: () => Object.keys(STATE.unlockedSebas).length, cases: 200 },
+  { id: 'sinergia', title: 'Completá una sinergia en la Oficina', target: 1, value: () => Object.values(synergyInfo().details).some(d => d.level >= 2) ? 1 : 0, pack: 'special' },
+  { id: 'piso', title: 'Desbloqueá los 10 puestos', target: 10, value: () => STATE.officeSlots.length, pack: 'special' },
+  { id: 'casos50', title: 'Resolvé bien 50 expedientes', target: 50, value: () => stat('casesCorrect'), pack: 'regular' },
+  { id: 'casos300', title: 'Resolvé bien 300 expedientes', target: 300, value: () => stat('casesCorrect'), pack: 'special' },
+  { id: 'racha10', title: 'Lográ 10 aciertos seguidos', target: 10, value: () => stat('bestStreak'), cases: 15 },
+  { id: 'auditorias', title: 'Superá 5 auditorías sorpresa', target: 5, value: () => stat('surprisesWon'), pack: 'special' },
+  { id: 'jackpot', title: 'Pegá un trío grande en Seba-Slots', target: 1, value: () => stat('jackpots'), cases: 20 },
+  { id: 'equipo', title: 'Comprá 25 mejoras', target: 25, value: () => totalSetupUpgrades(), cases: 30 }
+];
+let goalsModal = false;
+function goalList() {
+  if (!STATE.achieved) STATE.achieved = {};
+  if (!STATE.claimed) STATE.claimed = {};
+  return GOALS.map(g => {
+    const value = Math.min(g.target, g.value());
+    if (value >= g.target) STATE.achieved[g.id] = true;
+    const done = !!STATE.achieved[g.id];
+    return { ...g, value: done ? g.target : value, done, claimed: !!STATE.claimed[g.id] };
+  });
+}
+function goalPrize(g) { return g.pack ? `Sobre ${g.pack === 'special' ? 'Especial' : 'Regular'}` : money(Math.round(caseValue() * g.cases)); }
+function claimGoal(id) {
+  const g = goalList().find(x => x.id === id);
+  if (!g || !g.done || g.claimed) return;
+  STATE.claimed[id] = true;
+  if (g.pack) STATE.freePacks[g.pack] = (STATE.freePacks[g.pack] || 0) + 1;
+  else earns(Math.round(caseValue() * g.cases));
+  playSfx('success'); toast(`Objetivo cumplido: ${goalPrize(g)}${g.pack ? ' gratis en El Kiosco' : ''}.`); save(); render();
+}
+function renderGoals() {
+  const rank = g => g.claimed ? 2 : g.done ? 0 : 1;
+  const list = goalList().sort((a, b) => rank(a) - rank(b) || b.value / b.target - a.value / a.target);
+  const rows = list.map(g => `<li class="goal ${g.claimed ? 'claimed' : g.done ? 'done' : ''}"><div><b>${g.title}</b><span>${goalPrize(g)}</span></div><div class="goal-bar"><i style="width:${Math.round(g.value / g.target * 100)}%"></i></div>${g.claimed ? '<em>✓ Cobrado</em>' : g.done ? `<button class="btn small primary" data-action="goal-claim" data-id="${g.id}">Cobrar</button>` : `<em>${g.value}/${g.target}</em>`}</li>`).join('');
+  return `<div class="modal-overlay"><section class="modal goals-modal" role="dialog" aria-modal="true" aria-label="Objetivos"><div class="eyebrow">TU LEGAJO</div><h2>Objetivos ${list.filter(g => g.done).length}/${list.length}</h2><p>Las monedas compran mejoras; estos logros dan sobres y cartas raras.</p><ul class="goal-list" data-preserve-scroll>${rows}</ul><div class="modal-actions"><button class="btn primary" data-action="goals-close">¡A trabajar!</button></div></section></div>`;
+}
+
 /* Pedido del día: un desafío opcional que se elige antes de abrir la ventanilla. */
 const DAY_ORDERS = {
-  auditoria: { title: 'Auditoría sorpresa', size: 0.8, clean: true, reward: { pack: 'special' } },
+  auditoria: { title: 'Auditoría anunciada', size: 0.8, clean: true, reward: { pack: 'special' } },
   inscripcion: { title: 'Día de inscripción', size: 1.4, reward: { dayBonus: 0.5 } },
   racha: { title: 'Racha impecable', size: 1, streak: true, reward: { pack: 'regular' } },
   siu: { title: 'Caída del SIU', size: 1.2, needs: ['monitor', 3], reward: { coins: 5 } },
@@ -2271,6 +2474,21 @@ function renderOrderModal() {
   return `<div class="modal-overlay"><section class="modal order-modal" role="dialog" aria-modal="true"><h2>Pedido del día</h2><p>Elegí un desafío antes de abrir la ventanilla. Si no lo cumplís, no perdés nada.</p><div class="order-list">${cards}</div>${inGrace() ? '' : `<p class="order-bills">Gastos al cerrar hoy: cerca de <b>${money(dayBills().total)}</b></p>`}<button class="btn" data-action="order-pick" data-id="">Abrir sin pedido</button></section></div>`;
 }
 
+const HELP_TABS = [
+  ['Ventanilla', [['Preguntá antes', 'DNI y resolución son obligatorios antes de decidir.'], ['✓ Aprobar', 'DNI físico coincidente y resolución firmada cuando hace falta.'], ['↗ Derivar', 'Algunos pedidos no son del CEA. La lista está en la pestaña Derivar.'], ['✕ Rechazar', 'Sin DNI, DNI ajeno o distinto, olvido de SIU o alta de graduado.'], ['Plazo', 'Los alumnos tienen un reloj: si vence, hay sanción.']]],
+  ['Derivar', [['Pedido de título (graduado)', 'Se deriva a Títulos.'], ['Reclamo de sueldo (docente)', 'Se deriva a Naty (Salarios).'], ['Problema con UBA-WIFI (alumno)', 'Se deriva al Centro de Estudiantes.'], ['Ojo', 'Se avisa solo la primera vez: después se ven como cualquier expediente.']]],
+  ['Botones', [['Arriba', 'Sonido, Ayuda, Partida (exportar e importar) y Modo desarrollador.'], ['Teclado', 'Z X V B N cambian de pantalla. Q W E preguntan; 1 2 3 deciden; C cereal, F comer, R anillo; H y C abren heladera y cuartito.'], ['Objetivos', 'La estrella de arriba: metas con sobres y monedas de premio.'], ['Barra de abajo', 'Reloj, aciertos, racha, errores, avisos y multiplicador.'], ['Cereal', '+15 s de jornada. Se compra en El Kiosco.'], ['Comer', 'Pausa el reloj una vez por día; según la comida puede dar un premio extra.'], ['Anillo', 'Ingresos ×2 durante 15 s; después recarga.'], ['Slots', 'Se abre con el símbolo de la esquina cuando tenés la carta #44.']]],
+  ['Eventos', [['Llamada', 'Tenés 10 s para elegir. Responder mal cuesta caro y frena tus ingresos.'], ['Corte de luz', 'Uní los cables de cada color: un error y falla.'], ['Evento de Sistemas', 'Tocá solo los tres símbolos que se muestran antes de empezar.'], ['Auditorías sorpresa', 'Aparecen en plena jornada con su propia regla y reloj: mirá el cartel de arriba a la derecha.'], ['Pedido del día', 'Desafío opcional antes de abrir; si no lo cumplís no perdés nada.']]],
+  ['Oficina y cartas', [['Puestos', 'Arrastrá cartas a los escritorios: producen solas. La X las quita.'], ['Tablero', 'Cada vecino con la misma sinergia suma +6%. Ventana +10%, cafetera +15% y router +20%.'], ['Sinergias', 'Aparecen al colocar una carta del grupo y suman bonus al juntar más.'], ['Kiosco', 'Sobres de cartas, sobre de taza y barras de cereal.'], ['Colección', 'Flechas o teclado para pasar de carta.']]],
+  ['Servidores y gastos', [['Heladera (H)', 'Comida: ingresos y premios al comer.'], ['Cuartito (C)', 'Equipo del escritorio: ingresos y efectos con probabilidad que suben por nivel.'], ['Gastos', 'Desde el sexto día, al cerrar se pagan viáticos, luz y expensas (máximo 30% del saldo).'], ['Multas', 'Crecen junto con lo que ganás.']]]
+];
+let tutorialTab = 0;
+function renderTutorial() {
+  const tabs = HELP_TABS.map(([name], i) => `<button class="help-tab ${i === tutorialTab ? 'on' : ''}" data-action="help-tab" data-tab="${i}">${name}</button>`).join('');
+  const rows = HELP_TABS[tutorialTab][1].map(([name, text]) => `<dt>${name}</dt><dd>${text}</dd>`).join('');
+  return `<div class="modal-overlay"><section class="modal help-modal" role="dialog" aria-modal="true" aria-label="Ayuda"><div class="eyebrow">MANUAL RÁPIDO · v${APP_VERSION}</div><h2>Ayuda</h2><div class="help-tabs">${tabs}</div><dl class="help-list">${rows}</dl><div class="modal-actions"><button class="btn primary" data-action="close-tutorial">Cerrar</button></div></section></div>`;
+}
+
 function renderOverlay() {
   let out = '';
   if (STATE.pendingPackSpin) out = renderPackSpinModal(STATE.pendingPackSpin);
@@ -2286,7 +2504,8 @@ function renderOverlay() {
   else if (saveToolsModal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">GESTIÓN DE PARTIDA · v${APP_VERSION}</div><h2>Guardar, importar o reiniciar</h2><div class="grid-3" style="margin:12px 0"><button class="btn primary" data-action="export-save">↓ Exportar</button><button class="btn" data-action="import-save-trigger">↑ Importar</button><button class="btn danger" data-action="reset-save-open">⚠ Reiniciar</button></div>${resetConfirmStage===1?`<div class="hint" style="border-color:var(--reject)">¿Reiniciar TODO? <button class="btn small danger" data-action="reset-save-confirm">Confirmar</button></div>`:''}<input id="import-save-input" class="hidden" type="file" accept=".json"><div class="modal-actions"><button class="btn" data-action="save-menu-close">Cerrar</button></div></section></div>`;
   else if (prestigeConfirmOpen) out = `<div class="modal-overlay"><section class="modal" style="border-color:var(--reject)"><div class="eyebrow">CIERRE DE MES</div><h2>⚠ Confirmar Reinicio Total</h2><p>Se reinicia TODO menos tus puntos de Antigüedad (+1).</p><div class="modal-actions"><button class="btn" data-action="prestige-cancel">Cancelar</button><button class="btn danger" data-action="prestige-confirm">Sí, reiniciar</button></div></section></div>`;
   else if (welcomeModal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">Seba: The Office v${APP_VERSION}</div><h2>Bienvenido a Ventanilla 01</h2><p>Atendé expedientes, interrogá ciudadanos (DNI y resolución), <b>derivá</b> los casos fuera de ventanilla y mejorá tu setup en la Sala de Servidores y El Cuartito.</p><div class="modal-actions"><button class="btn primary" data-action="welcome-start">Entendido · Entrar</button></div></section></div>`;
-  else if (tutorialModal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">MANUAL RÁPIDO · v${APP_VERSION}</div><h2>Reglas de Ventanilla</h2><div class="grid-3" style="margin:10px 0"><div class="hint"><b>✓ APROBAR</b><br>DNI físico coincidente y Resolución firmada cuando aplica.</div><div class="hint"><b>↗ DERIVAR</b><br>Graduado pide título → Títulos.<br>Docente reclama salario → Naty.<br>Alumno sin UBA-WIFI → Centro de Estudiantes.</div><div class="hint"><b>✕ RECHAZAR</b><br>Sin DNI, DNI tercero/distinto, olvido SIU o alta graduado.</div></div><p class="micro"><b>Comer:</b> pausa el reloj sin bloquear el juego. <b>Farmeo offline:</b> eliminado ($0). <b>Tomacorrientes:</b> 1 error = fallo inmediato.</p><div class="modal-actions"><button class="btn primary" data-action="close-tutorial">Cerrar</button></div></section></div>`;
+  else if (tutorialModal) out = renderTutorial();
+  else if (goalsModal) out = renderGoals();
   else if (tucuModal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">LLAMADA ENTRANTE · EL TUCU</div><h2>☎️ Planta Transitoria</h2><p>7 jornadas seguidas sin errores te ascienden a Planta Permanente (Categoría 7).</p><div class="modal-actions"><button class="btn primary" data-action="accept-tucu">Aceptar desafío</button></div></section></div>`;
   else if (STATE.phase === 'AUDIT_MODAL' && STATE.audit) out = `<div class="audit-overlay"><section class="modal mg summary-modal"><h2>Día ${STATE.audit.day} cerrado</h2><div class="mg-tiles"><span>${pxIcon('check','ok')}<b>${STATE.audit.hits}</b><small>Aciertos</small></span><span>${pxIcon('cross','bad')}<b>${STATE.audit.errors}</b><small>Errores</small></span><span>${pxIcon('warn')}<b>${STATE.audit.warnings}</b><small>Avisos</small></span><span>${pxIcon('coin')}<b>${money(STATE.audit.earned)}</b><small>Ganado</small></span></div>${renderBills(STATE.audit)}${STATE.audit.order?`<div class="order-result ${STATE.audit.order.ok?'ok':''}">${escapeHTML(STATE.audit.order.text)}</div>`:''}${STATE.newUnlockMessage?`<div class="hint">${escapeHTML(STATE.newUnlockMessage)}</div>`:''}<button class="btn primary" data-action="audit-next">${STATE.day%3===0?'Eventos de Sistemas →':'Volver al escritorio'}</button></section></div>`;
   else if (STATE.phase === 'SOCKET_MINIGAME') out = renderWireModal();
@@ -2472,7 +2691,7 @@ function syncDeskStage(oldStage, freshStage) {
   syncContents('.quick-hud', false);
   syncContents('.slots-symbol', false);
   syncContents('.dk-props');
-  for (const selector of ['.order-chip','#call-debuff','#call-buff','.stage-stun-alert','.skill-banner']) syncContents(selector, false);
+  for (const selector of ['.order-chip','#surprise','#call-debuff','#call-buff','.stage-stun-alert','.skill-banner']) syncContents(selector, false);
   const oldActor = oldStage.querySelector('.seba-actor'), newActor = freshStage.querySelector('.seba-actor');
   if (oldActor && newActor) {
     if (oldActor.dataset.spriteState !== newActor.dataset.spriteState) oldActor.replaceWith(newActor.cloneNode(true));
@@ -2557,6 +2776,7 @@ function updateLiveUI() {
   const ringBtn = one('[data-action="ring"]'); if (ringBtn) ringBtn.disabled = !on || STATE.ringCooldown > 0;
   const cerealBtn = one('[data-action="cereal-eat"]'); if (cerealBtn) cerealBtn.disabled = !on || STATE.cerealBars <= 0 || STATE.timeRemaining >= durationForDay() - 0.01;
   const rs = document.getElementById('ring-state'); if (rs) rs.textContent = STATE.ringActiveTime > 0 ? fmt(STATE.ringActiveTime, 0) + 's' : STATE.ringCooldown > 0 ? 'CD ' + fmt(STATE.ringCooldown, 0) + 's' : 'Listo';
+  const su = document.querySelector('#surprise span'); if (su) su.textContent = surpriseText();
   const cd = document.getElementById('call-debuff'); if (cd) { if (STATE.callDebuffTime > 0) { cd.querySelector('span').textContent = `INGRESOS ×0,5 · ${fmt(STATE.callDebuffTime, 0)}s`; cd.querySelector('em').style.width = Math.min(100, STATE.callDebuffTime * 5) + '%'; } else cd.remove(); }
   const cb = document.getElementById('call-buff'); if (cb) { cb.querySelector('span').textContent = `BUFF ×1.5 · ${fmt(STATE.callBuffTime, 0)}s`; cb.querySelector('em').style.width = Math.min(100, STATE.callBuffTime * 5) + '%'; }
   const eating = STATE.phase === 'FOOD_BREAK' && sebaActionFrame(), sebaImg = eating && root.querySelector('.seba-pixel-sprite');
@@ -2582,6 +2802,10 @@ root.addEventListener('click', e => {
   else if (a === 'sound-toggle') toggleSound();
   else if (a === 'open-tutorial') { tutorialModal = true; render(); }
   else if (a === 'close-tutorial') { tutorialModal = false; render(); }
+  else if (a === 'goals-open') { goalsModal = true; render(); }
+  else if (a === 'goals-close') { goalsModal = false; save(); render(); }
+  else if (a === 'goal-claim') claimGoal(el.dataset.id);
+  else if (a === 'help-tab') { tutorialTab = Number(el.dataset.tab) || 0; render(); }
   else if (a === 'welcome-start') { welcomeModal = false; STATE.onboardingSeen = true; save(); render(); }
   else if (a === 'help-close') dismissGuidance();
   else if (a === 'save-menu') { saveToolsModal = true; resetConfirmStage = 0; render(); }
@@ -2702,11 +2926,17 @@ function toggleServerMachine(sub) {
   render();
 }
 
+const TAB_KEYS = { z: 'Escritorio', x: 'Oficina', v: 'Sala de Servidores', b: 'El Kiosco', n: 'Colección' };
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || isTitleOpen()) return;
-  if (e.target && e.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+  if (e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   const key = e.key.toLowerCase();
   if (isSebaSlotsOpen()) { if (key === 'escape') closeSebaSlots(); return; }
+  if (goalsModal) { if (key === 'escape') { goalsModal = false; render(); } return; }
+  if (TAB_KEYS[key]) {
+    if (!document.querySelector('.modal-overlay')) root.querySelector(`[data-action="tab"][data-tab="${TAB_KEYS[key]}"]`)?.click();
+    return;
+  }
   if (activeTab === 'Sala de Servidores' && (key === 'h' || key === 'c')) { e.preventDefault(); toggleServerMachine(key === 'h' ? 'fridge' : 'tech'); return; }
   if ((key === 'arrowleft' || key === 'arrowright') && stepCollectionCard(key === 'arrowleft' ? -1 : 1)) { e.preventDefault(); return; }
   if (activeTab !== 'Escritorio') return;
@@ -2794,13 +3024,15 @@ function tick(now) {
       if (STATE.phase === 'DAY_ACTIVE' && (hasAssigned('01') || hasAssigned('42'))) { STATE.autoRejectCooldown += dt; if (STATE.autoRejectCooldown >= (hasAssigned('42') ? 15 : 20)) { STATE.autoRejectCooldown = 0; const t = STATE.currentTicket; if (t && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero) && t.type !== 'AUTORIDAD' && !t.isDeriveCase) { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('RECHAZAR'); } } }
       if (STATE.phase === 'DAY_ACTIVE' && hasAssigned('32')) { STATE.cyberCooldown += dt; if (STATE.cyberCooldown >= 15) { STATE.cyberCooldown = 0; const t = STATE.currentTicket; if (t && t.type === 'BLANQUEO_CLAVE' && t.expectedAction === 'APROBAR') { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('APROBAR'); } } }
       if (STATE.phase === 'DAY_ACTIVE') {
+        if (STATE.surprise) { STATE.surprise.left -= dt; if (STATE.surprise.left <= 0) { endSurprise(false); save(); render(); } }
+        else if (STATE.surpriseAt > 0 && STATE.timeRemaining <= STATE.surpriseAt && !activeCallEvent) startSurprise();
         socketCountdown -= dt;
         if (socketCountdown <= 0) triggerSocket();
       }
       if (STATE.phase === 'DAY_ACTIVE' && STATE.setup.telefono >= 1 && !activeCallEvent) {
         const before = callCountdown;
         callCountdown -= dt;
-        if (perk('parlantes', 3) && before > 3 && callCountdown <= 3) { toast('Los parlantes zumban: está por sonar el teléfono.'); playSfx('click'); }
+        if (before > 3 && callCountdown <= 3 && roll('parlantes', 'aviso')) { toast('Los parlantes zumban: está por sonar el teléfono.'); playSfx('click'); }
         if (callCountdown <= 0) { callCountdown = 78 + Math.random() * 55; triggerCallEvent(); }
       }
     }
@@ -2857,7 +3089,24 @@ function showTitleScreen() {
 }
 function isTitleOpen() { return !!document.querySelector('.title-screen:not(.leaving)'); }
 
+const tipBox = document.body.appendChild(Object.assign(document.createElement('div'), { className: 'item-tip', hidden: true }));
+function moveTip(e) {
+  const target = e.target?.closest?.('[data-tip]');
+  if (!target) { tipBox.hidden = true; return; }
+  const [title, ...rest] = target.dataset.tip.split('\n');
+  const html = `<b>${escapeHTML(title)}</b>${rest.map(line => `<span>${escapeHTML(line)}</span>`).join('')}`;
+  if (tipBox.innerHTML !== html) tipBox.innerHTML = html;
+  tipBox.hidden = false;
+  const w = tipBox.offsetWidth, h = tipBox.offsetHeight;
+  tipBox.style.left = `${Math.max(6, Math.min(innerWidth - w - 6, e.clientX + 14))}px`;
+  tipBox.style.top = `${e.clientY - h - 12 >= 6 ? e.clientY - h - 12 : Math.min(innerHeight - h - 6, e.clientY + 18)}px`;
+}
+document.addEventListener('pointermove', moveTip);
+document.addEventListener('pointerdown', () => { tipBox.hidden = true; });
+document.addEventListener('keydown', () => { tipBox.hidden = true; });
+
 restoreTransient();
+goalsModal = !hasSomethingRunning();
 render();
 showTitleScreen();
 if (STATE.pendingPackSpin) {
