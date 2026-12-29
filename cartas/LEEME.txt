@@ -1,0 +1,8 @@
+ILUSTRACIONES TCG · SEBA: THE OFFICE
+
+Una ilustración 1:1 por carta, de 1.webp a 86.webp, con el número de la carta como nombre.
+
+Para cambiar una: borrá la .webp vieja y dejá la nueva como 12.png (o 12.jpg). El juego la toma sola.
+Para que pese poco, después corré: node tools/optimizar-arte.js
+
+La lista de cartas solo crece: las nuevas van al final (87 en adelante) y no se renumera nada.
