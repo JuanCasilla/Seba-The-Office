@@ -187,7 +187,7 @@ function startRouletteSound() {
     }
     rouletteFrame = requestAnimationFrame(follow);
   };
-  playSfx('pack-open'); // además deja listo el contexto de audio
+  try { AudioEngine.inReveal(SFX['pack-open']); } catch (e) {} // va al bus de la apertura: OMITIR también lo corta
   rouletteFrame = requestAnimationFrame(follow);
 }
 function stopRouletteSound() { cancelAnimationFrame(rouletteFrame); rouletteFrame = null; AudioEngine.stopReveal(); }

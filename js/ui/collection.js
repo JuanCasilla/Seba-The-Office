@@ -2,7 +2,7 @@
 'use strict';
 
 /* Cartas TCG */
-function getCardArtCandidates(card) { const n = Number(card?.num ?? card?.id); if (!Number.isFinite(n) || n < 1) return []; const p = String(n).padStart(3, '0'); return [`${n}.webp`, `${n}.png`, `${n}.jpg`].map(f => CARD_ART_DIR + f); }
+function getCardArtCandidates(card) { const n = Number(card?.num ?? card?.id); if (!Number.isFinite(n) || n < 1) return []; return [`${n}.webp`, `${n}.png`, `${n}.jpg`].map(f => CARD_ART_DIR + f); }
 // Cartas sin ilustración todavía: se recuerda para no volver a pedir archivos que no están.
 const CARD_ART_MISSING = new Set();
 function cardPlaceholder(card) {

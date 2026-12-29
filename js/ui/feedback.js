@@ -1,15 +1,22 @@
 /* Avisos, números flotantes, sacudidas y cartelito de ayuda */
 'use strict';
 
+// Avisos: hasta tres a la vista; los demás esperan su turno y los repetidos no se apilan.
+const TOAST_VISIBLE = 3, toastQueue = [];
 function toast(msg) {
-  let el = document.querySelector('.toast');
-  if (el) el.remove();
-  el = document.createElement('div');
-  el.className = 'toast';
-  el.textContent = msg;
-  document.body.appendChild(el);
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.remove(), 3200);
+  let stack = document.querySelector('.toast-stack');
+  if (!stack) { stack = Object.assign(document.createElement('div'), { className: 'toast-stack' }); stack.setAttribute('role', 'status'); document.body.appendChild(stack); }
+  if (toastQueue.includes(msg) || [...stack.children].some(el => el.textContent === msg && !el.classList.contains('out'))) return;
+  toastQueue.push(msg);
+  if (toastQueue.length > 4) toastQueue.shift();
+  showNextToast(stack);
+}
+function showNextToast(stack) {
+  while (toastQueue.length && stack.children.length < TOAST_VISIBLE) {
+    const el = Object.assign(document.createElement('div'), { className: 'toast', textContent: toastQueue.shift() });
+    stack.appendChild(el);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); showNextToast(stack); }, 200); }, 3200);
+  }
 }
 function spawnJuice(text, cls = 'good', xPct = 42, yPct = 45) {
   let layer = document.querySelector('.juice-layer');

@@ -17,7 +17,7 @@ function triggerSocket() {
   if (!occupied.length) { socketCountdown = 78; return; }
   const idx = occupied[Math.floor(Math.random() * occupied.length)];
   STATE.stunnedSlot = idx;
-  if (STATE.officeSlots.includes('30') && STATE.spiderArmedDay === STATE.day && !STATE.spiderUsedToday) {
+  if (STATE.officeSlots.includes('30') && STATE.spiderArmedDay === currentDaySerial() && !STATE.spiderUsedToday) {
     STATE.spiderUsedToday = true; STATE.spiderArmedDay = 0; STATE.stunnedSlot = null;
     toast('Spider-Seba reparó el tomacorriente.'); save(); render(); socketCountdown = 85; return;
   }
@@ -37,7 +37,6 @@ function resolveSocket(success, instant = false) {
     playSfx('success');
   } else {
     const fine = socketFine();
-    STATE.sebacoins = Math.max(0, STATE.sebacoins - fine);
     STATE.dailyNetSebacoins -= fine;
     addWarning(); STATE.dailyErrors++; STATE.streakHits = 0;
     playSfx('stun');

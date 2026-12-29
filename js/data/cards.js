@@ -268,7 +268,7 @@ const CARD_BY_ID = Object.fromEntries(CONFIG.cards.map(c => {
   return [id, {
     id, num, name: c[1], rarity: c[2], synergies: CARD_SYNERGIES[id], group: CARD_SYNERGIES[id][0] || '', type: c[4], skill: c[5], ability: c[5], abilityType: c[4],
     description: c[6], desc: CARD_LORE[id] || c[6],
-    stats: { production: Math.round((CARD_PRODUCTION[id] || CONFIG.rarityBase[c[2]] || 1) * CONFIG.economy.productionScale * 100) / 100, levelGrowth: 0.15, rarity: c[2], synergy: CARD_SYNERGIES[id].join(' · ') || 'Sin sinergia' },
+    stats: { production: Math.round((CARD_PRODUCTION[id] || CONFIG.rarityBase[c[2]] || 1) * CONFIG.economy.productionScale * 100) / 100, rarity: c[2], synergy: CARD_SYNERGIES[id].join(' · ') || 'Sin sinergia' },
     rarityClass: CONFIG.rarityClass[c[2]] || 'common'
   }];
 }));

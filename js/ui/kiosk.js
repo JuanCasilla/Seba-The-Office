@@ -57,7 +57,7 @@ function openPack(type) {
   save(); render(); startPackSpinAnimation(); startRouletteSound();
 }
 function rouletteCupSprite(cupName) {
-  return `<img class="pk-cup" src="${ART}taza/${Math.max(0, CONFIG.cups.indexOf(cupName))}.png" alt="">`;
+  return `<img class="pk-cup" src="${ART}taza/${Math.max(0, CONFIG.cups.indexOf(cupName))}.webp" alt="">`;
 }
 function rouletteTileMarkup(spin, id, index) {
   if (spin.type === 'coffee') {
@@ -166,8 +166,6 @@ function patchKioskScene(oldMain, freshMain) {
   if (oldScene && freshScene) {
     const oldCounter = oldScene.querySelector('.kiosk-counter'), freshCounter = freshScene.querySelector('.kiosk-counter');
     if (oldCounter && freshCounter) oldCounter.innerHTML = freshCounter.innerHTML;
-    const oldBack = oldScene.querySelector('.kiosk-back'), freshBack = freshScene.querySelector('.kiosk-back');
-    if (oldBack && freshBack) oldBack.innerHTML = freshBack.innerHTML;
   }
   const oldPanel = oldMain.querySelector('.cup-grid')?.closest('.panel'), freshPanel = freshMain.querySelector('.cup-grid')?.closest('.panel');
   if (oldPanel && freshPanel) oldPanel.innerHTML = freshPanel.innerHTML;

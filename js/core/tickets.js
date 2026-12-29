@@ -127,7 +127,7 @@ function generateTicket() {
   t.mossadHint = hasAssigned('28') && !!t.resolucion && !t.resolucion.firmada;
   t._startedAt = Date.now();
   if (hasStudentDeadline(t)) {
-    t.responseTimeLimit = studentTicketTimeLimit(STATE.telemetry?.totalDaysWorked || 1) + (roll('cafe', 'plazo') ? 3 : 0) + (surprise()?.deadline || 0);
+    t.responseTimeLimit = studentTicketTimeLimit() + (roll('cafe', 'plazo') ? 3 : 0) + (surprise()?.deadline || 0);
     t.responseTimeRemaining = t.responseTimeLimit;
   } else {
     t.responseTimeLimit = null;
@@ -146,8 +146,8 @@ function expireStudentTicket() {
   const t = STATE.currentTicket;
   if (STATE.phase !== 'DAY_ACTIVE' || !hasStudentDeadline(t)) return false;
   // Seba Gusano Salvador rescata automáticamente un expediente vencido una vez por día.
-  if (hasAssigned('17') && STATE.gusanoUsedDay !== STATE.day) {
-    STATE.gusanoUsedDay = STATE.day;
+  if (hasAssigned('17') && STATE.gusanoUsedDay !== currentDaySerial()) {
+    STATE.gusanoUsedDay = currentDaySerial();
     STATE.stats.casesAnswered++;
     STATE.currentTicket = generateTicket();
     STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false;
@@ -168,7 +168,6 @@ function expireStudentTicket() {
   let penalty = fineFor(2, Math.round(basePenalty * categoryMultiplier()));
   const forgiven = hasAssigned('20') && !STATE.dailyPenaltyForgiven;
   if (forgiven) { STATE.dailyPenaltyForgiven = true; penalty = 0; }
-  STATE.sebacoins = Math.max(0, STATE.sebacoins - penalty);
   STATE.dailyNetSebacoins -= penalty;
   STATE.dailyErrors++;
   if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) addWarning();
@@ -279,8 +278,8 @@ function resolveTicket(action) {
     if (action === 'APROBAR' && fakeDni(t) && hasAssigned('76')) delta *= 2;
     if (chairSave) { delta = 0; toast('El sillón te cubre: el primer error del día no cuenta.'); }
     else if (STATE.foodShield) { STATE.foodShield = false; delta = 0; toast('La panza llena te tranquiliza: este error no se cobra.'); }
-    else if (activeBuilds.includes('Back-Up') && severe && STATE.backupGuardUsedDay !== STATE.day) { STATE.backupGuardUsedDay = STATE.day; delta = 0; toast('BACKUP amortiguó la penalización severa.'); }
-    else if (activeBuilds.includes('Breaking Badski') && STATE.breakingForgivenDay !== STATE.day) { STATE.breakingForgivenDay = STATE.day; STATE.breakingRejectBonusPending = true; delta = 0; toast('Breaking Badski archivó la primera sanción del día.'); }
+    else if (activeBuilds.includes('Back-Up') && severe && STATE.backupGuardUsedDay !== currentDaySerial()) { STATE.backupGuardUsedDay = currentDaySerial(); delta = 0; toast('BACKUP amortiguó la penalización severa.'); }
+    else if (activeBuilds.includes('Breaking Badski') && STATE.breakingForgivenDay !== currentDaySerial()) { STATE.breakingForgivenDay = currentDaySerial(); STATE.breakingRejectBonusPending = true; delta = 0; toast('Breaking Badski archivó la primera sanción del día.'); }
     if (!chairSave) { if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) addWarning(); STATE.dailyErrors++; }
     if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
     STATE.mcTalkowskiPending = false; STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;

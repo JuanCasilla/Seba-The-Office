@@ -5,7 +5,7 @@ function buyUpgrade(key) {
   const u = CONFIG.upgrades[key], n = STATE.setup[key] || 0; if (!u || n >= u.tiers.length - 1) return;
   const cost = costFor(key); if (!spend(cost)) { toast('No alcanzan los Sebacoins.'); return; }
   STATE.setup[key] = n + 1;
-  if (key === 'telefono' && n === 0) { STATE.phonePurchasedDay = STATE.day; STATE.hasPhoneCalled = false; toast('Teléfono instalado. El Tucu y el evento LLAMADA ya están habilitados.'); }
+  if (key === 'telefono' && n === 0) { STATE.phonePurchasedDay = currentDaySerial(); STATE.hasPhoneCalled = false; toast('Teléfono instalado. El Tucu y el evento LLAMADA ya están habilitados.'); }
   else if (key === 'parlantes' && n === 0) { stopAmbient(); toast('Parlantes mejorados: desapareció la estática de fondo.'); }
   else toast(`${u.label}: ${u.tiers[n + 1]}.`);
   playSfx('success'); save(); render();

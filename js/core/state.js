@@ -14,8 +14,8 @@ const INITIAL_STATE = {
   unlockedSebas: {}, officeSlots: Array(2).fill(null), officeExpansion: 0, stunnedSlot: null,
   dayOrder: null, nextOrder: null, freePacks: { regular: 0, special: 0 }, chairForgivenDay: 0, monitorHintDay: 0,
   coffeeMugsUnlocked: ['Taza Genérica'], activeCoffeeMug: 'Taza Genérica', sebaSlotsUnlocked: false,
-  stats: { playTimeSeconds: 0, moneySpent: 0, casesAnswered: 0, daysPlayed: 0 },
-  packPurchases: { regular: 0, special: 0, coffee: 0 }, settings: { sound: true },
+  stats: { playTimeSeconds: 0, moneySpent: 0, casesAnswered: 0, daysPlayed: 0, casesCorrect: 0, approvedOk: 0, bestStreak: 0, surprisesWon: 0, jackpots: 0 },
+  packPurchases: { regular: 0, special: 0, coffee: 0 }, settings: { sound: true, music: .45, sfx: .8 }, formations: [null, null, null],
   avatarMood: 'work', avatarMoodTime: 0, lookbackQuote: '',
   onboardingSeen: false, tutorialMode: true,
   tutorialFlags: { socket: false, events: false, sebaSlots: false, tucu: false, food: false, authority: false, graduate: false, derive: false, unlockOffice: false, unlockServer: false, unlockKiosk: false },
@@ -44,6 +44,7 @@ function mergeState(base, src) {
   }
   return base;
 }
+const FORMATION_SLOTS = 3; // equipos de Oficina que se pueden guardar
 const PITY_LIMIT = 60; // sobre que garantiza Legendaria
 function migrateState(raw) {
   const s = mergeState(clone(INITIAL_STATE), raw || {});
@@ -65,6 +66,10 @@ function migrateState(raw) {
   }
   s.officeSlots = s.officeSlots.map(id => (id && String(id) !== SEBA_SLOTS_ID && validIds.has(String(id)) && s.unlockedSebas[String(id)]) ? String(id) : null);
   s.sebaSlotsUnlocked = !!s.unlockedSebas[SEBA_SLOTS_ID];
+  s.formations = Array.from({ length: FORMATION_SLOTS }, (_, i) => {
+    const f = Array.isArray(s.formations) ? s.formations[i] : null;
+    return Array.isArray(f) && f.some(Boolean) ? f.slice(0, CONFIG.economy.officeSlots.max).map(id => validIds.has(String(id)) && String(id) !== SEBA_SLOTS_ID ? String(id) : null) : null;
+  });
   // Premio de una tirada interrumpida: se acredita una sola vez.
   s.sebacoins = (Number(s.sebacoins) || 0) + Math.max(0, Number(s.pendingSlotsPrize) || 0);
   s.pendingSlotsPrize = 0;
@@ -77,10 +82,11 @@ function migrateState(raw) {
   if (s.phase === 'DAY_ACTIVE' && !s.currentTicket) s.phase = 'IDLE_BETWEEN_DAYS';
   if (s.phase === 'FOOD_BREAK' && s.foodBreakRemaining <= 0) s.phase = 'DAY_ACTIVE';
   const played = Math.max(0, Number(s.stats?.daysPlayed) || 0), day = Math.max(1, Number(s.day) || 1);
-  s.unlockedTabs = s.unlockedTabs || {};
-  s.unlockedTabs.Oficina = !!(s.unlockedTabs.Oficina ?? (played >= 1 || day >= 2));
-  s.unlockedTabs['Sala de Servidores'] = !!(s.unlockedTabs['Sala de Servidores'] ?? (played >= 2 || day >= 3 || Object.values(s.setup || {}).some(v => Number(v) > 0)));
-  s.unlockedTabs['El Kiosco'] = !!(s.unlockedTabs['El Kiosco'] ?? (played >= 3 || day >= 4 || Object.values(s.packPurchases || {}).some(v => Number(v) > 0) || Object.keys(s.unlockedSebas).length > 0));
+  const tabs = raw?.unlockedTabs || {};
+  s.unlockedTabs = {};
+  s.unlockedTabs.Oficina = !!(tabs.Oficina ?? (played >= 1 || day >= 2));
+  s.unlockedTabs['Sala de Servidores'] = !!(tabs['Sala de Servidores'] ?? (played >= 2 || day >= 3 || Object.values(s.setup || {}).some(v => Number(v) > 0)));
+  s.unlockedTabs['El Kiosco'] = !!(tabs['El Kiosco'] ?? (played >= 3 || day >= 4 || Object.values(s.packPurchases || {}).some(v => Number(v) > 0) || Object.keys(s.unlockedSebas).length > 0));
   if (!s.pendingPackSpin || typeof s.pendingPackSpin !== 'object') s.pendingPackSpin = null;
   // Partidas 0.1.x: la apertura pendiente era de un solo sobre.
   if (s.pendingPackSpin && !Array.isArray(s.pendingPackSpin.items)) s.pendingPackSpin = { type: s.pendingPackSpin.type, items: [s.pendingPackSpin], startedAt: s.pendingPackSpin.startedAt, duration: s.pendingPackSpin.duration };
@@ -95,9 +101,9 @@ function migrateState(raw) {
   }
   s.tutorialFlags = Object.assign(clone(INITIAL_STATE.tutorialFlags), s.tutorialFlags || {});
   // Volumen en dos canales; una partida vieja silenciada arranca en 0.
-  const muted = s.settings?.sound === false && s.settings?.music === undefined;
+  const saved = raw?.settings || {}, muted = saved.sound === false && saved.music === undefined;
   const level = (v, def) => Number.isFinite(Number(v)) && v !== null && v !== undefined ? clamp(Number(v), 0, 1) : muted ? 0 : def;
-  s.settings = { sound: true, music: level(s.settings?.music, .45), sfx: level(s.settings?.sfx, .8) };
+  s.settings = { sound: true, music: level(saved.music, .45), sfx: level(saved.sfx, .8) };
   s.avatarMood = 'work'; s.avatarMoodTime = 0; s.lookbackQuote = '';
   s.schemaVersion = APP_VERSION; s.saveVersion = APP_VERSION;
   // Sin farmeo offline: no se calcula ni acredita tiempo con el juego cerrado.
@@ -108,6 +114,8 @@ function loadState() {
     const raw = localStorage.getItem(SAVE_KEY);
     return migrateState(raw ? JSON.parse(raw) : INITIAL_STATE);
   } catch (e) {
+    // Partida ilegible: se guarda una copia aparte antes de empezar de nuevo.
+    try { localStorage.setItem(SAVE_KEY + '_danada', localStorage.getItem(SAVE_KEY) || ''); } catch (err) {}
     return migrateState(INITIAL_STATE);
   }
 }
@@ -149,10 +157,10 @@ let eventSummaryModal = false, tucuModal = false, welcomeModal = !STATE.onboardi
 let resetConfirmStage = 0, prestigeConfirmOpen = false, helpModal = STATE.pendingHelp || null;
 let devLoginOpen = false, devPanelOpen = false, devModeUnlocked = false, devLoginError = '';
 let activeCallEvent = null, callCountdown = 72;
-let toastTimer = null, lookbackTimer = null, bubbles = [], bubbleId = 0, eventNextSpawn = 0, eventLastPaint = 0;
+let lookbackTimer = null, bubbles = [], bubbleId = 0, eventNextSpawn = 0, eventLastPaint = 0;
 let socketReturnPhase = 'IDLE_BETWEEN_DAYS', socketCountdown = 62;
 let ringLastPaint = 0, saveClock = 0, lastFrame = 0, activeWireSource = null, wirePointerState = null;
-let packSpinTimer = null, rouletteSoundTimer = null;
+let packSpinTimer = null;
 let holoDelegationBound = false;
 let stageFlashClass = '', stageShakeActive = false;
 
@@ -165,12 +173,12 @@ function rarityKey(r) { return CONFIG.rarityClass[r] || 'common'; }
 function cardObj(id) { return CARD_BY_ID[id] || null; }
 function owns(id) { return !!(STATE.unlockedSebas[id] && (STATE.unlockedSebas[id].count || 0) > 0); }
 function hasAssigned(id) { return STATE.officeSlots.includes(String(id)) && owns(String(id)); }
-function currentDaySerial() { return (Math.max(1, Number(STATE.month) || 1) - 1) * 31 + Math.max(1, Number(STATE.day) || 1); }
+function currentDaySerial() { return (Math.max(1, Number(STATE.month) || 1) - 1) * 30 + Math.max(1, Number(STATE.day) || 1); }
 // 10 s fijos; llamadas, cortes de luz y eventos pausan el plazo.
 function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + deadlineCardBonus(); }
 function hasStudentDeadline(ticket) { return !!ticket && ticket.role === 'ALUMNO'; }
 function studentDeadlineProtectionHint() {
-  if (hasAssigned('17') && STATE.gusanoUsedDay !== STATE.day) return 'Seba Gusano Salvador está asignado y puede rescatar este caso una vez por día.';
+  if (hasAssigned('17') && STATE.gusanoUsedDay !== currentDaySerial()) return 'Seba Gusano Salvador está asignado y puede rescatar este caso una vez por día.';
   if (hasAssigned('17')) return 'Seba Gusano Salvador ya usó su rescate de hoy.';
   if (hasAssigned('20') && !STATE.dailyPenaltyForgiven) return 'Better Call Sebinski puede perdonar la primera multa del día; el error igualmente se registra.';
   return 'Sin rescate equipado: al vencer se registra un error y una multa.';
@@ -178,6 +186,10 @@ function studentDeadlineProtectionHint() {
 function isSebaSlotsOpen() { return sebaSlotsOpen && owns(SEBA_SLOTS_ID); }
 // Las presentaciones modales (sobres y Seba-Slots) pausan reloj, llamadas y tomacorrientes.
 function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || packSummary || cupReveal || isSebaSlotsOpen()); }
+// Con una ventana abierta no corren el reloj ni los plazos, y la Oficina rinde como fuera de jornada.
+function isClockHeld() {
+  return isPackPresentationOpen() || !!helpModal?.key || tutorialModal || goalsModal || saveToolsModal || prestigeConfirmOpen || devLoginOpen || !!activeCardModal;
+}
 // Tope global a los descuentos acumulados de multas, sobres y setup.
 const DISCOUNT_CAP = 0.45;
 const discounted = (amount, cuts) => amount * Math.max(1 - DISCOUNT_CAP, cuts.reduce((keep, cut) => keep * (1 - cut), 1));
@@ -185,6 +197,7 @@ const discounted = (amount, cuts) => amount * Math.max(1 - DISCOUNT_CAP, cuts.re
 const DEADLINE_CARDS = { '55': 4, '79': 5 };
 const deadlineCardBonus = () => Object.entries(DEADLINE_CARDS).reduce((a, [id, s]) => a + (hasAssigned(id) ? s : 0), 0);
 const weekSerial = () => Math.floor((currentDaySerial() - 1) / 7) + 1;
+const nextDayNumber = () => STATE.hasStartedDay && STATE.stats.daysPlayed > 0 ? STATE.day % 30 + 1 : STATE.day;
 // Rey Balduino anula una advertencia por semana.
 function addWarning() {
   if (hasAssigned('62') && STATE.balduinoWeek !== weekSerial()) { STATE.balduinoWeek = weekSerial(); toast('Rey Balduino IV anuló la advertencia de la semana.'); return; }
@@ -206,7 +219,6 @@ function flushDeferredSystemEvent() {
   return false;
 }
 function assignedIds() { return STATE.officeSlots.filter(Boolean); }
-function activeSkillAssigned(id) { return hasAssigned(id); }
 function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
 
 const OFFICE_COLS = 5;
@@ -331,7 +343,7 @@ function productionBreakdown(i, info = synergyInfo(), prod = officeProduction(in
   const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level} = ${num(out)} ◈/s`];
   if (Math.abs(own - out) > 0.005) lines.push(`Puesto (vecinos, celda, comida, habilidades): ×${num(own / out)} = ${num(own)} ◈/s`);
   if (own && Math.abs(full - own) > 0.005) lines.push(`Toda la Oficina (sinergias, cartas globales, categoría): ×${num(full / own)} = ${num(full)} ◈/s`);
-  lines.push(prod.factor === 1 ? `Suma al saldo: ${num(full)} ◈/s` : prod.factor ? `Fuera de jornada ×${num(prod.factor)}: suma ${num(full * prod.factor)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
+  lines.push(prod.factor === 1 ? `Suma al saldo: ${num(full)} ◈/s` : prod.factor ? `${isShiftOpen() ? 'Reloj detenido' : 'Fuera de jornada'} ×${num(prod.factor)}: suma ${num(full * prod.factor)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
   return lines;
 }
 // Cada COPIES_PER_LEVEL copias repetidas la carta sube un nivel; la barra muestra cuánto falta.
@@ -356,7 +368,7 @@ function globalProductionMultiplier(info) {
 // Cuánto rinde la Oficina en este momento: plena en jornada, 20% fuera de ella, nada durante un corte o en pausa.
 function productionPhaseFactor() {
   if (gamePaused || STATE.phase === 'SOCKET_MINIGAME') return 0;
-  return isShiftOpen() ? 1 : CONFIG.economy.idleProductionRate;
+  return isShiftOpen() && !isClockHeld() ? 1 : CONFIG.economy.idleProductionRate;
 }
 /* Única fuente de verdad: lo que devuelve total es lo que tick() acredita por segundo
    y lo que muestran la cabecera, la Oficina y cada escritorio. */
@@ -461,7 +473,8 @@ function importSave(file) {
   r.onload = () => {
     try {
       const p = JSON.parse(r.result), raw = p && p.format === 'SEBA_INTO_THE_OFFICE_SAVE' ? p.state : p, tab = p?.activeTab || 'Escritorio';
-      stopAmbient(); STATE = migrateState(raw); restoreTransient(); saveActiveTab(tab); save(); render(); toast(`Partida importada a v${APP_VERSION}.`);
+      if (!raw || typeof raw !== 'object' || !Number.isFinite(Number(raw.sebacoins)) || !raw.setup) throw new Error('no es una partida');
+      stopAmbient(); STATE = migrateState(raw); saveToolsModal = false; restoreTransient(); saveActiveTab(tab); save(); render(); toast(`Partida importada a v${APP_VERSION}.`);
     } catch (e) { toast('Archivo de partida inválido.'); }
   };
   r.readAsText(file);

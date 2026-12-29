@@ -126,19 +126,21 @@ root.addEventListener('pointerover', e => {
   lastHoverSfx = Date.now(); playSfx('hover');
 });
 
+const topOverlay = () => root.querySelector(':scope > [class*="-overlay"]');
+// Escape usa el propio botón de cierre de la ventana; las que exigen una decisión no lo tienen.
+function closeTopOverlay() {
+  topOverlay()?.querySelector(['card-close', 'close-tutorial', 'goals-close', 'save-menu-close', 'prestige-cancel', 'dev-close-login', 'help-close', 'slots-close', 'order-close', 'pack-skip', 'event-close'].map(a => `button[data-action="${a}"]`).join())?.click();
+}
 const TAB_KEYS = { z: 'Escritorio', x: 'Oficina', v: 'Sala de Servidores', b: 'El Kiosco', n: 'Colección' };
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || isTitleOpen()) return;
-  if (e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   const key = e.key.toLowerCase();
-  if (isSebaSlotsOpen()) { if (key === 'escape') closeSebaSlots(); return; }
-  if (goalsModal) { if (key === 'escape') { goalsModal = false; render(); } return; }
-  if (TAB_KEYS[key]) {
-    if (!document.querySelector('.modal-overlay')) root.querySelector(`[data-action="tab"][data-tab="${TAB_KEYS[key]}"]`)?.click();
-    return;
-  }
-  if (activeTab === 'Sala de Servidores' && (key === 'h' || key === 'c')) { e.preventDefault(); toggleServerMachine(key === 'h' ? 'fridge' : 'tech'); return; }
+  if (key === 'escape') { closeTopOverlay(); return; }
+  if (e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if ((key === 'arrowleft' || key === 'arrowright') && stepCollectionCard(key === 'arrowleft' ? -1 : 1)) { e.preventDefault(); return; }
+  if (topOverlay()) return; // con una ventana abierta los atajos no actúan por detrás
+  if (TAB_KEYS[key]) { root.querySelector(`[data-action="tab"][data-tab="${TAB_KEYS[key]}"]`)?.click(); return; }
+  if (activeTab === 'Sala de Servidores' && (key === 'h' || key === 'c')) { e.preventDefault(); toggleServerMachine(key === 'h' ? 'fridge' : 'tech'); return; }
   if (activeTab !== 'Escritorio') return;
   const shortcuts = { q: () => askTicketQuestion('dni'), w: () => askTicketQuestion('resolution'), '1': () => resolveTicket('APROBAR'), '2': () => resolveTicket('DERIVAR'), '3': () => resolveTicket('RECHAZAR'), r: useRing, c: consumeCerealBar, f: startFoodBreak, e: askAllQuestions };
   if (shortcuts[key]) { e.preventDefault(); shortcuts[key](); }
@@ -194,7 +196,6 @@ function tick(now) {
     if (activeCallEvent.remaining <= 0) {
       activeCallEvent = null;
       const pen = 50;
-      STATE.sebacoins = Math.max(0, STATE.sebacoins - pen);
       STATE.dailyNetSebacoins -= pen;
       toast(`No atendiste la llamada a tiempo (−${pen} ◈).`);
       if (!inGrace() && Math.random() < CALL_END_CHANCE) closeDay(); else render();
@@ -210,7 +211,7 @@ function tick(now) {
   } else if (STATE.phase === 'DAY_ACTIVE') {
     // La ruleta/revelación es una interacción modal: pausa reloj, plazo del alumno,
     // tomacorrientes y llamadas para evitar overlays simultáneos o sanciones invisibles.
-    if (!isPackPresentationOpen() && !helpModal?.key) {
+    if (!isClockHeld()) {
       const zenFrozen = zenWasActiveThisFrame;
       if (!zenFrozen) {
         STATE.timeRemaining = Math.max(0, STATE.timeRemaining - dt);

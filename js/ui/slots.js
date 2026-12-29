@@ -101,9 +101,9 @@ function finishSebaSlots(bet, prize, triple) {
   STATE.pendingSlotsPrize = 0;
   sebaSlotsSpinning = false;
   const jackpot = triple && triple.triple >= 60;
+  if (jackpot) STATE.stats.jackpots = stat('jackpots') + 1;
   sebaSlotsMessage = triple ? `${jackpot ? '¡JACKPOT! ' : ''}Tres ${triple.name}: ganaste ${money(prize)}.` : prize ? `Par: recuperás ${money(prize)}.` : `Perdiste ${money(bet)}.`;
   save(); render(); updateLiveUI();
-  if (jackpot) STATE.stats.jackpots = stat('jackpots') + 1;
   if (jackpot) { AudioEngine.duckFor(3200); playSfx('jackpot'); } else playSfx(triple ? 'win' : prize ? 'win-small' : 'error');
   const modal = root.querySelector('.sl-modal');
   if (modal && triple) {

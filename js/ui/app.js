@@ -73,13 +73,13 @@ function render() {
 function updateLiveUI() {
   updateDeskDaylight();
   const w = document.getElementById('wallet'); if (w) w.textContent = money(STATE.sebacoins);
-  const p = document.getElementById('header-pps'); if (p) p.textContent = fmt(officeProduction().total, 1) + ' ◈';
+  const info = synergyInfo(), prod = officeProduction(info);
+  const p = document.getElementById('header-pps'); if (p) p.textContent = fmt(prod.total, 1) + ' ◈';
   const op = document.getElementById('office-pps');
   if (op) {
-    const prod = officeProduction();
     op.textContent = fmt(prod.total, 2) + ' ◈/s';
     const note = document.getElementById('office-pps-note'); if (note) note.textContent = productionNote(prod);
-    document.querySelectorAll('[data-slot-pps]').forEach(el => { const i = Number(el.dataset.slotPps); el.textContent = fmt(prod.perSlot[i] || 0, 1) + ' ◈/s'; el.dataset.tip = productionBreakdown(i, synergyInfo(), prod).join('\n'); });
+    document.querySelectorAll('[data-slot-pps]').forEach(el => { const i = Number(el.dataset.slotPps); el.textContent = fmt(prod.perSlot[i] || 0, 1) + ' ◈/s'; el.dataset.tip = productionBreakdown(i, info, prod).join('\n'); });
   }
   // El Kiosco no se vuelve a renderizar con cada ingreso: habilita los productos en vivo.
   document.querySelectorAll('.ks-product').forEach(b => {

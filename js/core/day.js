@@ -43,7 +43,7 @@ function nextAfterAudit() { STATE.newUnlockMessage = ''; STATE.phase = 'IDLE_BET
 function maybeTucu() {
   if (!['IDLE_BETWEEN_DAYS', 'AUDIT_MODAL'].includes(STATE.phase)) return;
   const purchased = Number.isFinite(Number(STATE.phonePurchasedDay)) ? Number(STATE.phonePurchasedDay) : null;
-  if (STATE.tucuStatus === 'LOCKED' && STATE.setup.telefono >= 1 && STATE.totalSebacoinsLifetime >= 500 && purchased !== null && STATE.day > purchased && !STATE.hasPhoneCalled) {
+  if (STATE.tucuStatus === 'LOCKED' && STATE.setup.telefono >= 1 && STATE.totalSebacoinsLifetime >= 500 && purchased !== null && currentDaySerial() > purchased && !STATE.hasPhoneCalled) {
     STATE.pendingTucu = true;
     tucuModal = true; save(); render();
   }
@@ -54,9 +54,9 @@ function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el
 /* Comer: solo pausa el reloj de la jornada sin bloquear el juego ni la Oficina */
 function startFoodBreak() {
   if (STATE.phase !== 'DAY_ACTIVE') return;
-  if (STATE.foodBreakUsedDay === STATE.day) { toast('Ya usaste la pausa de hoy.'); return; }
+  if (STATE.foodBreakUsedDay === currentDaySerial()) { toast('Ya usaste la pausa de hoy.'); return; }
   if (STATE.setup.arroz <= 0 && STATE.setup.pollo <= 0 && (STATE.setup.arvejas || 0) <= 0) { toast('Comprá comida en la Heladera (Sala de Servidores).'); return; }
-  STATE.foodBreakUsedDay = STATE.day; STATE.foodBreakRemaining = foodBreakDuration(); STATE.phase = 'FOOD_BREAK';
+  STATE.foodBreakUsedDay = currentDaySerial(); STATE.foodBreakRemaining = foodBreakDuration(); STATE.phase = 'FOOD_BREAK';
   const got = [];
   if (roll('arroz', 'energia')) { STATE.energyHits = 3; got.push('energía para 3 aciertos'); }
   if (roll('pollo', 'escudo')) { STATE.foodShield = true; got.push('un error sin multa'); }
@@ -91,7 +91,6 @@ function answerCallEvent(idx) {
   } else {
     const pen = fineFor(opt.kind === 'bad_strong' ? 6 : 4, opt.penalty || 55);
     if (!inGrace()) { STATE.callDebuffTime = 20; STATE.callBuffTime = 0; }
-    STATE.sebacoins = Math.max(0, STATE.sebacoins - pen);
     STATE.dailyNetSebacoins -= pen;
     STATE.dailyErrors++;
     playSfx('error');
@@ -108,12 +107,12 @@ function answerCallEvent(idx) {
 
 function canUseOfficeSkill(id) {
   if (STATE.phase !== 'DAY_ACTIVE' && !(id === '23' && STATE.phase === 'SOCKET_MINIGAME')) return false;
-  if (!activeSkillAssigned(id)) return false;
-  if (id === '17') return STATE.gusanoUsedDay !== STATE.day && ['CREACION_MAIL','CAMBIO_MAIL_DOCENTE','CAMBIO_MAIL_NO_DOCENTE'].includes(STATE.currentTicket?.type);
-  if (id === '23') return STATE.stunnedSlot !== null && STATE.day >= STATE.electricCooldownDay;
-  if (id === '27') return STATE.alCapoUsedDay !== STATE.day;
-  if (id === '30') return STATE.spiderArmedDay !== STATE.day && !STATE.spiderUsedToday;
-  if (id === '33') return STATE.doomUsedDay !== STATE.day;
+  if (!hasAssigned(id)) return false;
+  if (id === '17') return STATE.gusanoUsedDay !== currentDaySerial() && ['CREACION_MAIL','CAMBIO_MAIL_DOCENTE','CAMBIO_MAIL_NO_DOCENTE'].includes(STATE.currentTicket?.type);
+  if (id === '23') return STATE.stunnedSlot !== null && currentDaySerial() >= STATE.electricCooldownDay;
+  if (id === '27') return STATE.alCapoUsedDay !== currentDaySerial();
+  if (id === '30') return STATE.spiderArmedDay !== currentDaySerial() && !STATE.spiderUsedToday;
+  if (id === '33') return STATE.doomUsedDay !== currentDaySerial();
   if (id === '51') return STATE.zenUsedDay !== currentDaySerial() && STATE.zenActiveTime <= 0;
   if (id === '53') return !!STATE.currentTicket && currentDaySerial() - (Number(STATE.thanosLastUsedDay) || -99) >= 2;
   if (id === '68') return !!STATE.currentTicket && STATE.creeperUsedDay !== currentDaySerial();
@@ -122,11 +121,11 @@ function canUseOfficeSkill(id) {
 function activateOfficeSkill(id) {
   id = String(id); if (!canUseOfficeSkill(id)) { toast('Habilidad no disponible.'); return; }
   const c = cardObj(id); let msg = '';
-  if (id === '17') { STATE.gusanoUsedDay = STATE.day; STATE.currentTicket = generateTicket(); STATE.stats.casesAnswered++; msg = 'Túnel de Emergencia: expediente omitido sin falta.'; }
-  else if (id === '23') { STATE.electricCooldownDay = STATE.day + 2; resolveSocket(true, true); msg = 'Reinicio de Térmica: puesto restaurado.'; }
-  else if (id === '27') { STATE.alCapoUsedDay = STATE.day; STATE.alCapoArmed = true; msg = 'Desvío de Fondos: próximo acierto paga doble.'; }
-  else if (id === '30') { STATE.spiderArmedDay = STATE.day; msg = 'Colgado del Techo: próxima falla eléctrica auto-reparada.'; }
-  else if (id === '33') { STATE.doomUsedDay = STATE.day; STATE.doomActiveTime = 15; msg = 'Voluntad de Hierro: ×2 a tickets durante 15s.'; }
+  if (id === '17') { STATE.gusanoUsedDay = currentDaySerial(); STATE.currentTicket = generateTicket(); STATE.stats.casesAnswered++; msg = 'Túnel de Emergencia: expediente omitido sin falta.'; }
+  else if (id === '23') { STATE.electricCooldownDay = currentDaySerial() + 2; resolveSocket(true, true); msg = 'Reinicio de Térmica: puesto restaurado.'; }
+  else if (id === '27') { STATE.alCapoUsedDay = currentDaySerial(); STATE.alCapoArmed = true; msg = 'Desvío de Fondos: próximo acierto paga doble.'; }
+  else if (id === '30') { STATE.spiderArmedDay = currentDaySerial(); msg = 'Colgado del Techo: próxima falla eléctrica auto-reparada.'; }
+  else if (id === '33') { STATE.doomUsedDay = currentDaySerial(); STATE.doomActiveTime = 15; msg = 'Voluntad de Hierro: ×2 a tickets durante 15s.'; }
   else if (id === '51') { STATE.zenUsedDay = currentDaySerial(); STATE.zenActiveTime = 10; msg = 'Pausa Zen: reloj laboral y plazo del alumno congelados durante 10 segundos.'; }
   else if (id === '53') { const action = STATE.currentTicket?.expectedAction; if (!action) { toast('No hay un expediente activo para el Chasquido.'); return; } STATE.thanosLastUsedDay = currentDaySerial(); STATE.timeRemaining = Math.max(0, STATE.timeRemaining - 5); if (STATE.currentTicket) STATE.currentTicket.questions = { dniAsked: true, resolutionAsked: true }; msg = 'Chasquido de Balance: trámite resuelto perfectamente. −5 s de jornada.'; resolveTicket(action); if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay(); }
   else if (id === '68') { const t = STATE.currentTicket; if (!t?.expectedAction) return; STATE.creeperUsedDay = currentDaySerial(); STATE.timeRemaining = Math.max(0, STATE.timeRemaining - 4); t.questions = { dniAsked: true, resolutionAsked: true }; msg = '¡Ssss... BOOM! Expediente resuelto. −4 s de jornada.'; resolveTicket(t.expectedAction); if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay(); }
@@ -155,9 +154,9 @@ function endSurprise(won) {
   const e = surprise(); if (!e) return;
   STATE.surprise = null;
   if (won) STATE.stats.surprisesWon = stat('surprisesWon') + 1;
-  if (won && e.coins) { const c = Math.round(caseValue() * e.coins * (hasAssigned('82') ? 1.05 : 1)); earns(c); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
+  if (won && e.coins) { const c = Math.round(caseValue() * e.coins * (hasAssigned('82') ? 1.05 : 1)); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
   else if (won && e.pack) { STATE.freePacks[e.pack] = (STATE.freePacks[e.pack] || 0) + 1; toast(`${e.title}: ganaste un sobre gratis en El Kiosco.`); playSfx('success'); }
-  else if (!won && e.fine) { const f = fineFor(e.fine, 30); STATE.sebacoins = Math.max(0, STATE.sebacoins - f); STATE.dailyNetSebacoins -= f; toast(`${e.title} no superada: −${money(f)}.`); playSfx('error'); }
+  else if (!won && e.fine) { const f = fineFor(e.fine, 30); STATE.dailyNetSebacoins -= f; toast(`${e.title} no superada: −${money(f)}.`); playSfx('error'); }
   else if (!won && e.pack) toast(`${e.title}: esta vez no hubo premio.`);
 }
 // Se llama con cada expediente resuelto mientras hay una sorpresa activa.

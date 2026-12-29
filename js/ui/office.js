@@ -27,8 +27,8 @@ function placeTrayCardInSlot(id, index) {
   const occupant = STATE.officeSlots[index];
   if (occupant) {
     const free = STATE.officeSlots.findIndex((v,i)=>!v && STATE.stunnedSlot!==i);
-    if (free < 0) { toast('No hay un puesto libre para reubicar la carta desplazada.'); return false; }
-    STATE.officeSlots[free] = occupant;
+    if (free >= 0) STATE.officeSlots[free] = occupant;
+    else { if (DEADLINE_CARDS[occupant]) adjustCurrentStudentDeadline(-DEADLINE_CARDS[occupant]); toast(`${cardObj(occupant).name} volvió a la mesa de contratación.`); }
   }
   STATE.officeSlots[index] = id; if (DEADLINE_CARDS[id]) adjustCurrentStudentDeadline(DEADLINE_CARDS[id]); selectedSebId = null; officeCardContext = null; save(); playSfx('drop'); render(); return true;
 }
@@ -65,7 +65,7 @@ function renderOfficeSynergies(info) {
   // Solo se listan las sinergias con al menos una carta aportando (Seba-Slots aporta a Judíos sin ocupar puesto).
   // Cartas propias que todavía no están en un puesto (Seba-Slots aporta sin ocuparlo).
   const waiting = g => CONFIG.synergies[g].filter(id => id !== SEBA_SLOTS_ID && owns(id) && !STATE.officeSlots.includes(id));
-  const items = Object.keys(CONFIG.synergies).filter(g => info.details[g].presentIds.some(id => STATE.officeSlots.includes(id))).sort((a, b) => info.details[b].count - info.details[a].count).map(g => {
+  const items = Object.keys(CONFIG.synergies).filter(g => info.details[g].count > 0).sort((a, b) => info.details[b].count - info.details[a].count).map(g => {
     const d = info.details[g], spare = waiting(g), isReady = d.level < 2 && spare.length > 0, cls = (d.level === 2 ? 'full' : d.level ? 'partial' : '') + (isReady ? ' ready' : '');
     const members = d.required.map(id => { const on = d.presentIds.includes(id), have = spare.includes(id); return `<li class="${on ? 'present' : have ? 'owned' : ''}">${on ? '✓' : have ? '★' : '○'} #${id} ${escapeHTML(cardObj(id)?.name || '')}${have ? ' · sin colocar' : ''}</li>`; }).join('');
     return `<div class="of-synergy ${cls}" tabindex="0" style="--syn:${synergyColor(g)}"><b>${escapeHTML(g)}</b><small>${d.count}/${d.total} · ${d.level ? d.label : isReady ? 'DISPONIBLE' : d.label}</small><strong>+${Math.round(d.value * 100)}%</strong><div class="of-tooltip"><b>${escapeHTML(g)} · ${d.label}</b><p>${escapeHTML(CONFIG.synergyDescriptions[g] || 'Sinergia de oficina.')}</p><ul>${members}</ul></div></div>`;
@@ -82,9 +82,9 @@ function officeWires(i) {
     return shared.length ? `<i class="of-wire ${j === i + 1 ? 'right' : 'down'}" style="--syn:${synergyColor(shared[0])}" title="${escapeHTML(shared.join(' · '))}"></i>` : '';
   }).join('');
 }
-const productionNote = prod => prod.factor === 1 ? 'en jornada' : prod.factor ? `sin jornada: ${Math.round(prod.factor * 100)}%` : 'detenida';
+const productionNote = prod => prod.factor === 1 ? 'en jornada' : prod.factor ? `${isShiftOpen() ? 'reloj detenido' : 'sin jornada'}: ${Math.round(prod.factor * 100)}%` : 'detenida';
 // Puesto ilustrado: con expedientes y teclado si hay carta, con cartel en blanco si está libre.
-const deskTopImg = id => `<img class="of-top" src="${ART}ui/${id ? 'puesto' : 'puesto-vacio'}.png" alt="" draggable="false">`;
+const deskTopImg = id => `<img class="of-top" src="${ART}ui/${id ? 'puesto' : 'puesto-vacio'}.webp" alt="" draggable="false">`;
 function cellTag(i) {
   const cell = OFFICE_CELLS[i];
   return cell ? `<span class="of-cell-tag" title="${cell.name}: +${Math.round(cell.bonus * 100)}% de producción">${pxIcon(cell.icon)}+${Math.round(cell.bonus * 100)}%</span>` : '';
