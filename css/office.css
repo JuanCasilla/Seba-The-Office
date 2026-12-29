@@ -6,24 +6,24 @@
 .of-metrics { display: flex; gap: 8px; align-items: stretch; flex-wrap: wrap; }
 .of-layout { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 30vw, 460px); gap: 10px; }
 
-.of-floor { display: flex; flex-direction: column; min-height: 0; min-width: 0; border: 2px solid var(--wood-mid); border-radius: 10px; background-size: cover; background-position: center top; }
-.of-desks { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-content: end; gap: 10px 8px; padding: 12px; }
-.of-desk { position: relative; min-width: 0; }
-.of-label { display: flex; justify-content: space-between; gap: 4px; padding: 2px 7px; background: rgba(24, 27, 34, .85); border-radius: 6px; font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.of-floor { display: flex; flex-direction: column; min-height: 0; min-width: 0; background-position: center top; }
+.of-desks { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; gap: 10px 8px; padding: 12px; }
+.of-desk { position: relative; }
+.of-label { display: flex; justify-content: space-between; gap: 4px; padding: 2px 7px; background: rgba(24, 27, 34, .85); font-size: 12px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .of-label span { color: var(--coin); }
 .of-drop { position: relative; aspect-ratio: 1; cursor: pointer; }
-.of-furniture { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; filter: drop-shadow(0 6px 4px rgba(10, 8, 5, .45)); }
-.of-card { position: absolute; z-index: 1; left: 27%; width: 56%; top: 0; } /* dentro del marco del escritorio */
-.of-empty { position: absolute; left: 41.5%; width: 27%; top: 12%; height: 36%; display: grid; place-items: center; text-align: center; padding: 2px; border: 2px dashed var(--text-main); border-radius: 8px; background: rgba(24, 27, 34, .55); font-size: 12px; font-weight: 900; }
+
+.of-card { position: absolute; z-index: 1; } /* dentro del marco del escritorio */
+.of-empty { position: absolute; display: grid; place-items: center; text-align: center; padding: 2px; font-weight: 900; }
 .of-drop.drag-over .of-empty, .of-drop.drag-over .of-card { outline: 3px solid var(--approve); border-color: var(--approve); }
 .of-stun { position: absolute; z-index: 2; inset: 45% 5% auto; text-align: center; padding: 3px; background: var(--reject); border-radius: 6px; font-size: 12px; font-weight: 900; }
-.of-remove { position: absolute; z-index: 3; top: 24px; right: 2px; width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 4px; background: var(--reject); color: #fff; font-weight: 900; line-height: 1; cursor: pointer; }
+.of-remove { position: absolute; z-index: 3; width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 4px; background: var(--reject); color: #fff; font-weight: 900; line-height: 1; cursor: pointer; }
 .of-remove:disabled { opacity: .5; cursor: default; }
-.of-skill { display: block; width: 100%; margin-top: 2px; }
+.of-skill { display: block; margin-top: 2px; }
 
 .of-synergies { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; background: rgba(24, 27, 34, .9); border-top: 2px solid var(--wood-dark); border-radius: 0 0 8px 8px; }
 .of-synergy-empty { margin: 0; font-size: 13px; color: var(--text-muted); }
-.of-synergy { display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; padding: 4px 10px; background: var(--panel-alt); border: 2px solid var(--border-dark); border-radius: 8px; font-size: 13px; }
+.of-synergy { display: grid; grid-template-columns: auto auto; column-gap: 10px; align-items: center; padding: 4px 10px; background: var(--panel-alt); font-size: 13px; }
 .of-synergy small { grid-column: 1; font-size: 12px; color: var(--text-muted); }
 .of-synergy strong { grid-column: 2; grid-row: 1 / 3; color: var(--approve); font-variant-numeric: tabular-nums; }
 .of-synergy.partial { border-color: var(--coin); }
@@ -34,7 +34,7 @@
 .of-tooltip li.present { color: var(--approve); font-weight: 800; }
 .of-synergy:hover .of-tooltip, .of-synergy:focus .of-tooltip { display: block; }
 
-.of-rail { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; padding: 10px; background: var(--panel-solid); border: 2px solid var(--border-light); border-radius: 10px; }
+.of-rail { display: flex; flex-direction: column; min-height: 0; min-width: 0; gap: 8px; padding: 10px; background: var(--panel-solid); }
 .of-rail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .of-rail-head h3 { margin: 0; font-size: 15px; }
 .of-tray { flex: 1 1 0; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); align-content: start; gap: 7px; padding: 4px; }
@@ -72,7 +72,7 @@
 }
 
 /* El próximo puesto se compra desde el mismo piso. */
-.of-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; aspect-ratio: 1; padding: 6px; border: 3px dashed var(--coin); border-radius: 12px; background: rgba(24, 27, 34, .72); color: var(--text-main); font: inherit; cursor: pointer; }
+.of-buy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 100%; aspect-ratio: 1; padding: 6px; border: 3px dashed var(--coin); border-radius: 12px; color: var(--text-main); font: inherit; cursor: pointer; }
 .of-buy i { font-style: normal; font-size: clamp(22px, 22cqw, 44px); line-height: 1; color: var(--coin); }
 .of-buy strong { color: var(--coin); font-size: clamp(12px, 9cqw, 18px); font-variant-numeric: tabular-nums; }
 .of-buy small { font-size: clamp(10px, 7cqw, 13px); text-align: center; }
@@ -94,18 +94,16 @@
 /* Tablero cenital: baldosas, casillas especiales y puestos bloqueados */
 .of-floor { background-color: #3a3f52; background-image: linear-gradient(rgba(255,255,255,.05) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.05) 2px, transparent 2px), repeating-conic-gradient(#3a3f52 0 25%, #343949 0 50%); background-size: 48px 48px, 48px 48px, 96px 96px; }
 .of-desks { align-content: center; }
-.of-desk { padding: 3px; background: rgba(20, 17, 31, .35); border: 2px solid rgba(255, 255, 255, .12); border-radius: 10px; }
+.of-desk { padding: 3px; border: 2px solid rgba(255, 255, 255, .12); border-radius: 10px; }
 .of-desk.lit { border-color: var(--approve); }
 .of-desk.linked { border-color: var(--coin); }
-.of-top { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
-.of-card { left: 27%; width: 46%; top: 20%; }
-.of-empty { left: 20%; width: 60%; top: 36%; height: 40%; background: rgba(24, 27, 34, .6); }
-.of-link { position: absolute; z-index: 3; left: 2px; bottom: 2px; padding: 0 5px; background: var(--coin); color: var(--ink); border-radius: 6px; font-size: 11px; font-weight: 900; }
+.of-top { position: absolute; inset: 0; width: 100%; height: 100%; }
+
 .of-cell-tag { position: absolute; z-index: 3; left: 4px; top: 26px; display: flex; align-items: center; gap: 2px; padding: 1px 5px; background: #14111f; border: 1px solid var(--approve); border-radius: 6px; font-size: 11px; font-weight: 800; color: var(--approve); }
 .of-cell-tag .px { width: 13px; height: 13px; }
 .of-remove { top: 26px; right: 4px; }
 .of-locked { opacity: .55; }
-.of-lock { display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed var(--border-light); border-radius: 8px; }
+.of-lock { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; }
 .of-lock .px { width: 34%; height: 34%; }
 .of-desk .of-skill { left: 28%; right: 2px; }
 
@@ -115,6 +113,6 @@
 .of-wire.right { left: 100%; top: 58%; width: 14px; height: 5px; margin-left: -2px; }
 .of-wire.down { top: 100%; left: 50%; width: 5px; height: 16px; margin: -3px 0 0 -2.5px; }
 .of-desk.boosted { border-color: #7ef3ff; box-shadow: 0 0 14px 2px rgba(126, 243, 255, .55); }
-.of-boost { position: absolute; z-index: 4; right: 2px; bottom: 2px; padding: 0 5px; border-radius: 6px; background: #7ef3ff; color: #10222a; font-size: 10px; font-weight: 900; }
+
 #office-pps-note { display: block; font-size: 11px; color: var(--text-muted); }
 @keyframes ofWire { 50% { opacity: .55; } }

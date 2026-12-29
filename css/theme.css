@@ -65,9 +65,9 @@ p, li, .lore-box, .tc-ability, .case-dossier, .modal p, textarea { font-family: 
 .case-panel { border-radius: 16px; overflow: hidden; }
 .modal { background: var(--box); padding: 20px; }
 .modal h2 { font-size: 24px; color: var(--cream); }
-.of-label, .of-synergy, .of-empty, .ks-tag, .ks-rates, .ks-desc, .srv-unit span, .machine-upgrade-tile, .machine-tab, .quick-btn, .citizen-speech, .ks-vendor p { border-radius: 12px; }
-.machine-upgrade-tile, .quick-btn, .machine-tab, .of-synergy { border: 3px solid var(--ink); background-color: var(--box-hi); }
-.machine-tab.active { border-color: var(--coin); }
+.of-label, .of-synergy, .of-empty, .ks-tag, .ks-rates, .ks-desc, .srv-unit span, .machine-upgrade-tile, .quick-btn, .citizen-speech, .ks-vendor p { border-radius: 12px; }
+.machine-upgrade-tile, .quick-btn, .of-synergy { border: 3px solid var(--ink); background-color: var(--box-hi); }
+
 .case-panel button, .case-dossier > * { border-radius: 10px; }
 .tcg-card { border-radius: 12px; }
 .tc-name, .tc-pps, .tc-type, .tc-foot { font-family: var(--font-pixel); }

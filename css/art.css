@@ -83,7 +83,6 @@
   .srv-console .srv-drawer { left: 31%; right: 21%; top: 4%; bottom: 4%; }
 }
 
-
 /* Ficha de carta: un poco más grande que el diseño base para leerla cómodo (todo escala en cqw). */
 @media (min-width: 901px) {
   .reveal-modal:has(.reveal-columns) { width: min(940px, calc(100% - 32px)); }
