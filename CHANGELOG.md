@@ -1,5 +1,110 @@
 # Changelog
 
+## v0.5 — Jugar bien conviene, y se puede volver roto
+
+### El loop, a la vista
+- **Próximo objetivo** siempre visible: en el cartel de la ventanilla durante el día y en el panel cuando está cerrada, con lo que conviene hacer antes de abrir.
+- **Una sola pantalla entre días:** resultado, ventaja y desafío juntos. Antes eran tres ventanas.
+- "Volver a diciembre" reemplaza a Cierre de Mes y Antigüedad. La ayuda empieza explicando el loop en seis pasos.
+
+### Reglas
+- Las multas se miden contra lo que paga un acierto, con el aporte de la Oficina incluido.
+- **Tres errores graves y Ale baja la persiana:** se termina la jornada (desde el día 3).
+- Con el reloj detenido, la Oficina produce hasta 60 segundos por noche. Dejar el juego abierto ya no rinde más que jugar.
+- El Tucu cuenta **siete buenas jornadas**, seguidas o no: cuota cumplida y 85% de aciertos.
+
+### Ventanilla rediseñada
+- **Seba y su silla son un solo dibujo:** siete láminas nuevas, una por silla y una de pie, con cuatro poses. Se le ve la cara, apoya las manos en el teclado y ahora usa camisa celeste a cuadros y jean negro, también en el inicio, la historia, la Oficina y el router.
+- **Periféricos nuevos:** 29 dibujos con la perspectiva exacta de la mesa. Los monitores miran a Seba y cada nivel se ve mejor que el anterior.
+- Teléfono, cafeteras y taza con dibujos nuevos, a la escala de Seba y con la misma cámara que la mesa; el tubo se ve descolgado durante una llamada. Bandeja y comidas, a escala.
+- Teclado, mousepad y mouse siguen la línea de las manos de Seba, y queda mesa libre antes del teléfono.
+- Seba duerme de verdad: apoyado sobre los brazos, en cada silla y de pie.
+- Don Sebastiani con cuatro dibujos nuevos: duerme, bosteza cada tanto, desconfía cuando le señalás un producto y se alegra cuando le comprás un sobre.
+
+### Oficina nueva
+- Un cuarto ilustrado con dos filas de escritorios de verdad, visto desde arriba: baldosas de piedra lavada, paredes blancas y pasacables. Cada carta va encajada en el marco de madera y bronce de su escritorio, y la producción se lee en la chapa.
+- Escritorios modernos de melamina y metal, cada uno con sus cosas: potus, teléfono, monitor, notebook, mate, cactus, post-its, carpetas, lámpara, ventilador… El del router está en su casilla.
+- Los puestos bloqueados están tapados con una lona. El que sigue se compra tocando su marco.
+- El marco brilla según lo que recibe la carta: verde por sinergia, amarillo por vecinos, celeste por potenciadores.
+- La Mesa de contratación es un tarjetero de metal y melamina con estantes.
+- Fuera de la jornada, el cuarto queda en penumbra.
+
+### Errores visuales corregidos
+- El reloj muestra a la mañana lo que de verdad va a durar el día. Antes decía 02:30 en una partida nueva o tras el Prestigio, y 00:00 después de cada cierre.
+- Aciertos, racha y errores arrancan en cero cada mañana.
+- Comprar una silla o mover una carta en plena jornada ya no adelanta la hora: suma tiempo desde el día siguiente.
+- Durante un corte de luz la hora no vuelve a las 13:00.
+- Reiniciar, hacer Prestigio o importar cierra ventanas y avisos de la partida anterior.
+- El festejo de Prestigio se lee sin carteles cruzados.
+
+### Al abrir el juego
+- El menú aparece cada vez que abrís el juego: «Empezar a jugar» la primera vez, «Continuar» con tu día y tus Sebacoins si ya hay partida. El tiempo no corre mientras está abierto.
+- Con F5 seguís donde estabas, sin menú ni ventana de objetivos.
+
+### Cartas con carácter
+- **Visitas del multiverso:** 12 Sebas, y un tupper, vienen a la ventanilla con su propio trámite. Pagan triple, dejan una copia de su carta y su escena queda en la Colección.
+- **15 cartas cambian una regla** en lugar de sumar un porcentaje, y se las ve actuar en la ventanilla.
+- **De 24 sinergias a 12.** Con 2 cartas suben la producción; con 3 activan una regla: el DNI llega consultado, la racha paga más, un error grave no cuenta…
+- "Judíos" ya no existe como sinergia. Seba-Slots ahora está en La Timba, y Seba Rabino responde con otra pregunta antes de un error grave.
+
+### Menos es más
+- **Un solo incidente grande por jornada:** router, corte de luz o auditoría sorpresa.
+- Se fue "Anotar eventos": cada tres días toca la bandeja de entrada.
+- **Rincón de azar** en el Kiosco: raspadita y Seba-Slots juntas.
+- Las tazas se ganan con objetivos. Quien ya los cobró las recibe.
+- **Mejorar tocando:** la silla, el monitor o la taza se mejoran desde la ventanilla.
+
+### Humor de la casa
+- Cinco llamadas, ocho correos y frases nuevas: el velador de la sala de profes, Hardware, Redmine y "¿van ustedes o voy yo?".
+- Ale opina al cerrar cada día.
+- **Pedirle a Lentowski** que vaya a buscar el cable.
+- **Responder a todos**, con consecuencias.
+- **El tupper sin dueño** envejece en la heladera.
+
+### Prestigio sin techo
+- Los puntos salen de lo generado en cada vuelta y se puede volver a diciembre en cualquier momento, desde el primer ★.
+- Cada ★ ganado sube todos los ingresos.
+- **Árbol de 25 habilidades en seis ramas**, muchas con varios niveles: empezar con equipo, puestos, monedas, categoría y pestañas abiertas, un becario que resuelve expedientes y más paciencia de Ale.
+- **Herencia:** elegís qué cartas te llevás, hasta 10, y con Antigüedad conservan su nivel.
+- **Laminadora:** cada ★ en una carta suma +100% de producción para siempre, y la carta vuelve sola.
+- **Leyenda del CEA:** nodo sin techo, para seguir gastando puntos con el árbol completo.
+- Las tazas y las combinaciones secretas de la trituradora ya no se pierden.
+
+## v0.4 — Prestigio, router y ventanilla viva
+
+### Ventanilla
+- **Seba se mueve de verdad:** tipea con las dos manos por tandas, levanta la cabeza cuando llega alguien, asiente y toma un sorbo cada tanto. Son ocho cuadros nuevos.
+- **Papeles a la vista:** el DNI y la resolución que pedís se deslizan sobre la bandeja del vidrio.
+- **La gente se va:** contenta hacia un lado o cabizbaja hacia el otro, según la respuesta.
+- **Ambiente:** el reloj de la pared marca la hora de la jornada, hay vapor en la taza, polvo en el sol y, de noche, la pantalla ilumina el escritorio.
+- **Dintel de madera** con el cartel del CEA: reemplaza la franja borrosa que quedaba arriba en pantallas altas.
+
+### Trámites por día
+- Día 1: blanqueo de clave de alumnos. Día 2: graduados. Día 3: SIU. Día 4: docentes, derivaciones y autoridades. Día 5: certificado. Día 6: aula virtual. Día 7: trámites para terceros y resoluciones vencidas.
+- Un cartel anuncia el trámite nuevo al abrir; el reloj espera mientras se lee.
+- Los dos primeros días se abren sin elegir pedido.
+
+### Prestigio
+- **Puntos según lo farmeado:** el panel muestra en vivo cuántos ganás si cerrás ahora y cuánto falta para el próximo.
+- **Árbol de habilidades** permanente, con 13 nodos en cuatro ramas: Setup, Oficina, Kiosco y Ventanilla.
+- El último nivel del equipo, los puestos 9 y 10 y los equipos 2 y 3 ahora se habilitan en el árbol. Las partidas empezadas antes los conservan hasta su próximo Cierre de Mes.
+- Cerrar el mes ya no repite las guías.
+
+### Llevar el router al salón
+- Desde el día 5, a veces una autoridad pide el router. La ventanilla se convierte en un plano visto desde arriba: primero se busca siguiendo la flecha y después hay que encontrar el salón.
+- Cada cuatro entregas suman un punto de Prestigio.
+
+### Balance
+- Anotar eventos y la bandeja pagan bastante menos: el del día 3 dejaba el doble que toda la jornada.
+- Raspadita: tres por día hasta el día 7, diez después. Seba-Slots: tope de mesa hasta el día 10.
+- Cortesía del Kiosco: desde el sexto día y con 8 aciertos.
+
+### Historia
+- Tres cuadros al empezar cuentan la crisis de fin de año en el CEA.
+
+### Herramientas
+- `tools/qa.js` prueba también todo lo nuevo, corre por partes y ya no deja navegadores abiertos.
+
 ## v0.3 — Rediseño profesional
 
 ### Ventanilla más viva

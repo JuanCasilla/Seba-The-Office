@@ -24,3 +24,6 @@ node_modules/
 
 # Paquetes para compartir
 *.zip
+
+# Láminas originales para recortar: quedan solo en esta PC
+arte-nuevo/

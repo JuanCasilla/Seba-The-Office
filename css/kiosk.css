@@ -7,15 +7,20 @@
 .ks-vendor { position: absolute; left: 1%; bottom: calc(16.8 * var(--u)); width: calc(30 * var(--u)); }
 .ks-vendor img { display: block; width: 100%; image-rendering: pixelated; }
 .ks-vendor .asleep { filter: drop-shadow(0 calc(.6 * var(--u)) calc(.4 * var(--u)) rgba(0, 0, 0, .45)); }
-.ks-vendor .awake { display: none; width: 82.2%; margin: 0 0 calc(4.45 * var(--u)) 8%; }
+.ks-vendor .awake, .ks-vendor .glad { width: 86%; margin: 0 0 calc(4.45 * var(--u)) 8%; }
+.ks-vendor .awake { display: none; }
+.ks-vendor .asleep, .ks-vendor:not(.happy) p { animation: ks-duerme 26s step-end infinite; }
+.ks-vendor .yawn { position: absolute; left: 4%; bottom: calc(4.45 * var(--u)); width: 101%; opacity: 0; animation: ks-bosteza 26s step-end infinite; }
+@keyframes ks-duerme { 0% { opacity: 1; } 88% { opacity: 0; } 98% { opacity: 1; } }
+@keyframes ks-bosteza { 0% { opacity: 0; } 88% { opacity: 1; } 98% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .ks-vendor .asleep, .ks-vendor .yawn, .ks-vendor:not(.happy) p { animation: none; } }
 .ks-vendor p { margin: 0 auto calc(1 * var(--u)); width: fit-content; max-width: 100%; padding: 5px 12px; background: var(--cream); color: #2a2018; border: 3px solid var(--ink); font-size: max(12px, calc(1.35 * var(--u))); font-weight: 700; line-height: 1.3; }
-.kiosk-scene:has(.ks-product:not(:disabled):hover) .asleep, .kiosk-scene:has(.ks-product:focus-visible) .asleep, .kiosk-scene:has(.ks-product:not(:disabled):hover) .ks-vendor p { display: none; }
+.kiosk-scene:has(.ks-product:not(:disabled):hover) :is(.asleep, .yawn), .kiosk-scene:has(.ks-product:focus-visible) :is(.asleep, .yawn), .kiosk-scene:has(.ks-product:not(:disabled):hover) .ks-vendor:not(.happy) p { display: none; }
 .kiosk-scene:has(.ks-product:not(:disabled):hover) .awake, .kiosk-scene:has(.ks-product:focus-visible) .awake { display: block; }
 
 .kiosk-counter { position: absolute; left: 31%; right: 1.4%; bottom: 3%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(.8 * var(--u)); align-items: end; }
 .ks-product { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: calc(1.2 * var(--u)); min-width: 0; padding: 0; font: inherit; color: var(--text-main); background: none; border: 0; cursor: pointer; }
 .ks-product img { display: block; height: calc(19.5 * var(--u)); width: auto; max-width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 calc(.7 * var(--u)) calc(.5 * var(--u)) rgba(0, 0, 0, .5)); transform-origin: bottom; transition: transform .16s cubic-bezier(.3, 1.6, .5, 1); }
-.ks-coffee img { height: calc(17 * var(--u)); }
 .ks-cereal img { height: calc(9 * var(--u)); }
 .ks-product:not(:disabled):hover img, .ks-product:focus-visible img { transform: translateY(calc(-1.4 * var(--u))) rotate(-2deg) scale(1.06); filter: drop-shadow(0 0 calc(1 * var(--u)) rgba(245, 197, 66, .85)); }
 .ks-product:not(:disabled):active img { transform: scale(1.05, .93); }

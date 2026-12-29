@@ -20,7 +20,7 @@ function renderHeader() {
     <div class="top-stats">
       <div class="hud-pill" title="Sebacoins y producción por segundo">${pxIcon('coin')}<strong class="coin" id="wallet">${money(STATE.sebacoins)}</strong><small id="header-pps">${fmt(officeProduction().total, 1)} ◈</small></div>
       <div class="hud-pill" title="Día y mes · Legajo">${pxIcon('calendar')}<strong>Día ${STATE.day}<i> · M${STATE.month}</i></strong><small>${legajo}</small></div>
-      ${STATE.seniorityPoints > 0 ? `<div class="hud-pill" title="Antigüedad permanente: +${STATE.seniorityPoints * 5}%">${pxIcon('star')}<strong>${STATE.seniorityPoints}</strong></div>` : ''}
+      ${STATE.seniorityPoints > 0 ? `<button class="hud-pill hud-prestige" data-action="tree-open" title="Prestigio: +${Math.round(seniorityBonus() * 100)}% a todos los ingresos · abrir el árbol">★ <strong>${STATE.seniorityPoints}</strong>${treePoints() ? `<i>${treePoints()}</i>` : ''}</button>` : ''}
       ${tool('sound-toggle', STATE.settings.music || STATE.settings.sfx ? 'sound' : 'mute', 'Volumen')}${goalsButton()}${tool('open-tutorial', 'help', 'Ayuda')}${tool('save-menu', 'save', 'Partida')}${tool('dev-open', 'dev', 'Modo desarrollador')}
     </div>
   </header>`;
@@ -35,6 +35,7 @@ function render() {
   const scrollState = [...root.querySelectorAll('[data-preserve-scroll]')].map((el, i) => ({ key: el.dataset.scrollKey || String(i), top: el.scrollTop, left: el.scrollLeft }));
   const oldDeskStage = activeTab === 'Escritorio' ? root.querySelector('.desk-stage') : null;
   const oldKioskMain = activeTab === 'El Kiosco' ? (root.querySelector('.kiosk-scene')?.closest('main') || null) : null;
+  if (STATE.phase === 'ROUTER_QUEST' && STATE.quest?.stage !== 'alert') activeTab = 'Escritorio';
   document.body.classList.toggle('desktop-active', activeTab === 'Escritorio');
   document.body.classList.toggle('office-active', activeTab === 'Oficina' && window.innerWidth > 900);
   const body = activeTab === 'Escritorio' ? renderDesk() : activeTab === 'Oficina' ? renderOffice() : activeTab === 'Sala de Servidores' ? renderServer() : activeTab === 'El Kiosco' ? renderKiosk() : renderCollection();
@@ -56,7 +57,7 @@ function render() {
   }
   serverPanelAnimateOnce = false;
   bindCardArtImages(); bindHoloCards();
-  animateArrival(); fitCardNames(); keepOneShots();
+  animateArrival(); syncNews(); fitCardNames(); keepOneShots();
   if (activeTab === 'Colección' && collectionSearch) applyCollectionSearch();
   const newMain = root.querySelector(':scope > main');
   if (newMain) { newMain.dataset.tab = activeTab; newMain.scrollTop = mainScroll; }
@@ -68,7 +69,7 @@ function render() {
   // Establish the lighting phase synchronously before the browser can paint a frame.
   updateDeskDaylight();
   if (STATE.pendingPackSpin) startPackSpinAnimation();
-  paintFoil(); syncTour();
+  paintFoil(); mountQuest(); syncTour();
 }
 
 function updateLiveUI() {
@@ -87,18 +88,19 @@ function updateLiveUI() {
   document.querySelectorAll('.ks-product').forEach(b => {
     const short = Number(b.dataset.price) - STATE.sebacoins, note = b.querySelector('.ks-tag small');
     b.disabled = short > 0;
-    if (note) note.textContent = short > 0 ? `Te faltan ${money(Math.ceil(short))}` : b.dataset.meta;
+    if (note) note.textContent = short > 0 && Number.isFinite(short) ? `Te faltan ${money(Math.ceil(short))}` : b.dataset.meta;
   });
   document.querySelectorAll('.machine-upgrade-tile button[data-key]').forEach(b => {
     const u = CONFIG.upgrades[b.dataset.key];
-    b.disabled = (Number(STATE.setup[b.dataset.key]) || 0) >= u.tiers.length - 1 || STATE.sebacoins < costFor(b.dataset.key);
+    b.disabled = (Number(STATE.setup[b.dataset.key]) || 0) >= u.tiers.length - 1 || upgradeLocked(b.dataset.key) || STATE.sebacoins < costFor(b.dataset.key);
   });
+  updatePrestigeUI();
   document.querySelectorAll('.room-buy').forEach(b => { b.disabled = STATE.sebacoins < Number(b.dataset.price); });
   const buy = document.querySelector('.of-buy');
   if (buy) { const price = Number(buy.dataset.price); buy.disabled = STATE.sebacoins < price; buy.querySelector('small').textContent = officeBuyNote(price); }
   const kw = document.getElementById('ks-wallet'); if (kw) kw.textContent = money(STATE.sebacoins);
-  const cl = document.getElementById('clock'); if (cl) { const l = Math.max(0, STATE.timeRemaining); cl.textContent = `${fmt(Math.floor(l/60)).padStart(2,'0')}:${fmt(Math.floor(l%60)).padStart(2,'0')}`; }
-  const pg = document.getElementById('day-progress'); if (pg) pg.style.width = clamp(STATE.timeRemaining / Math.max(1, durationForDay()) * 100, 0, 100) + '%';
+  const cl = document.getElementById('clock'); if (cl) cl.textContent = clockText();
+  const pg = document.getElementById('day-progress'); if (pg) pg.style.width = clockPct() + '%';
   // Contadores y accesos rápidos: se actualizan sin volver a dibujar el escritorio.
   const on = STATE.phase === 'DAY_ACTIVE', one = s => document.querySelector(s);
   if (STATE.phase === 'FOOD_BREAK') {
@@ -113,8 +115,7 @@ function updateLiveUI() {
   const su = document.querySelector('#surprise span'); if (su) su.textContent = surpriseText();
   const cd = document.getElementById('call-debuff'); if (cd) { if (STATE.callDebuffTime > 0) { cd.querySelector('span').textContent = `INGRESOS ×0,5 · ${fmt(STATE.callDebuffTime, 0)}s`; cd.querySelector('em').style.width = Math.min(100, STATE.callDebuffTime * 5) + '%'; } else cd.remove(); }
   const cb = document.getElementById('call-buff'); if (cb) { cb.querySelector('span').textContent = `BUFF ×1.5 · ${fmt(STATE.callBuffTime, 0)}s`; cb.querySelector('em').style.width = Math.min(100, STATE.callBuffTime * 5) + '%'; }
-  const eating = STATE.phase === 'FOOD_BREAK' && sebaActionFrame(), sebaImg = eating && root.querySelector('.seba-pixel-sprite');
-  if (sebaImg && !sebaImg.src.endsWith(`-${eating}.webp`)) { sebaImg.src = `${ART}seba/sentado-${eating}.webp`; sebaImg.className = `seba-pixel-sprite state-${eating}`; }
+  updateSebaFrame();
   const ct = document.getElementById('call-time'); if (ct && activeCallEvent) ct.textContent = fmt(activeCallEvent.remaining, 1) + 's';
   const st = document.getElementById('socket-time'); if (st) st.textContent = fmt(STATE.socketTime, 1) + 's';
   const et = document.getElementById('event-time'); if (et && STATE.eventSummary) et.textContent = fmt(STATE.eventSummary.remaining, 1) + 's';

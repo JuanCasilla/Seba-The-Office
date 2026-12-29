@@ -18,7 +18,9 @@ function slotsCabinetSvg() {
 
 const slotSymbol = id => SEBA_SLOTS.symbols.find(s => s.id === id) || SEBA_SLOTS.symbols[0];
 const slotImg = id => `<img src="${ART}slots/${id}.webp" alt="${slotSymbol(id).name}" draggable="false">`;
-function slotBetValid(bet = sebaSlotsBet) { return Number.isInteger(bet) && bet >= SEBA_SLOTS.minBet && bet <= STATE.sebacoins; }
+// Tope de mesa: en los primeros días un golpe de suerte no puede comprar toda la partida.
+const slotMaxBet = () => daysWorked() >= SEBA_SLOTS.freeFrom ? Infinity : Math.max(100, Math.round(caseValue() * SEBA_SLOTS.tableCases / 10) * 10);
+function slotBetValid(bet = sebaSlotsBet) { return Number.isInteger(bet) && bet >= SEBA_SLOTS.minBet && bet <= STATE.sebacoins && bet <= slotMaxBet(); }
 function renderSebaSlotsModal() {
   const total = SEBA_SLOTS.symbols.reduce((a, s) => a + s.weight, 0);
   let anyPair = 0;
@@ -49,13 +51,13 @@ function renderSebaSlotsModal() {
 function setSebaSlotsBet(value) {
   if (sebaSlotsSpinning) return;
   const balance = Math.floor(STATE.sebacoins);
-  const bet = value === 'all' ? balance : value === '10%' ? Math.floor(balance * .1) : Math.floor(Number(value) || 0);
+  const bet = value === 'all' ? Math.min(balance, slotMaxBet()) : value === '10%' ? Math.min(Math.floor(balance * .1), slotMaxBet()) : Math.floor(Number(value) || 0);
   sebaSlotsBet = Math.max(0, bet);
   const input = document.getElementById('slots-bet-input'); if (input && Number(input.value) !== sebaSlotsBet) input.value = sebaSlotsBet;
   const spin = root.querySelector('.sl-spin');
   if (spin) { spin.disabled = !slotBetValid(); }
   const msg = root.querySelector('.sl-message');
-  if (msg) msg.textContent = slotBetValid() ? 'Listo para tirar.' : sebaSlotsBet < SEBA_SLOTS.minBet ? `La apuesta mínima es ${money(SEBA_SLOTS.minBet)}.` : 'No te alcanza para esa apuesta.';
+  if (msg) msg.textContent = slotBetValid() ? 'Listo para tirar.' : sebaSlotsBet < SEBA_SLOTS.minBet ? `La apuesta mínima es ${money(SEBA_SLOTS.minBet)}.` : sebaSlotsBet > slotMaxBet() ? `Tope de mesa hasta el día ${SEBA_SLOTS.freeFrom}: ${money(slotMaxBet())}.` : 'No te alcanza para esa apuesta.';
 }
 function drawSebaSlotsSymbol() {
   let r = Math.random() * SEBA_SLOTS.symbols.reduce((a, s) => a + s.weight, 0);

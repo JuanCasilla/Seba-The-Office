@@ -1,6 +1,6 @@
 /* Ayudante de desarrollo: servidor local + Chrome/Edge sin ventana, sin dependencias (Node 22+). */
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http');
-const { spawn } = require('child_process');
+const { spawn, spawnSync } = require('child_process');
 
 const RAIZ = path.join(__dirname, '..');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.ttf': 'font/ttf' };
@@ -49,7 +49,15 @@ async function abrir() {
     tamano: (width, height) => cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
     ejecutar: async expression => { const r = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; },
     captura: async archivo => { const r = await cdp('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(archivo), { recursive: true }); fs.writeFileSync(archivo, Buffer.from(r.data, 'base64')); },
-    cerrar: async () => { await cdp('Browser.close').catch(() => {}); proceso.kill(); await espera(400); fs.rmSync(perfil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); }
+    cerrar: async () => {
+      // Al cerrarse, el navegador puede no llegar a contestar: no se lo espera más de un segundo.
+      await Promise.race([cdp('Browser.close').catch(() => {}), espera(1000)]); try { ws.close(); } catch (e) {}
+      // Con sus procesos hijos: si no, en Windows quedan vivos y ahogan la máquina.
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(proceso.pid), '/T', '/F'], { stdio: 'ignore' }); else proceso.kill();
+      proceso.stderr.destroy(); await espera(200);
+      // En Windows el perfil temporal puede seguir tomado un rato: que quede ahí no es una falla del juego.
+      try { fs.rmSync(perfil, { recursive: true, force: true, maxRetries: 2, retryDelay: 200 }); } catch (e) {}
+    }
   };
 }
 module.exports = { RAIZ, servir, abrir, espera };

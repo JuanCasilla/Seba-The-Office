@@ -2,9 +2,12 @@
 .dk-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(350px, .9fr); gap: 10px; overflow: hidden; }
 .desk-stage { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--panel-solid); }
 .dk-dock { display: flex; align-items: center; gap: 12px; padding: 6px 10px; flex: 0 0 auto; }
-.dk-sign, .stage-top-right { position: absolute; top: 8px; z-index: 10; }
-.dk-sign { left: 8px; padding: 4px 10px; background: rgba(24, 27, 34, .82); border-radius: 10px; font-size: 12px; }
+/* Dintel de madera: sostiene el cartel y, si el marco es alto, llena lo que queda arriba de la escena. */
+.dk-lintel { --w: max(100cqw, min(100cqh * 16 / 9, 100cqw * 1.15)); position: absolute; z-index: 9; left: 0; right: 0; top: 0; height: max(38px, calc(100cqh - var(--w) * 9 / 16 + 8px)); display: flex; align-items: flex-start; padding: 4px 8px 0; background: repeating-linear-gradient(90deg, transparent 0 158px, rgba(20, 17, 31, .5) 158px 161px), repeating-linear-gradient(1deg, transparent 0 9px, rgba(60, 30, 12, .22) 9px 11px), linear-gradient(#a8703f, #7a4a2b 70%, #5d3720); border-bottom: 4px solid var(--ink); box-shadow: 0 7px 10px rgba(14, 11, 22, .45); }
+.dk-sign { padding: 3px 10px; background: #1d3b33; border: 2px solid var(--ink); border-radius: 6px; box-shadow: inset 0 0 0 1px #3f7a68; font-size: 13px; white-space: nowrap; }
+.dk-sign b { color: var(--approve); }
 .dk-sign span { color: var(--coin); margin-left: 6px; }
+.stage-top-right { position: absolute; top: 6px; z-index: 10; }
 .stage-top-right { right: 8px; }
 .dk-viewport { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; container-type: size; }
 /* Recorta los costados como mucho un 13% para no perder objetos; si el marco es más alto, arriba queda el fondo desenfocado. */
@@ -28,7 +31,6 @@
 .seba-actor { position: absolute; left: 21.1%; bottom: -1.7%; width: 41.5%; aspect-ratio: 1; z-index: 5; pointer-events: none; }
 .seba-sprite-box, .seba-pixel-sprite { width: 100%; height: 100%; }
 .seba-pixel-sprite { inset: 0; transform-origin: 50% 98%; animation: dkBreathe 3s ease-in-out infinite; }
-.seba-pixel-sprite.state-work { animation: dkType .45s steps(2) infinite; }
 .seba-pixel-sprite.state-cheer { animation: dkCheer .7s ease-out; }
 .seba-sleep-z { position: absolute; left: 67%; top: 27%; font-weight: 900; font-size: 22px; animation: dkBreathe 2s ease-in-out infinite; }
 .seba-ring-pixel { position: absolute; left: 66%; top: 46%; color: var(--approve); font-size: 14px; }
@@ -41,12 +43,8 @@
 .desk-stage[data-day-phase="night"] .dk-light { background: #6a70ab; }
 .seba-caption { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 8; padding: 3px 10px; background: rgba(24, 27, 34, .82); border-radius: 10px; font-size: 12px; white-space: nowrap; }
 .seba-caption:empty { display: none; }
-.slots-symbol { position: absolute; z-index: 8; left: 6px; bottom: 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0; border: 0; background: none; cursor: pointer; }
-.slots-symbol svg { width: clamp(40px, 3.6vw, 60px); height: auto; }
-.slots-symbol b { padding: 1px 7px; border: 2px solid #14111f; border-radius: 4px; background: var(--coin); color: #14111f; font: 900 11px/1.3 "Seba Pixel", monospace; letter-spacing: 1px; }
-.slots-symbol:hover svg, .slots-symbol:focus-visible svg { transform: translateY(-3px); }
 .buff-badge, .stage-stun-alert, .skill-banner { position: absolute; z-index: 9; left: 34%; max-width: 40%; padding: 6px 10px; background: rgba(24, 27, 34, .92); border: 2px solid var(--coin); border-radius: 8px; font-weight: 800; font-size: 13px; }
-.buff-badge { left: 8px; right: auto; top: 70px; max-width: none; width: 176px; }
+.buff-badge { left: 8px; right: auto; top: 80px; max-width: none; width: 176px; }
 .buff-badge i { display: block; height: 7px; margin-top: 5px; background: #14111f; border-radius: 4px; overflow: hidden; }
 .buff-badge em { display: block; height: 100%; background: var(--coin); transition: width .15s linear; }
 /* Los objetos de las láminas ya traen su sombra. */
@@ -75,7 +73,6 @@
 .desk-stage.stage-shake { animation: dkShake .22s; }
 
 @keyframes dkBreathe { 50% { transform: scale(1.006, 1.012); } }
-@keyframes dkType { 50% { transform: translateY(2px); } }
 @keyframes dkCheer { 40% { transform: translateY(-3%); } }
 @keyframes dkShake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
 
@@ -161,16 +158,16 @@
 
 
 /* Las poses de atención usan un lienzo más ancho (1040 en vez de 900) para no cortar el brazo. */
-.seba-pixel-sprite[src*="/sentado-work"], .seba-pixel-sprite[src*="/sentado-stamp"], .seba-pixel-sprite[src*="/sentado-eat"] { width: 115.556%; }
+.seba-pixel-sprite[src*="/sentado-work"], .seba-pixel-sprite[src*="/sentado-stamp"], .seba-pixel-sprite[src*="/sentado-eat"], .seba-pixel-sprite[src*="/sentado-look."], .seba-pixel-sprite[src*="/sentado-nod"], .seba-pixel-sprite[src*="/nuevo-"] { width: 115.556%; }
+.dk-chair-spot { position: absolute; z-index: 8; left: 31%; bottom: 0; width: 12%; height: 36%; }
 
 /* Pedido del día y ventajas */
-.order-chip { position: absolute; left: 8px; top: 38px; z-index: 9; display: flex; gap: 8px; align-items: center; padding: 3px 10px; background: rgba(24, 27, 34, .9); border: 2px solid var(--coin); border-radius: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.order-chip { position: absolute; left: 8px; top: 48px; z-index: 9; display: flex; gap: 8px; align-items: center; padding: 3px 10px; background: rgba(24, 27, 34, .9); border: 2px solid var(--coin); border-radius: 10px; font-size: 12px; font-variant-numeric: tabular-nums; }
 .order-chip.done { border-color: var(--approve); color: var(--approve); }
 .order-chip.failed { border-color: var(--border-dark); color: var(--text-muted); }
 .dossier-note.bad { border-color: var(--reject); color: #a3261b; background: rgba(231, 76, 60, .14); font-weight: 800; }
 .dossier-note.hintv { font-weight: 700; }
 /* En pantallas menos apaisadas el expediente se angosta para que la ventanilla entre casi entera. */
-.dk-viewport::before { content: ''; position: absolute; inset: -12px; background: url('../assets/art/fondo.webp') top center / cover; filter: blur(7px) brightness(.55); }
 @media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(350px, 27vw, 480px); } }
 .buff-badge.debuff { border-color: var(--reject); color: #ffb4ac; }
 .buff-badge.debuff em { background: var(--reject); }
@@ -185,19 +182,69 @@
 /* Sombra al pie de la escena: apoya la silla y a Seba en vez de cortarlos en seco. */
 .dk-scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 11%; z-index: 4; background: linear-gradient(transparent, rgba(14, 11, 22, .55) 55%, rgba(14, 11, 22, .95)); pointer-events: none; }
 /* Auditoría sorpresa */
-.surprise-chip { position: absolute; right: 8px; top: 8px; z-index: 11; display: grid; gap: 1px; max-width: 46%; padding: 6px 11px; background: rgba(42, 22, 28, .95); border: 2px solid var(--reject); border-radius: 10px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; animation: surprisePulse 1.4s ease-in-out infinite; }
+.surprise-chip { position: absolute; right: 8px; top: 48px; z-index: 11; display: grid; gap: 1px; max-width: 46%; padding: 6px 11px; background: rgba(42, 22, 28, .95); border: 2px solid var(--reject); border-radius: 10px; font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; animation: surprisePulse 1.4s ease-in-out infinite; }
 .surprise-chip b { font-size: 13px; color: #ffb4ac; }
 .surprise-chip span { font-weight: 900; color: var(--coin); }
 @keyframes surprisePulse { 50% { box-shadow: 0 0 14px rgba(231, 76, 60, .8); } }
 @media (prefers-reduced-motion: reduce) { .surprise-chip { animation: none; } }
 
-/* Símbolo de Slots: la maquinita con borde brillante */
-.slots-symbol svg { filter: drop-shadow(1px 0 0 #ffd84d) drop-shadow(-1px 0 0 #ffd84d) drop-shadow(0 1px 0 #ffd84d) drop-shadow(0 -1px 0 #ffd84d) drop-shadow(0 0 7px rgba(255, 216, 77, .9)); animation: slotsGlow 1.8s ease-in-out infinite; }
-@keyframes slotsGlow { 50% { filter: drop-shadow(1px 0 0 #fff0a8) drop-shadow(-1px 0 0 #fff0a8) drop-shadow(0 1px 0 #fff0a8) drop-shadow(0 -1px 0 #fff0a8) drop-shadow(0 0 16px #ffd84d); } }
-@media (prefers-reduced-motion: reduce) { .slots-symbol svg { animation: none; } }
 
 /* Anillo: la cortina baja a medida que se recarga; brilla mientras está activo. */
 .quick-btn.ring::before { content: ''; position: absolute; inset: 0; top: auto; height: var(--cd, 0%); background: rgba(13, 15, 22, .72); border-radius: 0 0 8px 8px; transition: height .2s linear; }
 .quick-btn.ring:disabled { opacity: .8; }
 .quick-btn.ring.hot { opacity: 1; filter: none; border-color: var(--approve); box-shadow: 0 0 14px var(--approve); }
 .quick-btn.ring.hot::before { display: none; }
+
+/* ---- Vida de la ventanilla (v0.4) ---- */
+.dk-clock { position: absolute; left: 78.72%; top: 11.4%; width: 6.04%; aspect-ratio: 1; }
+.dk-clock g { transition: rotate .4s linear; }
+.booth-leaving { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: polygon(42.1% 0, 86.6% 0, 86.6% 57.8%, 42.1% 50.8%); }
+.booth-leaving img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkLeave .5s ease-in forwards; }
+.booth-leaving.bad img { animation-name: dkLeaveSad; }
+@keyframes dkLeave { 30% { translate: -50% -3%; } to { translate: -130% 0; opacity: 0; } }
+@keyframes dkLeaveSad { 30% { translate: -50% 3%; } to { translate: 30% 4%; opacity: 0; filter: brightness(.6); } }
+.dk-papers svg { position: absolute; z-index: 2; filter: drop-shadow(0 3px 2px rgba(20, 10, 4, .5)); animation: dkSlide .32s ease-out; }
+.paper-dni { left: 57.1%; top: 53.1%; width: 3.5%; rotate: -7deg; }
+.paper-doc { left: 60.9%; top: 51.2%; width: 3%; rotate: 9deg; }
+@keyframes dkSlide { from { transform: translate(14px, -34px) scale(.7); opacity: 0; } }
+.dk-steam { position: absolute; z-index: 5; top: 69%; width: 1.4%; aspect-ratio: .5; background: radial-gradient(closest-side, rgba(255, 250, 240, .55), transparent); animation: dkSteam 2.6s ease-out infinite; pointer-events: none; }
+@keyframes dkSteam { from { transform: translateY(40%) scale(.6); opacity: 0; } 35% { opacity: 1; } to { transform: translate(18%, -70%) scale(1.3); opacity: 0; } }
+/* Polvo en el rayo de sol: solo mientras hay sol. */
+.dk-dust { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity 1s; }
+.dk-dust i { position: absolute; width: 4px; height: 4px; background: #fff3c4; opacity: 0; animation: dkDust 9s linear infinite; }
+.dk-dust i:nth-child(1) { left: 14%; top: 30%; } .dk-dust i:nth-child(2) { left: 22%; top: 44%; animation-delay: -2s; } .dk-dust i:nth-child(3) { left: 29%; top: 36%; animation-delay: -4s; }
+.dk-dust i:nth-child(4) { left: 18%; top: 62%; animation-delay: -5.5s; } .dk-dust i:nth-child(5) { left: 34%; top: 52%; animation-delay: -7s; } .dk-dust i:nth-child(6) { left: 26%; top: 24%; animation-delay: -3s; }
+@keyframes dkDust { 20%, 70% { opacity: .55; } to { transform: translate(46px, 70px); opacity: 0; } }
+.desk-stage[data-day-phase="dusk"] .dk-dust, .desk-stage[data-day-phase="night"] .dk-dust { opacity: 0; }
+/* De noche, la pantalla ilumina el escritorio y la cara de Seba. */
+.dk-glow { position: absolute; inset: 0; z-index: 7; pointer-events: none; opacity: 0; mix-blend-mode: screen; background: radial-gradient(28% 34% at 74% 70%, rgba(110, 210, 255, .55), transparent), radial-gradient(34% 26% at 60% 8%, rgba(255, 236, 190, .4), transparent); transition: opacity 1.2s; }
+.desk-stage[data-day-phase="dusk"] .dk-glow { opacity: .5; } .desk-stage[data-day-phase="night"] .dk-glow { opacity: 1; }
+/* Anuncio del día */
+.day-news { position: absolute; z-index: 12; left: 50%; top: 24%; translate: -50% 0; display: grid; gap: 4px; justify-items: center; width: max-content; max-width: 78%; padding: 14px 26px; text-align: center; background: #fdf8ec; color: #241a12; border: 4px solid var(--ink); border-radius: 12px; box-shadow: 0 0 0 4px var(--coin), 0 14px 26px rgba(0, 0, 0, .5); animation: newsIn .35s cubic-bezier(.2, 1.4, .4, 1); }
+.day-news small { padding: 1px 12px; background: #23835a; color: #fff; border-radius: 20px; font: 13px var(--font-pixel); }
+.day-news b { font: clamp(18px, 1.7vw, 28px)/1.2 var(--font-pixel); text-wrap: balance; }
+.day-news span { font-size: 15px; }
+@keyframes newsIn { from { transform: translateY(-26px) scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dk-dust, .dk-steam { display: none; } .dk-papers svg, .day-news { animation: none; } }
+/* Pantallas bajas: con tres papeles o más van en dos columnas, así el expediente entra sin desplazarse. */
+@media (max-height: 800px) and (min-width: 901px) {
+  .dossier-photo { width: 72px; }
+  .case-dossier { gap: 7px; padding: 8px 12px; line-height: 1.25; }
+  .dossier-docs { gap: 7px; }
+  .doc-row { min-height: 44px; padding: 5px 10px; gap: 8px; }
+  .dossier-docs:has(> :nth-child(3)) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dossier-docs:has(> :nth-child(3)) > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .dossier-docs:has(> :nth-child(3)) .doc-icon { display: none; }
+}
+@media (max-height: 640px) and (min-width: 901px) { .dossier-photo { width: 54px; } .role-chip { margin-top: 2px; } .dossier-person b { font-size: 20px; } .case-dossier { gap: 5px; } .case-actions .btn { min-height: 58px; } }
+
+/* ---- Visitas, cartas que actúan y mejoras desde el escritorio ---- */
+.booth-citizen img.visit, .booth-leaving img.visit { bottom: 43.5%; height: 33%; aspect-ratio: 1; object-fit: cover; object-position: 50% 15%; border-radius: 50%; border: 6px solid #38d0d8; outline: 4px solid var(--ink); box-shadow: 0 0 0 10px rgba(56, 208, 216, .35), 0 0 34px 12px #38d0d8; filter: none; animation: dkPortal 1.6s ease-in-out infinite; }
+@keyframes dkPortal { 50% { box-shadow: 0 0 0 14px rgba(189, 131, 238, .4), 0 0 44px 18px #bd83ee; border-color: #bd83ee; } }
+.dossier-photo img.visit { left: 0; top: 0; width: 100%; height: 100%; translate: none; object-fit: cover; object-position: 50% 15%; } .role-multiverso { --role: #7a3fb0; --role-bg: #ead9fa; }
+.card-fx { position: absolute; z-index: 12; left: 10px; top: 46%; display: flex; align-items: center; gap: 10px; max-width: 46%; padding: 6px 12px 6px 6px; background: rgba(20, 17, 31, .94); border: 3px solid var(--rarity, var(--coin)); border-radius: 12px; animation: cardFxIn .3s cubic-bezier(.2, 1.5, .4, 1); pointer-events: none; }
+.card-fx img { width: 54px; height: 54px; object-fit: cover; object-position: 50% 12%; border: 2px solid var(--ink); border-radius: 8px; } .card-fx b { display: block; font: 13px/1.1 var(--font-pixel); color: var(--coin); } .card-fx span { font-size: 14px; line-height: 1.25; }
+@keyframes cardFxIn { from { transform: translateX(-60px); opacity: 0; } }
+.reply-all { position: absolute; z-index: 9; right: 10px; bottom: 12px; padding: 6px 12px; background: #fdf8ec; color: #241a12; border: 3px solid var(--ink); border-radius: 10px 10px 0 10px; font-size: 14px; animation: cardFxIn .25s ease-out reverse, newsIn .3s ease-out; pointer-events: none; }
+.dk-props [data-action] { cursor: pointer; }
+.modal.desk-up-modal { position: relative; width: min(480px, 94vw); padding: 14px; } .desk-up-modal .machine-upgrade-tile { border: 0; background: none; box-shadow: none; } .du-close { position: absolute; right: 12px; top: 12px; z-index: 2; }

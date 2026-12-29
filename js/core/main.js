@@ -4,9 +4,16 @@
 /* Eventos DOM */
 root.addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return; const a = el.dataset.action;
-  if (a === 'tab') { saveActiveTab(el.dataset.tab); render(); }
+  if (a === 'tab') { if (STATE.phase === 'ROUTER_QUEST') { toast('Primero entregá el router.'); return; } saveActiveTab(el.dataset.tab); render(); }
+  else if (a === 'tree-open') { treeOpen = true; playSfx('paper'); render(); }
+  else if (a === 'tree-close') { treeOpen = false; render(); }
+  else if (a === 'tree-buy') buyTreeNode(el.dataset.id);
+  else if (a === 'story-next') { storyStep++; playSfx('paper'); render(); }
+  else if (a === 'quest-go') beginQuest();
+  else if (a === 'quest-quit') endQuest(false);
+  else if (a === 'dev-trigger-quest') { if (STATE.phase === 'DAY_ACTIVE') startQuest(); }
   else if (a === 'sound-toggle') AudioEngine.togglePopover(el);
-  else if (a === 'boon-pick') chooseBoon(el.dataset.id);
+  else if (a === 'boon-pick') pickNightBoon(el.dataset.id);
   else if (a === 'room-buy') buyRoom(el.dataset.id);
   else if (a === 'office-view') { officeView = el.dataset.view; playSfx('click'); render(); }
   else if (a === 'shred-open') openShredder();
@@ -25,7 +32,7 @@ root.addEventListener('click', e => {
   else if (a === 'goals-close') { goalsModal = false; save(); render(); }
   else if (a === 'goal-claim') claimGoal(el.dataset.id);
   else if (a === 'help-tab') { tutorialTab = Number(el.dataset.tab) || 0; render(); }
-  else if (a === 'welcome-start') { welcomeModal = false; STATE.onboardingSeen = true; save(); render(); }
+  else if (a === 'welcome-start') { welcomeModal = false; storyStep = 0; STATE.onboardingSeen = true; save(); render(); }
   else if (a === 'help-close') dismissGuidance();
   else if (a === 'save-menu') { saveToolsModal = true; resetConfirmStage = 0; render(); }
   else if (a === 'save-menu-close') { saveToolsModal = false; resetConfirmStage = 0; render(); }
@@ -38,7 +45,13 @@ root.addEventListener('click', e => {
   else if (a === 'ask-all') askAllQuestions();
   else if (a === 'monitor-hint') useMonitorHint();
   else if (a === 'order-open') openOrderModal();
-  else if (a === 'order-pick') chooseOrder(el.dataset.id);
+  else if (a === 'order-pick') pickNightOrder(el.dataset.id);
+  else if (a === 'night-next') leaveNight(false);
+  else if (a === 'night-open') leaveNight(true);
+  else if (a === 'night-close') { orderModal = false; render(); }
+  else if (a === 'tree-pick') { treePick = el.dataset.id; playSfx('click'); render(); }
+  else if (a === 'heir-pick') toggleHeir(el.dataset.id);
+  else if (a === 'laminate') laminateCard(el.dataset.id);
   else if (a === 'ask-resolution') askTicketQuestion('resolution');
   else if (a === 'ticket') resolveTicket(el.dataset.choice);
   else if (a === 'ring') useRing();
@@ -65,7 +78,7 @@ root.addEventListener('click', e => {
   else if (a === 'skill-use') activateOfficeSkill(el.dataset.id);
   else if (a === 'skill-feedback-close') { STATE.skillFeedback = null; save(); render(); }
   else if (a === 'promote') promote();
-  else if (a === 'prestige') { prestigeConfirmOpen = true; render(); }
+  else if (a === 'prestige') openPrestigeConfirm();
   else if (a === 'prestige-cancel') { prestigeConfirmOpen = false; render(); }
   else if (a === 'prestige-confirm') completePrestige();
   else if (a === 'pack') openPack(el.dataset.type);
@@ -78,12 +91,16 @@ root.addEventListener('click', e => {
   else if (a === 'card-nav') stepCollectionCard(Number(el.dataset.step));
   else if (a === 'card-close' || (a === 'card-close-backdrop' && e.target === el)) { if (activeReveal || packSummary || cupReveal) { AudioEngine.stopReveal(); AudioEngine.duck(false); } packSummary = null; activeReveal = null; activeCardModal = null; officeCardContext = null; cupReveal = null; if (!flushDeferredSystemEvent()) render(); }
   else if (a === 'accept-tucu') acceptTucu();
-  else if (a === 'audit-next') nextAfterAudit();
   else if (a === 'socket-start') openSocketFromStun();
   else if (a === 'socket-cancel') resolveSocket(false);
   else if (a === 'wire-pick-src' && STATE.phase === 'SOCKET_MINIGAME') { activeWireSource = el.dataset.wireSource; render(); }
   else if (a === 'wire-pick-dst' && STATE.phase === 'SOCKET_MINIGAME' && activeWireSource) { const s = activeWireSource; activeWireSource = null; attemptWireConnect(s, el.dataset.wireTarget); }
-  else if (a === 'event-bubble') clickBubble(Number(el.dataset.id));
+  else if (a === 'inbox-all') replyToAll();
+  else if (a === 'ask-lentowski') askLentowski();
+  else if (a === 'desk-upgrade') openDeskUpgrade(el.dataset.key);
+  else if (a === 'desk-upgrade-close') { deskUpgrade = ''; render(); }
+  else if (a === 'azar-open') { azarOpen = true; playSfx('paper'); render(); }
+  else if (a === 'azar-close') { azarOpen = false; render(); }
   else if (a === 'event-skip') skipEvents();
   else if (a === 'event-close') { eventSummaryModal = false; render(); }
   else if (a === 'dev-open') { if (devModeUnlocked) { devPanelOpen = true; render(); } else { devLoginOpen = true; devLoginError = ''; render(); } }
@@ -144,14 +161,18 @@ root.addEventListener('pointerover', e => {
 const topOverlay = () => root.querySelector(':scope > [class*="-overlay"]');
 // Escape usa el propio botón de cierre de la ventana; las que exigen una decisión no lo tienen.
 function closeTopOverlay() {
-  topOverlay()?.querySelector(['card-close', 'close-tutorial', 'goals-close', 'save-menu-close', 'prestige-cancel', 'dev-close-login', 'help-close', 'slots-close', 'order-close', 'pack-skip', 'event-close', 'shred-close', 'scratch-close'].map(a => `button[data-action="${a}"]`).join())?.click();
+  topOverlay()?.querySelector(['card-close', 'close-tutorial', 'goals-close', 'save-menu-close', 'prestige-cancel', 'dev-close-login', 'help-close', 'slots-close', 'night-close', 'pack-skip', 'event-close', 'shred-close', 'scratch-close', 'tree-close', 'desk-upgrade-close', 'azar-close'].map(a => `button[data-action="${a}"]`).join())?.click();
 }
 const TAB_KEYS = { z: 'Escritorio', x: 'Oficina', v: 'Sala de Servidores', b: 'El Kiosco', n: 'Colección' };
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || isTitleOpen()) return;
   const key = e.key.toLowerCase();
+  if (questKey(e, true)) return;
   if (key === 'escape') { if (isTourOpen() && !topOverlay()) endTour(); else closeTopOverlay(); return; }
-  if (STATE.boonOffer && root.querySelector('.boon-modal') && STATE.boonOffer[Number(key) - 1]) { chooseBoon(STATE.boonOffer[Number(key) - 1]); return; }
+  if (root.querySelector('.night-modal')) {
+    if (STATE.boonOffer?.[Number(key) - 1]) { pickNightBoon(STATE.boonOffer[Number(key) - 1]); return; }
+    if (key === 'enter' && !e.target?.closest?.('button')) { root.querySelector('.night-modal footer .primary')?.click(); return; }
+  }
   if (root.querySelector('.inbox-modal') && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); answerInbox(key === 'arrowleft'); return; }
   if (e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if ((key === 'arrowleft' || key === 'arrowright') && stepCollectionCard(key === 'arrowleft' ? -1 : 1)) { e.preventDefault(); return; }
@@ -163,6 +184,7 @@ window.addEventListener('keydown', e => {
   if (shortcuts[key]) { e.preventDefault(); shortcuts[key](); }
 });
 
+window.addEventListener('keyup', e => questKey(e, false));
 let gamePaused = false;
 // Recupera la llamada y las cuentas regresivas guardadas.
 function restoreTransient() {
@@ -170,9 +192,8 @@ function restoreTransient() {
   if (STATE.callCountdown > 0) callCountdown = STATE.callCountdown;
   if (STATE.socketCountdown > 0) socketCountdown = STATE.socketCountdown;
   if (STATE.socketReturnPhase) socketReturnPhase = STATE.socketReturnPhase;
-  bubbles = []; eventNextSpawn = 0;
 }
-function hasSomethingRunning() { return !!activeCallEvent || ['DAY_ACTIVE', 'FOOD_BREAK', 'SOCKET_MINIGAME', 'EVENTS_MINIGAME'].includes(STATE.phase); }
+function hasSomethingRunning() { return !!activeCallEvent || ['DAY_ACTIVE', 'FOOD_BREAK', 'SOCKET_MINIGAME', 'EVENTS_MINIGAME', 'ROUTER_QUEST'].includes(STATE.phase); }
 function showPause() {
   gamePaused = true;
   if (document.querySelector('.pause-screen')) return;
@@ -185,6 +206,7 @@ function showPause() {
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) { gamePaused = true; save(); }
+  else if (isTitleOpen()) gamePaused = true;
   else if (hasSomethingRunning()) showPause();
   else gamePaused = false;
 });
@@ -198,7 +220,8 @@ function tick(now) {
   const zenWasActiveThisFrame = STATE.zenActiveTime > 0;
   STATE.stats.playTimeSeconds += dt;
   // Producción pasiva de la Oficina (sigue activa durante FOOD_BREAK)
-  const pps = officeProduction().total; if (pps > 0) { earns(pps * elapsed); if (isShiftOpen()) STATE.dailyPassive = (Number(STATE.dailyPassive) || 0) + pps * elapsed; }
+  const pps = officeProduction().total; if (!shiftRunning() && STATE.nightLeft > 0) STATE.nightLeft = Math.max(0, STATE.nightLeft - elapsed);
+  if (pps > 0) { earns(pps * elapsed); if (isShiftOpen()) STATE.dailyPassive = (Number(STATE.dailyPassive) || 0) + pps * elapsed; }
   if (STATE.ringCooldown > 0) { const red = (hasAssigned('37') ? 0.25 : 0) + (hasAssigned('35') ? 0.20 : 0) + (hasAssigned('10') ? 0.08 : 0); const cut = (hasAssigned('61') ? .20 : 0) + (hasAssigned('71') ? .10 : 0); STATE.ringCooldown = Math.max(0, STATE.ringCooldown - dt * (1 + red) / (1 - cut)); }
   if (STATE.ringActiveTime > 0) STATE.ringActiveTime = Math.max(0, STATE.ringActiveTime - dt);
   if (STATE.doomActiveTime > 0) STATE.doomActiveTime = Math.max(0, STATE.doomActiveTime - dt);
@@ -240,11 +263,14 @@ function tick(now) {
       }
       if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay();
       if (STATE.phase === 'DAY_ACTIVE' && (hasAssigned('01') || hasAssigned('42'))) { STATE.autoRejectCooldown += dt; if (STATE.autoRejectCooldown >= (hasAssigned('42') ? 15 : 20)) { STATE.autoRejectCooldown = 0; const t = STATE.currentTicket; if (t && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero) && t.type !== 'AUTORIDAD' && !t.isDeriveCase) { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('RECHAZAR'); } } }
+      stepReplyAll(dt);
+      if (STATE.phase === 'DAY_ACTIVE' && treeHas('becario')) { STATE.becarioClock += dt; if (STATE.becarioClock >= CLERK_SECONDS[treeLevel('becario')]) { STATE.becarioClock = 0; const t = STATE.currentTicket; if (t) { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket(t.expectedAction); } } }
       if (STATE.phase === 'DAY_ACTIVE' && hasAssigned('38')) { STATE.galactusCooldown = (Number(STATE.galactusCooldown) || 0) + dt; if (STATE.galactusCooldown >= 30) { const t = STATE.currentTicket; if (t && t.role === 'ALUMNO') { STATE.galactusCooldown = 0; t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket(t.expectedAction); } } }
       if (STATE.phase === 'DAY_ACTIVE' && hasAssigned('32')) { STATE.cyberCooldown += dt; if (STATE.cyberCooldown >= 15) { STATE.cyberCooldown = 0; const t = STATE.currentTicket; if (t && t.type === 'BLANQUEO_CLAVE' && t.expectedAction === 'APROBAR') { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('APROBAR'); } } }
       if (STATE.phase === 'DAY_ACTIVE') {
         if (STATE.surprise) { STATE.surprise.left -= dt; if (STATE.surprise.left <= 0) { endSurprise(false); save(); render(); } }
         else if (STATE.surpriseAt > 0 && STATE.timeRemaining <= STATE.surpriseAt && !activeCallEvent) startSurprise();
+        else if (STATE.questAt > 0 && STATE.timeRemaining <= STATE.questAt && !activeCallEvent) startQuest();
         socketCountdown -= dt;
         if (socketCountdown <= 0) triggerSocket();
       }
@@ -255,19 +281,18 @@ function tick(now) {
         if (callCountdown <= 0) { callCountdown = 78 + Math.random() * 55; triggerCallEvent(); }
       }
     }
+  } else if (STATE.phase === 'ROUTER_QUEST') {
+    stepQuest(dt);
   } else if (STATE.phase === 'SOCKET_MINIGAME') {
     STATE.socketTime -= dt;
     if (STATE.socketTime <= 0) resolveSocket(false);
   } else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary?.countdown > 0) {
     const d = STATE.eventSummary, before = Math.ceil(d.countdown);
     d.countdown = Math.max(0, d.countdown - dt);
-    if (d.countdown <= 0) { eventNextSpawn = 0; save(); render(); }
+    if (d.countdown <= 0) { save(); render(); }
     else if (Math.ceil(d.countdown) !== before) { const el = document.getElementById('event-countdown'); if (el) el.textContent = Math.ceil(d.countdown); playSfx('click'); }
   } else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary) {
     STATE.eventSummary.remaining = Math.max(0, STATE.eventSummary.remaining - dt);
-    if (STATE.eventSummary.kind !== 'inbox' && now >= eventNextSpawn) { spawnBubble(now); eventNextSpawn = now + 700 + Math.random() * 450; }
-    bubbles = bubbles.filter(b => b.expires > now);
-    if (now - eventLastPaint > 110) { eventLastPaint = now; renderBubbles(); }
     if (STATE.eventSummary.remaining <= 0) finishEvents();
   }
 
@@ -278,10 +303,13 @@ function tick(now) {
 }
 
 /* Pantalla de inicio: vive fuera de #root, así los redibujados no reinician sus animaciones. */
-const TITLE_SEEN_KEY = 'seba_title_seen_v1';
+// Se guarda en la sesión de la pestaña: sobrevive a F5 y se borra al cerrar el juego.
+const TITLE_SEEN_KEY = 'seba_title_session_v1';
+function sameSession() { try { return !!sessionStorage.getItem(TITLE_SEEN_KEY); } catch (e) { return false; } }
+function hasProgress() { return STATE.onboardingSeen || STATE.hasStartedDay || STATE.stats.daysPlayed > 0; }
 function showTitleScreen() {
-  // Solo la primera vez: se recuerda al tocar el botón.
-  try { if (localStorage.getItem(TITLE_SEEN_KEY)) return; } catch (e) {}
+  // Aparece al abrir el juego, no al recargar. Mientras está, el tiempo no corre.
+  gamePaused = true;
   const el = document.createElement('div');
   el.className = 'title-screen';
   el.setAttribute('role', 'dialog');
@@ -290,17 +318,19 @@ function showTitleScreen() {
     <h1 class="ts-title"><span>Seba:</span> <em>The Office</em></h1>
     <p class="ts-version">versión ${APP_VERSION}</p>
     <div class="ts-scene" aria-hidden="true">
-      <img src="${ART}seba/sentado-sleep.webp" alt="">
+      <img src="${ART}seba/nuevo-dormido.webp" alt="">
       <div class="ts-desk"></div>
       <b class="ts-z">z</b><b class="ts-z">z</b><b class="ts-z">Z</b>
     </div>
-    <button class="ts-play">▶ Empezar a jugar</button>
+    <button class="ts-play">▶ ${hasProgress() ? 'Continuar' : 'Empezar a jugar'}</button>
+    ${hasProgress() ? `<p class="ts-save">Día ${STATE.day} · Mes ${STATE.month} · ${money(Math.floor(STATE.sebacoins))}</p>` : ''}
   </div>`;
   document.body.appendChild(el);
   const button = el.querySelector('.ts-play');
   button.addEventListener('click', () => {
     playSfx('arrival');
-    try { localStorage.setItem(TITLE_SEEN_KEY, '1'); } catch (e) {}
+    try { sessionStorage.setItem(TITLE_SEEN_KEY, '1'); } catch (e) {}
+    gamePaused = false;
     el.classList.add('leaving');
     setTimeout(() => el.remove(), 380);
   });
@@ -309,13 +339,15 @@ function showTitleScreen() {
 function isTitleOpen() { return !!document.querySelector('.title-screen:not(.leaving)'); }
 
 restoreTransient();
-goalsModal = !hasSomethingRunning();
+// Los objetivos se muestran al abrir el juego, no al recargar.
+const reloaded = sameSession();
+goalsModal = !reloaded && !hasSomethingRunning();
 render();
-showTitleScreen();
+if (!reloaded) showTitleScreen();
 if (STATE.pendingPackSpin) {
   startRouletteSound();
 }
-if (hasSomethingRunning()) showPause();
+if (reloaded && hasSomethingRunning()) showPause();
 requestAnimationFrame(tick);
 
 // Apuesta escrita a mano en Seba-Slots.

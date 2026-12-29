@@ -20,6 +20,7 @@ Antes de actualizar, exportá tu partida desde el botón de guardado (arriba a l
 | C F R | Cereal, comer, anillo |
 | H C (en Servidores) | Heladera y Cuartito |
 | 1 2 3 (al cerrar el día) | Elegir una ventaja |
+| Flechas o W A S D | Moverse en el minijuego del router |
 | ← → | Pasar de carta en la ficha; reportar o responder en la bandeja de entrada |
 
 El botón **?** explica cada pantalla y la **estrella** muestra los objetivos.
@@ -28,7 +29,7 @@ El botón **?** explica cada pantalla y la **estrella** muestra los objetivos.
 
 HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas del proyecto en [CLAUDE.md](CLAUDE.md).
 
-- `node tools/qa.js` revisa todo el juego en medio minuto (necesita Chrome o Edge). `node tools/optimizar-arte.js` pasa a WebP las imágenes nuevas.
+- `node tools/qa.js` revisa todo el juego en un minuto y medio (necesita Chrome o Edge). `node tools/optimizar-arte.js` pasa a WebP las imágenes nuevas.
 - Rama `main`: código. Rama `juego`: versión lista para descargar. El arte original en PNG sigue en el historial.
 - Las láminas originales, referencias, prompts y notas viejas se quitaron de la carpeta; siguen en el historial (`git checkout v0.1.2 -- previews`).
 
