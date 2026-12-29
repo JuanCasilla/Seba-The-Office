@@ -1,5 +1,35 @@
 # Changelog
 
+## v0.3 — Rediseño profesional
+
+### Novedades
+- **Equipos en la Oficina:** tres formaciones para guardar y cambiar con un clic. Respetan el puesto stunneado y dejan libre el lugar de las cartas que ya no tenés.
+- **Sala de Servidores:** la escena ocupa casi toda la pantalla, con la carrera y la Antigüedad en una columna al costado. El menú se abre al lado de la heladera o la puerta, en dos columnas y sin taparlas.
+- **Avisos en cola:** más grandes, centrados arriba, con entrada y salida suaves. Ya no se pisan entre sí.
+- **Escritorio:** monedas que saltan al cobrar y una cortina sobre el Anillo que muestra cuánto falta para usarlo.
+- **Teclado:** `Escape` cierra la ventana abierta y los atajos ya no actúan por detrás.
+- **Lectura:** las frases usan una fuente común; la pixel queda para títulos, botones y números. Se redibujaron la coma (parecía un 3), la × y el ◈, y los dígitos miden lo mismo, así los contadores no bailan.
+- Oficina: el botón ACTIVAR ya no tapa la carta y la mesa de contratación muestra las cartas más grandes.
+
+### Errores corregidos
+- Las estadísticas de los objetivos (aciertos, mejor racha, jackpots) y el volumen se perdían al recargar.
+- Las multas por plazo vencido, llamadas, cortes de luz y auditorías se cobraban dos veces: en el momento y al cierre.
+- El premio de las auditorías sorpresa también se sumaba dos veces.
+- Con un sobre, Seba-Slots o una ficha abiertos en plena jornada, el reloj paraba pero la Oficina rendía al 100 %. Ahora rinde como fuera de jornada (20 %).
+- Las habilidades de una vez por día podían quedar bloqueadas al repetirse el número de día en el mes siguiente, y El Tucu no llamaba si el Teléfono se compraba el día 30.
+- Las partidas viejas quedaban con las pestañas bloqueadas.
+- Importar un archivo que no era una partida borraba el progreso. Una partida dañada se guarda aparte antes de empezar de nuevo.
+- El botón para empezar anunciaba el «Día 31».
+- Un jackpot podía no contarse para el objetivo, `OMITIR` dejaba sonando el inicio de la ruleta y los sobres no se levantaban al pasar el mouse.
+- Con la Oficina llena no se podía soltar una carta sobre un puesto ocupado: ahora la anterior vuelve a la mesa.
+- El motivo de los trámites de SIU se lee con mayúscula, eñe y acentos.
+- La sinergia Judíos aparece en la Oficina si tenés Seba-Slots.
+
+### Por dentro
+- `game.js` dividido en 16 archivos en `js/`; `styles.css` unificado en `css/base.css`, sin reglas muertas ni pisadas.
+- Imágenes en WebP y 72 archivos sin uso eliminados: de 56 MB a 8 MB.
+- `node tools/qa.js` controla datos, migración, producción real, consola y las cinco pestañas en cuatro resoluciones.
+
 ## v0.2 — Expansión Multiverso (86 Sebas)
 
 ### Cartas y sinergias

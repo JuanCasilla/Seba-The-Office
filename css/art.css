@@ -33,55 +33,12 @@
 .of-desk .of-card { left: 15%; width: 70%; top: 0; transform: rotate(-2deg); }
 .of-desk .of-empty { top: 43%; height: 28%; }
 
-/* Servidores: heladera y cuartito conservan su tamaño; el menú se abre sobre los racks. */
-.srv-console { position: relative; }
-.srv-console.open .srv-cabinet { flex: 1 1 0; min-height: 150px; }
-.srv-console .srv-drawer { position: absolute; z-index: 3; top: 10px; bottom: 10px; left: calc(12px + (100% - 44px) / 4.2 + 10px); right: calc(12px + (100% - 44px) / 4.2 + 10px); border: 3px solid var(--wood-mid); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
-.srv-console.open .srv-unit span { display: block; }
-.srv-drawer .machine-upgrade-track { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
-@media (max-width: 900px) { .srv-console .srv-drawer { left: 8px; right: 8px; top: 35%; } }
-
 /* La bonificación de la celda va en la barra del puesto, para no tapar el nombre de la carta. */
-.of-desk .of-cell-tag { top: 3px; left: 25px; padding: 0 3px; font-size: 10px; line-height: 13px; white-space: nowrap; }
+.of-desk .of-cell-tag { top: 3px; left: clamp(25px, 1.75vw, 34px); padding: 0 3px; font-size: 10px; line-height: 13px; white-space: nowrap; }
 .of-desk .of-cell-tag .px { width: 11px; height: 11px; }
 
 /* Flechita verde: la carta está recibiendo un beneficio; al pasar el mouse dice cuál. */
 .of-up { position: absolute; z-index: 3; left: 4px; bottom: 4px; width: 20px; height: 20px; display: grid; place-items: center; background: #14111f; border: 2px solid var(--approve); border-radius: 50%; color: var(--approve); font-size: 11px; line-height: 1; cursor: help; }
-
-/* Sala de Servidores ilustrada: la escena mantiene su proporción y la heladera y la puerta se apoyan encima. */
-@media (min-width: 901px) {
-  .srv-main .srv-console { flex: 0 0 auto; align-self: center; width: min(100%, calc((100dvh - 190px) * 16 / 9)); min-width: min(100%, 760px); min-height: 0; aspect-ratio: 16 / 9; }
-  .srv-console .srv-cabinet, .srv-console.open .srv-cabinet { position: relative; display: block; flex: 1 1 0; min-height: 0; padding: 0; background: url('../assets/art/ui/servidores.webp') center / cover; }
-  /* Luces sobre los cuatro racks pintados (posiciones en % de la imagen). */
-  .srv-console .srv-racks { display: block; position: absolute; inset: 0; pointer-events: none; }
-  .srv-console .srv-rack { position: absolute; top: 28%; height: 46%; width: 7.4%; padding: 0; gap: 0; justify-content: space-between; background: none; border: 0; }
-  .srv-console .srv-rack:nth-child(1) { left: 31%; }
-  .srv-console .srv-rack:nth-child(2) { left: 41.2%; }
-  .srv-console .srv-rack:nth-child(3) { left: 51.4%; }
-  .srv-console .srv-rack:nth-child(4) { left: 61.6%; }
-  .srv-console .srv-rack b { display: none; }
-  .srv-console .srv-rack i { flex: 0 0 3px; min-height: 0; background: none; }
-  .srv-console .srv-rack i::after { width: 4px; height: 4px; margin-top: -2px; right: 8%; animation-duration: var(--beat); }
-  .srv-console .srv-rack i::before { content: ''; position: absolute; left: 10%; top: -0.5px; width: 3px; height: 3px; border-radius: 50%; background: var(--coin); box-shadow: 0 0 6px var(--coin); animation: srvLed var(--beat) steps(2) infinite reverse; }
-  .srv-console .srv-rack i:nth-child(odd)::before { display: none; }
-  .srv-console .srv-rack:nth-child(2n) i::after { animation-delay: calc(var(--beat) / -3); }
-  .srv-console .srv-racks.alarm .srv-rack:nth-child(3) i::after, .srv-console .srv-racks.alarm .srv-rack:nth-child(3) i::before { display: block; background: var(--reject, #ff5a5a); box-shadow: 0 0 9px var(--reject, #ff5a5a); animation-duration: .4s; }
-  /* La heladera y la puerta se encienden al pasar el mouse o enfocarlas. */
-  .srv-console .srv-unit img { transition: filter .12s, transform .12s; }
-  .srv-console .srv-unit:hover img, .srv-console .srv-unit:focus-visible img { filter: brightness(1.12) drop-shadow(0 0 14px rgba(245, 197, 66, .85)); }
-  .srv-console .srv-unit:hover span, .srv-console .srv-unit:focus-visible span { background: var(--coin); color: #241a12; }
-  .srv-console .srv-unit:hover kbd, .srv-console .srv-unit:focus-visible kbd { background: #241a12; color: var(--coin); }
-  .srv-console .srv-unit { position: absolute; padding: 0; background: none; }
-  .srv-console .srv-unit img { flex: 0 0 auto; width: auto; max-width: none; height: 100%; }
-  /* Medidas sobre la imagen (16:9): los racks empiezan en el 30 % y apoyan cerca del 80 % de alto. */
-  .srv-console .srv-fridge { left: 16.4%; width: 13.4%; bottom: 17.5%; height: 50%; }
-  .srv-console .srv-fridge img { align-self: flex-start; }   /* al abrirse crece hacia la derecha */
-  .srv-console .srv-door { left: 78.6%; width: 18.6%; bottom: 20%; height: 56%; }
-  .srv-console .srv-door img { clip-path: inset(0 21.5% 0 21.5%); }
-  .srv-console .srv-unit span { position: absolute; top: 100%; margin-top: 2px; padding: 2px 8px; background: rgba(20, 17, 31, .85); border-radius: 8px; }
-  .srv-console .srv-unit.is-open img { filter: drop-shadow(0 0 12px rgba(245, 197, 66, .7)); }
-  .srv-console .srv-drawer { left: 31%; right: 21%; top: 4%; bottom: 4%; }
-}
 
 /* Ficha de carta: un poco más grande que el diseño base para leerla cómodo (todo escala en cqw). */
 @media (min-width: 901px) {
@@ -92,25 +49,6 @@
   .reveal-modal .reveal-sheet p { font-size: 15px; line-height: 1.45; }
   .modal-overlay .rv-prev { left: max(8px, calc(50% - 542px)); }
   .modal-overlay .rv-next { right: max(8px, calc(50% - 542px)); }
-}
-
-/* Carrera: escalera de categorías con su plus de sueldo. */
-.career-ladder { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.career-ladder li { display: grid; gap: 1px; justify-items: center; padding: 6px 4px; border: 2px solid var(--border-dark); border-radius: 8px; background: var(--bg-deep); color: var(--text-muted); text-align: center; }
-.career-ladder b { font-size: 12px; }
-.career-ladder span { font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
-.career-ladder small { font-size: 11px; }
-.career-ladder li.done { border-color: var(--approve); color: var(--text-main); }
-.career-ladder li.on { border-color: var(--coin); background: var(--box-hi); color: var(--coin); box-shadow: 0 0 10px rgba(245, 197, 66, .35); }
-@media (max-width: 640px) { .career-ladder { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-
-/* La sala se ajusta al alto de la pantalla para que la carrera quede a la vista sin desplazar. */
-@media (min-width: 901px) {
-  .srv-main .srv-console { width: min(100%, max(640px, calc((100dvh - 290px) * 16 / 9))); margin-inline: auto; flex: none; }
-  .srv-main .tucu-career { padding-block: 8px; flex: none; }
-  .srv-main .tucu-career h3 + p { margin-top: 0; }
-  .career-ladder { margin-top: 6px; }
-  .career-ladder li { padding-block: 3px; }
 }
 
 /* Barra de nivel: un tramo por cada copia repetida. */

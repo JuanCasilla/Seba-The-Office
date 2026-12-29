@@ -104,7 +104,7 @@ function updateLiveUI() {
     const pill = one('.stage-top-right .pill'); if (pill) pill.textContent = `PAUSA · ${left}`;
     const food = one('[data-action="food-break"] small'); if (food) food.textContent = left;
   }
-  const ringBtn = one('[data-action="ring"]'); if (ringBtn) ringBtn.disabled = !on || STATE.ringCooldown > 0;
+  const ringBtn = one('[data-action="ring"]'); if (ringBtn) { ringBtn.disabled = !on || STATE.ringCooldown > 0; ringBtn.style.setProperty('--cd', ringCooldownPct() + '%'); ringBtn.classList.toggle('hot', STATE.ringActiveTime > 0); }
   const cerealBtn = one('[data-action="cereal-eat"]'); if (cerealBtn) cerealBtn.disabled = !on || STATE.cerealBars <= 0 || STATE.timeRemaining >= durationForDay() - 0.01;
   const rs = document.getElementById('ring-state'); if (rs) rs.textContent = STATE.ringActiveTime > 0 ? fmt(STATE.ringActiveTime, 0) + 's' : STATE.ringCooldown > 0 ? 'CD ' + fmt(STATE.ringCooldown, 0) + 's' : 'Listo';
   const su = document.querySelector('#surprise span'); if (su) su.textContent = surpriseText();

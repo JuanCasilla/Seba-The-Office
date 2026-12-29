@@ -39,6 +39,25 @@ function assignToSlot(index) {
   else if (STATE.officeSlots[index]) openOfficeCardDetail(STATE.officeSlots[index], 'slot', index);
   else toast('Seleccioná una carta de la Mesa de contratación.');
 }
+// Equipos guardados: cada uno recuerda qué carta va en cada puesto.
+function saveFormation(i) {
+  if (!assignedIds().length) { toast('Asigná al menos una carta antes de guardar el equipo.'); playSfx('error'); return; }
+  STATE.formations[i] = [...STATE.officeSlots]; save(); playSfx('success'); render(); toast(`Equipo ${i + 1} guardado.`);
+}
+function applyFormation(i) {
+  const team = STATE.formations[i]; if (!team) return;
+  const before = deadlineCardBonus(), stun = STATE.stunnedSlot, fixed = Number.isInteger(stun) ? STATE.officeSlots[stun] : null;
+  // El puesto stunneado no se toca y las cartas que ya no se tienen dejan su lugar libre.
+  STATE.officeSlots = STATE.officeSlots.map((now, s) => s === stun ? now : team[s] && team[s] !== fixed && owns(team[s]) ? team[s] : null);
+  adjustCurrentStudentDeadline(deadlineCardBonus() - before);
+  selectedSebId = null; officeCardContext = null; save(); playSfx('swap'); render(); toast(`Equipo ${i + 1} en sus puestos.`);
+}
+function renderFormations() {
+  return `<div class="of-teams" role="group" aria-label="Equipos guardados">${STATE.formations.map((team, i) => {
+    const n = team ? team.filter(Boolean).length : 0, on = !!team && STATE.officeSlots.every((id, s) => (id || null) === (team[s] || null));
+    return `<div class="of-team ${on ? 'on' : ''}"><button data-action="formation-load" data-slot="${i}" ${team ? '' : 'disabled'} title="${team ? `Colocar el equipo ${i + 1}` : 'Todavía no guardaste este equipo'}"><b>Equipo ${i + 1}</b><small>${team ? `${n} carta${n === 1 ? '' : 's'}` : 'vacío'}</small></button><button data-action="formation-save" data-slot="${i}" title="Guardar acá las cartas que están en los puestos" aria-label="Guardar la formación actual como equipo ${i + 1}">${pxIcon('save')}</button></div>`;
+  }).join('')}</div>`;
+}
 function openOfficeCardDetail(id, source = 'tray', slotIndex = null) {
   if (!owns(String(id))) return;
   officeCardContext = { id: String(id), source, slotIndex: slotIndex === null ? null : Number(slotIndex) };
@@ -136,7 +155,8 @@ function renderOffice() {
         <div class="of-synergies">${renderOfficeSynergies(info)}</div>
       </section>
       <aside class="of-rail">
-        <div class="of-rail-head"><div><div class="eyebrow">COLECCIÓN DISPONIBLE</div><h3>Mesa de contratación Multiversovski</h3></div><span class="pill">${inv.length}/${CONFIG.cards.length}</span></div>
+        <div class="of-rail-head"><div><div class="eyebrow">COLECCIÓN DISPONIBLE</div><h3>Mesa de contratación</h3></div><span class="pill">${inv.length}/${CONFIG.cards.length}</span></div>
+        ${renderFormations()}
         ${inv.length ? `<div class="of-tray" data-preserve-scroll>${inv.map(id => `<button class="of-tray-card ${ids.includes(id) ? 'working' : ''}" data-action="office-card-open" data-source="tray" data-id="${id}" draggable="true" title="${escapeHTML(cardObj(id).name)}" aria-label="Ficha de ${escapeHTML(cardObj(id).name)}">${artMarkup(id, 'tiny')}${ids.includes(id) ? `<span class="of-working">${pxIcon('hammer')}<b>TRABAJANDO</b></span>` : ''}</button>`).join('')}</div>` : '<div class="hint">Todavía no tenés cartas. Abrí sobres en El Kiosco.</div>'}
       </aside>
     </div>

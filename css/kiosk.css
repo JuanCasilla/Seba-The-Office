@@ -16,7 +16,7 @@
 .ks-regular img, .ks-special img { height: calc(25 * var(--u)); }
 .ks-cereal img { height: calc(9 * var(--u)); }
 .ks-product:not(:disabled):hover, .ks-product:focus-visible { border-color: var(--coin); background: rgba(245, 197, 66, .16); }
-.ks-product:not(:disabled):hover img { transform: translateY(-calc(.8 * var(--u))) rotate(-2deg) scale(1.04); }
+.ks-product:not(:disabled):hover img { transform: translateY(calc(-1.2 * var(--u))) rotate(-2deg) scale(1.04); }
 .ks-product:not(:disabled):active img { transform: translateY(1px); }
 .ks-product:disabled { cursor: default; }
 .ks-product:disabled img { filter: grayscale(.85) brightness(.75); }

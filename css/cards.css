@@ -46,7 +46,7 @@
 .tc-locked span { font-size: 6cqw; font-weight: 800; color: var(--rc); }
 
 /* Versiones chicas: solo cabecera y arte. */
-@container (max-width: 150px) {
+@container (max-width: 200px) {
   .tc-syns, .tc-ability, .tc-type, .tc-foot { display: none; }
   .tc-head { top: 4cqw; height: 22cqw; grid-template-rows: auto auto; }
   .tc-name { grid-column: 1 / -1; grid-row: 1; font-size: 10cqw; text-align: center; }

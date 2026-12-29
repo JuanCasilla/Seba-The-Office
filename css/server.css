@@ -1,70 +1,87 @@
-/* Sala de Servidores: un solo gabinete (heladera · racks · cuartito) con un cajón integrado. */
+/* Sala de Servidores: una escena ilustrada con heladera, racks y cuartito, y la carrera al costado. */
 .srv-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.srv-console { flex: 1 1 0; min-height: 420px; display: flex; flex-direction: column; overflow: hidden; background: #171a26; }
-.srv-cabinet { flex: 1 1 0; min-height: 150px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); gap: 10px; padding: 12px; background: linear-gradient(#232838, #171a26 78%, var(--wood-dark) 78%, #2b1d14); }
+.srv-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 23vw, 340px); gap: 10px; align-items: start; }
+.srv-console { width: min(100%, calc((100dvh - 124px) * 16 / 9)); margin-inline: auto; overflow: hidden; background: #171a26; }
+.srv-cabinet { position: relative; aspect-ratio: 16 / 9; background: url('../assets/art/ui/servidores.webp') center / cover; }
 
-.srv-unit { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; padding: 4px; border: 0; border-radius: 10px; background: none; color: var(--text-main); font: inherit; cursor: pointer; }
-.srv-unit img { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; object-position: bottom center; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .5)); transform-origin: bottom center; transition: transform .15s; }
-.srv-unit:hover img, .srv-unit:focus-visible img { transform: scale(1.025); }
-.srv-unit.is-open { background: rgba(245, 197, 66, .09); }
-.srv-unit.is-open img { animation: srvOpen .22s ease-out; }
-.srv-unit span { white-space: nowrap; font-weight: 900; font-size: 13px; }
+/* Luces sobre los cuatro racks pintados (posiciones en % de la imagen). */
+.srv-racks { position: absolute; inset: 0; pointer-events: none; }
+.srv-rack { position: absolute; top: 28%; height: 46%; width: 7.4%; display: flex; flex-direction: column; justify-content: space-between; }
+.srv-rack:nth-child(1) { left: 31%; }
+.srv-rack:nth-child(2) { left: 41.2%; }
+.srv-rack:nth-child(3) { left: 51.4%; }
+.srv-rack:nth-child(4) { left: 61.6%; }
+.srv-rack i { flex: 0 0 3px; position: relative; }
+.srv-rack i::after { content: ''; position: absolute; right: 8%; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: var(--approve); box-shadow: 0 0 7px var(--approve); animation: srvLed var(--beat) steps(2) infinite; }
+.srv-rack i:nth-child(2n)::after { background: var(--derive); box-shadow: 0 0 7px var(--derive); animation-delay: calc(var(--beat) / -3); }
+.srv-rack i:nth-child(2n)::before { content: ''; position: absolute; left: 10%; top: 0; width: 3px; height: 3px; border-radius: 50%; background: var(--coin); box-shadow: 0 0 6px var(--coin); animation: srvLed var(--beat) steps(2) infinite reverse; }
+.srv-rack b { position: absolute; left: 0; right: 0; bottom: -10%; text-align: center; font-size: clamp(9px, .8vw, 12px); font-weight: normal; line-height: 1; white-space: nowrap; color: #b7c4d6; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
+.srv-racks.alarm .srv-rack:nth-child(3) i::after { background: var(--reject); box-shadow: 0 0 9px var(--reject); animation-duration: .4s; }
+
+/* Heladera y puerta, apoyadas en el piso de la imagen. */
+.srv-unit { position: absolute; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0; border: 0; background: none; color: var(--text-main); font: inherit; cursor: pointer; }
+.srv-unit img { height: 100%; width: auto; max-width: none; transform-origin: bottom center; filter: drop-shadow(0 8px 8px rgba(0, 0, 0, .5)); transition: filter .12s; }
+.srv-unit span { position: absolute; top: 100%; margin-top: 2px; padding: 2px 8px; background: rgba(20, 17, 31, .85); font-size: 13px; white-space: nowrap; }
 .srv-unit kbd { margin-left: 4px; padding: 0 6px; border-radius: 4px; background: var(--coin); color: #241a12; font-family: inherit; }
+.srv-unit:hover img, .srv-unit:focus-visible img { filter: brightness(1.12) drop-shadow(0 0 14px rgba(245, 197, 66, .85)); }
+.srv-unit:hover span, .srv-unit:focus-visible span { background: var(--coin); color: #241a12; }
+.srv-unit:hover kbd, .srv-unit:focus-visible kbd { background: #241a12; color: var(--coin); }
+.srv-unit.is-open img { filter: drop-shadow(0 0 12px rgba(245, 197, 66, .7)); animation: srvOpen .22s ease-out; }
+.srv-fridge { left: 16.4%; width: 13.4%; bottom: 17.5%; height: 50%; }
+.srv-fridge img { align-self: flex-start; } /* al abrirse crece hacia la derecha */
+.srv-door { left: 78.6%; width: 18.6%; bottom: 20%; height: 56%; }
+.srv-door img { clip-path: inset(0 21.5%); }
 
-.srv-racks { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; align-items: stretch; }
-.srv-rack { min-height: 0; display: flex; flex-direction: column; gap: 5px; padding: 8px 6px 4px; background: #0f111a; border: 2px solid #3b4456; border-radius: 6px; overflow: hidden; }
-.srv-rack i { flex: 1 1 0; min-height: 6px; position: relative; background: #222739; border-radius: 3px; }
-.srv-rack i::after { content: ''; position: absolute; right: 6px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--approve); box-shadow: 0 0 7px var(--approve); animation: srvLed 1.6s steps(2) infinite; }
-.srv-rack i:nth-child(2n)::after { background: var(--derive); box-shadow: 0 0 7px var(--derive); animation-delay: .5s; }
-.srv-rack i:nth-child(3n)::after { animation-delay: 1.1s; }
-.srv-rack b { text-align: center; font-size: 11px; color: var(--text-muted); }
-
-.srv-drawer { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-top: 3px solid var(--wood-mid); background: var(--panel-solid); }
+/* El cajón se abre al lado de lo que tocaste, así la heladera o la puerta siguen a la vista. */
+.srv-drawer { position: absolute; z-index: 3; top: 3%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel-solid); border: 3px solid var(--wood-mid); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+.srv-drawer.from-fridge { left: 35%; right: 1.5%; }
+.srv-drawer.from-tech { left: 1.5%; right: 22%; }
 .srv-drawer.animate-in { animation: srvPanel .2s ease-out; }
-.machine-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-.machine-upgrade-track { flex: 1; min-width: 0; min-height: 0; gap: 8px; overflow: auto; }
-.machine-upgrade-tile { flex-direction: column; gap: 3px; min-width: 0; padding: 8px; background: var(--panel-alt); font-size: 13px; }
-.machine-upgrade-icon { height: max(62px, 7cqw); display: grid; place-items: center; }
-.machine-upgrade-icon { grid-auto-flow: column; justify-content: center; align-items: end; gap: 4px; }
-.machine-upgrade-icon img { max-height: max(62px, 7cqw); max-width: 100%; min-width: 0; }
-.machine-upgrade-icon .up-now:not(:only-child) { max-width: 84px; }
-.machine-upgrade-icon .up-next:not(:only-child) { max-width: 46px; max-height: 40px; opacity: .8; }
-.machine-upgrade-icon .up-arrow { align-self: center; color: var(--coin); font-style: normal; font-weight: 900; }
+.machine-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.machine-upgrade-track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; gap: 8px; overflow: hidden auto; }
+.machine-upgrade-tile { display: grid; grid-template-columns: 70px minmax(0, 1fr); grid-template-rows: auto 1fr auto; gap: 4px 10px; min-width: 0; padding: 8px; }
+.machine-upgrade-icon { grid-row: 1 / 4; align-self: center; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.machine-upgrade-icon img { max-width: 70px; max-height: 66px; }
+.machine-upgrade-icon .up-next:not(:only-child) { max-width: 52px; max-height: 38px; opacity: .8; }
+.machine-upgrade-icon .up-arrow { color: var(--coin); font-style: normal; line-height: 1; transform: rotate(90deg); }
+.machine-upgrade-tile > b { font-size: 15px; }
 .machine-upgrade-tile > b i { font-style: normal; color: var(--text-muted); font-size: 11px; }
-.machine-upgrade-tile .tile-now { font-size: 12px; color: var(--text-muted); }
-.machine-upgrade-tile .tile-next { font-size: 13px; color: var(--approve); }
-.machine-upgrade-tile small { font-size: 12px; line-height: 1.3; color: var(--text-muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; cursor: help; }
-.machine-tile-footer { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
-.machine-tile-footer strong { color: var(--coin); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tile-info { grid-column: 2; display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.4; }
+.tile-info p { margin: 2px 0 0; }
+.tile-now { color: var(--text-muted); }
+.tile-next { color: var(--approve); }
+.tile-perk { display: block; font-size: 12px; line-height: 1.35; color: var(--coin); opacity: .75; }
+.tile-perk.on { color: var(--approve); opacity: 1; }
+.machine-tile-footer { grid-column: 2; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.machine-tile-footer .btn { padding-inline: 8px; font-size: 13px; }
+.machine-tile-footer strong { color: var(--coin); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Columna derecha: carrera y cierre de mes. */
+.srv-side { display: flex; flex-direction: column; gap: 10px; max-height: 100%; padding-bottom: 4px; overflow: hidden auto; scrollbar-gutter: auto; }
+.srv-block { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--box); }
+.srv-block h3 { display: flex; justify-content: space-between; margin: 0; font-size: 16px; color: var(--cream); }
+.srv-block h3 span { color: var(--coin); }
+.srv-block p { margin: 0; font-size: 13px; line-height: 1.35; color: var(--text-muted); }
+.srv-block p b { color: var(--cream); }
+.srv-block .btn { width: 100%; padding-inline: 4px; font-size: 13px; white-space: nowrap; }
+.srv-prestige .prestige-meter { height: 14px; margin: 0; padding: 0; background: var(--ink); border: 0; border-radius: 6px; overflow: hidden; }
+.srv-block .srv-warn { font-size: 12px; color: #ffb4aa; }
+.career-ladder { display: grid; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.career-ladder li { display: grid; grid-template-columns: 1fr 52px 84px; align-items: center; padding: 3px 8px; border-left: 4px solid var(--border-dark); border-radius: 6px; background: rgba(13, 15, 22, .45); color: var(--text-muted); font-size: 13px; }
+.career-ladder b { font-weight: 700; }
+.career-ladder span { font-weight: 900; font-variant-numeric: tabular-nums; }
+.career-ladder small { font-size: 11px; text-align: right; font-variant-numeric: tabular-nums; }
+.career-ladder li.done { border-color: var(--approve); color: var(--text-main); }
+.career-ladder li.on { border-color: var(--coin); background: var(--box-hi); color: var(--coin); }
 
 @keyframes srvLed { 50% { opacity: .25; } }
 @keyframes srvOpen { from { transform: scaleX(.94); opacity: .5; } }
 @keyframes srvPanel { from { transform: translateY(14px); opacity: 0; } }
 
 @media (max-width: 900px) {
-  .srv-cabinet { grid-template-columns: 1fr 1fr; }
-  .srv-racks { display: none; }
-  .srv-console { flex-basis: auto; min-height: 560px; }
+  .srv-layout { grid-template-columns: minmax(0, 1fr); }
+  .srv-side { max-height: none; }
+  .srv-cabinet:has(.srv-drawer) { aspect-ratio: auto; min-height: 620px; background-size: auto 340px; background-position: center top; background-repeat: no-repeat; }
+  .srv-cabinet:has(.srv-drawer) .srv-unit, .srv-cabinet:has(.srv-drawer) .srv-racks { display: none; }
+  .srv-drawer.from-fridge, .srv-drawer.from-tech { left: 8px; right: 8px; }
 }
-@media (max-height: 780px) {
-  .srv-main .room-head p { display: none; }
-  .srv-console.open .srv-cabinet { flex-basis: 30%; min-height: 110px; }
-  .srv-console.open .srv-unit span { display: none; }
-}
-
-/* 0.1.2 */
-.machine-upgrade-track { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-auto-columns: auto; align-content: start; overflow-x: hidden; overflow-y: auto; }
-.machine-upgrade-tile { display: grid; grid-template-rows: auto 1fr auto; column-gap: 10px; row-gap: 4px; }
-.machine-upgrade-tile > .machine-upgrade-icon { grid-row: 1 / 4; align-self: center; height: auto; }
-.machine-upgrade-tile > b { grid-column: 2; font-size: 15px; }
-.tile-info { grid-column: 2; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.tile-info p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-main); }
-.machine-upgrade-tile > .machine-tile-footer { grid-column: 2; }
-.machine-upgrade-tile { grid-template-columns: 92px minmax(0, 1fr); }
-.machine-upgrade-tile > .machine-upgrade-icon { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
-.machine-upgrade-tile .machine-upgrade-icon img, .machine-upgrade-tile .machine-upgrade-icon .up-now:not(:only-child) { max-width: 90px; max-height: 70px; width: auto; height: auto; }
-.machine-upgrade-tile .machine-upgrade-icon .up-next:not(:only-child) { max-width: 52px; max-height: 38px; }
-.machine-upgrade-tile .up-arrow { line-height: 1; transform: rotate(90deg); }
-.tile-perk { display: block; font-size: 12px; line-height: 1.35; color: var(--coin); opacity: .75; }
-.tile-perk.on { color: var(--approve); opacity: 1; }

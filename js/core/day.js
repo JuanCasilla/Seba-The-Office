@@ -49,7 +49,9 @@ function maybeTucu() {
   }
 }
 function acceptTucu() { const ev = STATE.day % 3 === 0; tucuModal = false; STATE.tucuStatus = 'TRIAL'; STATE.category = 1; STATE.tucuTrialDaysStreak = 0; STATE.hasPhoneCalled = true; STATE.pendingTucu = false; save(); toast(`El Tucu te incorporó a Planta Transitoria: ${careerText(careerStep())}.`); if (ev && STATE.phase === 'IDLE_BETWEEN_DAYS') startEvents(); else render(); }
-function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el Anillo.'); return; } if (STATE.ringCooldown > 0) { toast('El Anillo sigue recargando.'); return; } STATE.ringActiveTime = 15; STATE.ringCooldown = 120; playSfx('ring'); spawnJuice('¡ANILLO ×2!', 'good', 48, 38); toast('¡Frenesí Green Lantern ×2 por 15s!'); save(); render(); }
+const RING_COOLDOWN = 120;
+const ringCooldownPct = () => Math.round(clamp(STATE.ringCooldown / RING_COOLDOWN * 100, 0, 100));
+function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el Anillo.'); return; } if (STATE.ringCooldown > 0) { toast('El Anillo sigue recargando.'); return; } STATE.ringActiveTime = 15; STATE.ringCooldown = RING_COOLDOWN; playSfx('ring'); spawnJuice('¡ANILLO ×2!', 'good', 48, 38); toast('¡Frenesí Green Lantern ×2 por 15s!'); save(); render(); }
 
 /* Comer: solo pausa el reloj de la jornada sin bloquear el juego ni la Oficina */
 function startFoodBreak() {

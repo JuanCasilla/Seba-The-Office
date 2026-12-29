@@ -3,7 +3,7 @@
 
 const SAVE_KEY = 'seba_into_the_office_save_v1';
 const TAB_SAVE_KEY = 'seba_into_the_office_ui_v2';
-const APP_VERSION = '0.2';
+const APP_VERSION = '0.3';
 const ART = './assets/art/';
 const CARD_ART_DIR = './cartas/';
 const DEV_PASSWORD = 'talkowskideveloper';

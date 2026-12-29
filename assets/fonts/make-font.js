@@ -22,8 +22,11 @@ glyphs.set('¡'.charCodeAt(0), base('!').map(([x, y]) => [x, 6 - y]));
 glyphs.set('·'.charCodeAt(0), [[2, 3]]);
 glyphs.set('°'.charCodeAt(0), pixels(cols('0007050700')));
 glyphs.set('º'.charCodeAt(0), pixels(cols('0017151700')));
-glyphs.set('×'.charCodeAt(0), [[1, 2], [2, 3], [3, 4], [3, 2], [1, 4]]);
+glyphs.set('×'.charCodeAt(0), [[0, 1], [4, 1], [1, 2], [3, 2], [2, 3], [1, 4], [3, 4], [0, 5], [4, 5]]);
 for (const code of [0x2013, 0x2014]) glyphs.set(code, [0, 1, 2, 3, 4].map(x => [x, 3]));
+glyphs.set(0x2c, [[2, 5], [2, 6], [1, 7]]);
+glyphs.set(0x3b, [[2, 2], [2, 3], [2, 5], [2, 6], [1, 7]]);
+glyphs.set(0x25c8, [[2, 1], [1, 2], [3, 2], [0, 3], [2, 3], [4, 3], [1, 4], [3, 4], [2, 5]]); // ◈
 glyphs.set(0x2026, [[0, 6], [2, 6], [4, 6]]);
 for (const [code, ch] of [[0x2018, "'"], [0x2019, "'"], [0x201c, '"'], [0x201d, '"']]) glyphs.set(code, base(ch));
 
@@ -35,9 +38,10 @@ const u16 = v => { const b = Buffer.alloc(2); b.writeUInt16BE(v & 0xffff); retur
 const u32 = v => { const b = Buffer.alloc(4); b.writeUInt32BE(v >>> 0); return b; };
 const cat = list => Buffer.concat(list);
 const codes = [...glyphs.keys()].sort((a, b) => a - b);
-function glyph(px) {
+// Los dígitos miden todos lo mismo para que los contadores no bailen.
+function glyph(px, digit = false) {
   if (!px.length) return { data: Buffer.alloc(0), adv: 4 * U, lsb: 0, box: null };
-  const minX = Math.min(...px.map(p => p[0])), maxX = Math.max(...px.map(p => p[0]));
+  const minX = digit ? 0 : Math.min(...px.map(p => p[0])), maxX = digit ? 4 : Math.max(...px.map(p => p[0]));
   const rects = px.map(([x, r]) => [(x - minX) * U, (6 - r) * U, (x - minX + 1) * U, (7 - r) * U]);
   const pts = rects.flatMap(([x0, y0, x1, y1]) => [[x0, y0], [x0, y1], [x1, y1], [x1, y0]]);
   const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
@@ -48,7 +52,7 @@ function glyph(px) {
   if (data.length % 4) data = cat([data, Buffer.alloc(4 - data.length % 4)]);
   return { data, adv: (maxX - minX + 2) * U, lsb: box[0], box, points: pts.length, contours: rects.length };
 }
-const list = [glyph([[0,0],[1,0],[2,0],[3,0],[4,0],[0,6],[4,6],[2,6],[0,3],[4,3]]), ...codes.map(c => glyph(glyphs.get(c)))];
+const list = [glyph([[0,0],[1,0],[2,0],[3,0],[4,0],[0,6],[4,6],[2,6],[0,3],[4,3]]), ...codes.map(c => glyph(glyphs.get(c), c >= 48 && c <= 57))];
 const n = list.length, ASC = 1000, DESC = -250;
 const boxes = list.filter(g => g.box);
 const bbox = [0, 1].map(i => Math.min(...boxes.map(g => g.box[i]))).concat([2, 3].map(i => Math.max(...boxes.map(g => g.box[i]))));

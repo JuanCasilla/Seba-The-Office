@@ -116,3 +116,19 @@
 
 #office-pps-note { display: block; font-size: 11px; color: var(--text-muted); }
 @keyframes ofWire { 50% { opacity: .55; } }
+
+/* Equipos guardados: se cambia de formación con un clic. */
+.of-teams { flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.of-team { display: flex; min-width: 0; overflow: hidden; background: var(--box-hi); border: 3px solid var(--ink); border-radius: 10px; }
+.of-team.on { border-color: var(--approve); }
+.of-team button { padding: 4px 6px; border: 0; background: none; color: var(--cream); font: inherit; cursor: pointer; }
+.of-team button:first-child { flex: 1; min-width: 0; text-align: left; line-height: 1.15; }
+.of-team b { display: block; font-size: 12px; font-weight: normal; white-space: nowrap; }
+.of-team small { font: 11px var(--font-read); color: var(--text-muted); }
+.of-team button:last-child { padding-inline: 7px; border-left: 2px solid var(--ink); font-size: 13px; }
+.of-team button:not(:disabled):hover { background: rgba(245, 197, 66, .18); transform: none; }
+/* La habilidad activa va en una pastilla chica para no tapar la carta. */
+.of-desk:has(.of-cell-tag) .of-label b i { display: none; }
+.of-desk .btn.of-skill { left: auto; right: 4px; bottom: 4px; min-height: 0; padding: 3px 8px 4px; border-radius: 8px; box-shadow: 0 2px 0 var(--ink); font-size: 11px; white-space: nowrap; }
+.of-desk .btn.of-skill:not(:disabled) { background: #8a6a24; }
+.of-tray { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }

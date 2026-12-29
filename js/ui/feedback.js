@@ -1,8 +1,8 @@
 /* Avisos, números flotantes, sacudidas y cartelito de ayuda */
 'use strict';
 
-// Avisos: hasta tres a la vista; los demás esperan su turno y los repetidos no se apilan.
-const TOAST_VISIBLE = 3, toastQueue = [];
+// Avisos: hasta dos a la vista; los demás esperan su turno y los repetidos no se apilan.
+const TOAST_VISIBLE = 2, toastQueue = [];
 function toast(msg) {
   let stack = document.querySelector('.toast-stack');
   if (!stack) { stack = Object.assign(document.createElement('div'), { className: 'toast-stack' }); stack.setAttribute('role', 'status'); document.body.appendChild(stack); }
@@ -15,7 +15,7 @@ function showNextToast(stack) {
   while (toastQueue.length && stack.children.length < TOAST_VISIBLE) {
     const el = Object.assign(document.createElement('div'), { className: 'toast', textContent: toastQueue.shift() });
     stack.appendChild(el);
-    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); showNextToast(stack); }, 200); }, 3200);
+    setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); showNextToast(stack); }, 200); }, toastQueue.length ? 2000 : 3200); // con cola, cada aviso dura menos
   }
 }
 function spawnJuice(text, cls = 'good', xPct = 42, yPct = 45) {
@@ -24,6 +24,7 @@ function spawnJuice(text, cls = 'good', xPct = 42, yPct = 45) {
   const el = document.createElement('div');
   el.className = `float-text ${cls}`;
   el.textContent = text;
+  if (text.startsWith('+') && text.endsWith('◈')) for (let i = 0; i < 7; i++) { const coin = document.createElement('i'); coin.style.cssText = `--dx:${Math.round((i - 3) * 17 + Math.random() * 10 - 5)}px;--dy:${-26 - Math.round(Math.random() * 34)}px;--d:${i * 18}ms`; el.appendChild(coin); }
   el.style.left = xPct + '%';
   el.style.top = yPct + '%';
   layer.appendChild(el);

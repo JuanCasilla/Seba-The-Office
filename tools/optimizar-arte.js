@@ -1,4 +1,4 @@
-/* Convierte a WebP los PNG/JPG de cartas/ y assets/art/ y borra el original solo si el WebP pesa menos.
+/* Convierte a WebP los PNG/JPG de cartas/ y assets/art/ y reemplaza el original (queda en el historial de git).
    Uso: node tools/optimizar-arte.js        (para cambiar una carta: dejá 12.png en cartas/ y corré esto) */
 const fs = require('fs'), path = require('path');
 const { RAIZ, servir, abrir } = require('./navegador');

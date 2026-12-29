@@ -26,10 +26,25 @@ const PARTIDA = `(() => {
     try { execFileSync(process.execPath, ['--check', path.join(RAIZ, f)], { stdio: 'pipe' }); } catch (e) { ok('Sintaxis ' + f, false, String(e.stderr).split('\n')[0]); }
   }
   ok('Sintaxis de los .js', !fallas);
-  const web = await servir(), nav = await abrir();
+  const web = await servir();
+  try { await Promise.all([reglas(web.url), pantallas(web.url)]); } finally { web.cerrar(); }
+  console.log(fallas ? `\n${fallas} control(es) con fallas.` : '\nTodo en orden.');
+  process.exitCode = fallas ? 1 : 0;
+})().catch(e => { console.error(e); process.exit(1); });
+
+const cargarPartida = async (nav, url, tab) => {
+  await nav.ir(url);
+  await nav.ejecutar(`localStorage.setItem(SAVE_KEY, JSON.stringify(${PARTIDA})); localStorage.setItem(TAB_SAVE_KEY, '${tab}'); window.save = save = () => {}; true`);
+  await nav.ir(url);
+  await nav.ejecutar(`goalsModal = false; render(); true`);
+};
+
+// Datos, migración, reglas del juego y ◈/s.
+async function reglas(url) {
+  const nav = await abrir();
   try {
     await nav.tamano(1366, 768);
-    await nav.ir(web.url);
+    await nav.ir(url);
     const d = await nav.ejecutar(`(() => {
       const ids = CONFIG.cards.map(c => c[0]), all = Object.values(CARD_BY_ID);
       return { n: ids.length, unicos: new Set(ids).size, orden: ids.every((id, i) => Number(id) === i + 1), rareza: all.filter(c => !CONFIG.rarityOrder.includes(c.rarity)).map(c => c.id),
@@ -51,9 +66,35 @@ const PARTIDA = `(() => {
     ok('Migra partidas viejas', m.vieja); ok('Estadísticas y volumen sobreviven a la recarga', m.otra);
     ok('Equipos guardados: descarta cartas inválidas', m.equipo === '["01",null,null,null]', m.equipo);
 
-    await nav.ejecutar(`localStorage.setItem(SAVE_KEY, JSON.stringify(${PARTIDA})); localStorage.setItem(TAB_SAVE_KEY, 'Oficina'); window.save = save = () => {}; true`);
-    await nav.ir(web.url);
-    await nav.ejecutar(`goalsModal = false; render(); true`);
+    await cargarPartida(nav, url, 'Oficina');
+    const r1 = await nav.ejecutar(`(() => {
+      const out = {}, equipo = JSON.stringify(STATE.officeSlots);
+      saveFormation(0); STATE.officeSlots = STATE.officeSlots.map(() => null); applyFormation(0); out.equipo = JSON.stringify(STATE.officeSlots) === equipo;
+      STATE.stunnedSlot = 1; STATE.officeSlots[1] = '39'; applyFormation(0); out.stun = STATE.officeSlots[1] === '39' && STATE.officeSlots.filter(x => x === '39').length === 1; STATE.stunnedSlot = null; applyFormation(0);
+      const info = synergyInfo(); out.tiers = Object.keys(CONFIG.synergies).every(g => info.details[g].count === new Set(CONFIG.synergies[g].filter(id => STATE.officeSlots.includes(id) || (g === 'Judíos' && id === '44' && STATE.unlockedSebas['44']))).size);
+      render(); out.judios = document.querySelector('.of-synergies').textContent.includes('Judíos');
+      const p = n => packPrice('regular', n); out.precio = p(1) < p(3) && p(3) < p(5) && p(5) > p(1) * 5; out.p = [p(1), p(3), p(5)];
+      STATE.freePacks.regular = 0; const antes = STATE.sebacoins, cobra = p(5); packQty = 5; const cartas = () => Object.values(STATE.unlockedSebas).reduce((a, c) => a + c.count, 0), habia = cartas();
+      openPack('regular'); out.cobro = Math.abs(antes - STATE.sebacoins - cobra) < .01; out.congelado = productionPhaseFactor() === CONFIG.economy.idleProductionRate; finalizePackSpin(); out.cinco = cartas() - habia === 5 || !!packSummary; packSummary = null; activeReveal = null; activeCardModal = null;
+      STATE.packPity = PITY_LIMIT - 1; const leg = () => CONFIG.cards.reduce((a, c) => a + (cardObj(c[0]).rarity === 'Legendario' ? STATE.unlockedSebas[c[0]]?.count || 0 : 0), 0), l0 = leg(); packQty = 1; openPack('regular'); finalizePackSpin(); out.pity = leg() > l0 && STATE.packPity === 0; packSummary = null; activeReveal = null; activeCardModal = null;
+      render(); return out;
+    })()`);
+    ok('Equipos: guarda, coloca y respeta el puesto stunneado', r1.equipo && r1.stun);
+    ok('Sinergias: cuentan las cartas colocadas; Judíos visible con Seba-Slots', r1.tiers && r1.judios);
+    ok('Sobres: ×1/×3/×5 cobran el escalado justo y entregan sus cartas', r1.precio && r1.cobro && r1.cinco, r1.p.join(' / '));
+    ok('Pity: el sobre 60 trae Legendaria y reinicia', r1.pity);
+    ok('Con el reloj detenido la Oficina no rinde al 100%', r1.congelado);
+    const r2 = await nav.ejecutar(`(async () => {
+      const out = {}, tecla = k => document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })), esperar = ms => new Promise(ok => setTimeout(ok, ms));
+      goalsModal = true; render(); tecla('z'); out.guarda = activeTab === 'Oficina'; tecla('Escape'); out.escape = !goalsModal;
+      toastQueue.length = 0; document.querySelector('.toast-stack')?.replaceChildren(); ['a1', 'a2', 'a3'].forEach(toast); const vistos = document.querySelectorAll('.toast').length; await esperar(3600); out.cola = vistos === 2 && document.querySelector('.toast-stack').textContent.includes('a3');
+      startDay(); STATE.sebacoins = 10000; STATE.dailyNetSebacoins = 0; STATE.currentTicket = generateTicket(); STATE.currentTicket.role = 'ALUMNO'; const azar = Math.random; Math.random = () => .999; /* sin la ayuda del sillón */ expireStudentTicket(); Math.random = azar; const multa = -STATE.dailyNetSebacoins; out.multa = [multa, STATE.sebacoins]; out.una = multa > 0 && STATE.sebacoins > 9990;
+      return out;
+    })()`);
+    ok('Teclado: no actúa detrás de una ventana y Escape la cierra', r2.guarda && r2.escape);
+    ok('Avisos en cola', r2.cola); ok('Las multas se cobran una sola vez, al cierre', r2.una, r2.multa.join(' / '));
+    await cargarPartida(nav, url, 'Oficina');
+    await espera(1500); // el primer segundo incluye la carga de la página
     for (const [fase, titulo] of [['IDLE_BETWEEN_DAYS', 'fuera de jornada'], ['DAY_ACTIVE', 'en jornada']]) {
       const r = await nav.ejecutar(`(async () => {
         if ('${fase}' === 'DAY_ACTIVE') { startDay(); STATE.timeRemaining = 900; socketCountdown = callCountdown = 999; STATE.surpriseAt = 0; STATE.currentTicket.role = 'DOCENTE'; STATE.officeSlots = STATE.officeSlots.map(id => ['42', '01', '38'].includes(id) ? null : id); render(); }
@@ -64,8 +105,17 @@ const PARTIDA = `(() => {
       })()`);
       ok(`◈/s ${titulo}: mostrado = acreditado en 10 s`, r.visto > 0 && Math.abs(r.real / r.visto - 1) < .02, `${r.texto} contra ${r.real.toFixed(3)}`);
     }
-    await nav.ejecutar(`STATE.timeRemaining = durationForDay() * .7; STATE.currentTicket = generateTicket(); true`);
+    ok('Consola sin errores (reglas)', !nav.errores.length, [...new Set(nav.errores)].slice(0, 4).join(' | '));
+  } finally { await nav.cerrar(); }
+}
 
+// Las 5 pestañas en 4 resoluciones, con capturas opcionales.
+async function pantallas(url) {
+  const nav = await abrir();
+  try {
+    await nav.tamano(1366, 768);
+    await cargarPartida(nav, url, 'Oficina');
+    await nav.ejecutar(`startDay(); STATE.surpriseAt = 0; STATE.timeRemaining = durationForDay() * .7; socketCountdown = callCountdown = 999; document.querySelector('.toast-stack')?.remove(); true`);
     for (const [w, h] of TAMANOS) {
       await nav.tamano(w, h);
       const malas = [];
@@ -87,8 +137,6 @@ const PARTIDA = `(() => {
       }
       ok(`${w}×${h}: sin recortes ni scroll horizontal`, !malas.length, malas.join(' | '));
     }
-    ok('Consola sin errores', !nav.errores.length, [...new Set(nav.errores)].slice(0, 4).join(' | '));
-  } finally { await nav.cerrar(); web.cerrar(); }
-  console.log(fallas ? `\n${fallas} control(es) con fallas.` : '\nTodo en orden.');
-  process.exitCode = fallas ? 1 : 0;
-})().catch(e => { console.error(e); process.exit(1); });
+    ok('Consola sin errores (pantallas)', !nav.errores.length, [...new Set(nav.errores)].slice(0, 4).join(' | '));
+  } finally { await nav.cerrar(); }
+}

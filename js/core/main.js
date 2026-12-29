@@ -42,6 +42,8 @@ root.addEventListener('click', e => {
   else if (a === 'slots-close') closeSebaSlots();
   else if (a === 'slots-bet') setSebaSlotsBet(el.dataset.bet);
   else if (a === 'office-expand') buyOfficeSlot();
+  else if (a === 'formation-load') applyFormation(Number(el.dataset.slot));
+  else if (a === 'formation-save') saveFormation(Number(el.dataset.slot));
   else if (a === 'office-slot') { if (Date.now() < suppressOfficeClickUntil) return; if (el.dataset.id) openOfficeCardDetail(el.dataset.id,'slot',Number(el.dataset.index)); else assignToSlot(Number(el.dataset.index)); }
   else if (a === 'office-card-open' || a === 'select-card') { if (Date.now() < suppressOfficeClickUntil) return; openOfficeCardDetail(el.dataset.id,el.dataset.source||'tray',null); }
   else if (a === 'office-card-assign') assignCardFromOfficeModal(el.dataset.id);

@@ -45,22 +45,35 @@ function renderServer() {
   // Los racks parpadean más rápido cuanto más produce la Oficina; SRV-03 avisa en rojo si hay un imprevisto.
   const beat = clamp(1.9 - Math.log10(1 + officeProduction().total) * 0.6, 0.35, 1.9).toFixed(2);
   const alarm = STATE.surprise || Number.isInteger(STATE.stunnedSlot);
-  const drawer = opened ? `<div class="srv-drawer ${serverPanelAnimateOnce ? 'animate-in' : ''}">
+  const drawer = opened ? `<div class="srv-drawer from-${serverSubView} ${serverPanelAnimateOnce ? 'animate-in' : ''}">
       <div class="machine-panel-top"><div class="seg"><button class="${serverSubView === 'tech' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="tech">El Cuartito</button><button class="${serverSubView === 'fridge' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="fridge">Heladera</button></div><button class="btn small" data-action="server-drawer-close" aria-label="Cerrar">✕</button></div>
       <div class="machine-upgrade-track" data-preserve-scroll data-scroll-key="srv-${serverSubView}">${renderServerMachineItems(serverSubView === 'fridge' ? 'food' : 'tech')}</div>
     </div>` : '';
   return `<main class="srv-main">
     <div class="room-head"><h2>Sala de Servidores</h2><div class="room-metrics"><div class="metric"><small>Antigüedad</small><strong>★ ${STATE.seniorityPoints} · +${STATE.seniorityPoints*5}% global</strong></div><div class="metric"><small>Legajo</small><strong>${catLabel}</strong></div></div></div>
+    <div class="srv-layout">
     <section class="srv-console ${opened ? 'open' : ''}">
       <div class="srv-cabinet">
         ${unit('fridge', 'srv-fridge', 'heladera', fridgeOpen, 'Heladera', 'H')}
         <div class="srv-racks ${alarm ? 'alarm' : ''}" style="--beat:${beat}s">${[1, 2, 3, 4].map(rack).join('')}</div>
         ${unit('tech', 'srv-door', 'puerta', doorOpen, 'El Cuartito', 'C')}
-      </div>
       ${drawer}
+      </div>
     </section>
-    <section class="panel panel-pad tucu-career"><div class="status-line" style="flex-wrap:wrap"><div><h3 style="margin:0;font-size:19px">Carrera · El Tucu</h3><p class="micro" style="margin:4px 0 0">${STATE.tucuStatus==='LOCKED'?'Comprá el Teléfono y superá 500 ◈ totales.':STATE.tucuStatus==='TRIAL'?`Prueba: ${STATE.tucuTrialDaysStreak}/7 jornadas sin errores.`:`Planta Permanente · Categoría ${STATE.category} · ${careerText(careerStep())}`}</p></div>${STATE.tucuStatus==='PERMANENT'?`<button class="btn primary" data-action="promote" ${!canProm||STATE.sebacoins<categoryCost()?'disabled':''}>${STATE.category===1?'SEBA, THE BOSS (Máx.)':`Ascender a Cat. ${STATE.category-1} · ${money(categoryCost())}`}</button>`:''}</div>${renderCareerLadder()}</section>
-    <section class="prestige-box prestige-box-v053"><div><div class="eyebrow">PRESTIGIO EXPONENCIAL · CIERRE DE MES</div><div class="prestige-rank-row"><h3>Próximo punto de Antigüedad</h3><span class="prestige-rank-badge">★ RANGO ${STATE.seniorityPoints+1}</span></div><p>Meta: <b>${money(target)}</b> generados este mes · bonus permanente actual: <b>+${STATE.seniorityPoints*5}% global</b>.</p><div class="prestige-meter"><i style="width:${progress}%"></i></div><div class="status-line"><span>${money(current)} / ${money(target)}</span><b>${fmt(progress,1)}%</b></div><div class="prestige-next-hint">Faltan ${money(Math.max(0,target-current))} para el siguiente punto.</div><button class="btn warn" style="margin-top:12px" data-action="prestige" ${canP?'':'disabled'}>✦ Cerrar Mes · +1 Antigüedad</button></div><aside class="prestige-warn"><b>⚠ REINICIO TOTAL</b><p>Al confirmar se borra TODO, incluidas las cartas coleccionadas, tazas, setup, Oficina, consumibles, Sebacoins, estadísticas de la partida y calendario. Solo se conservan los puntos de Antigüedad y su bonus global.</p></aside></section>
+    <aside class="srv-side" data-preserve-scroll data-scroll-key="srv-side">
+      <section class="panel srv-block"><h3>Carrera · El Tucu</h3>
+        <p>${STATE.tucuStatus === 'LOCKED' ? 'Comprá el Teléfono y superá 500 ◈ totales.' : STATE.tucuStatus === 'TRIAL' ? `Prueba: ${STATE.tucuTrialDaysStreak}/7 jornadas sin errores.` : `${STATE.category === 1 ? 'Seba, the boss: categoría máxima.' : 'Plus de sueldo en Ventanilla y Oficina.'}`}</p>
+        ${renderCareerLadder()}
+        ${STATE.tucuStatus === 'PERMANENT' && STATE.category > 1 ? `<button class="btn primary" data-action="promote" ${!canProm || STATE.sebacoins < categoryCost() ? 'disabled' : ''}>Ascender a Cat. ${STATE.category - 1} · ${money(categoryCost())}</button>` : ''}
+      </section>
+      <section class="panel srv-block srv-prestige"><h3>Antigüedad <span>★ ${STATE.seniorityPoints} → ${STATE.seniorityPoints + 1}</span></h3>
+        <div class="prestige-meter"><i style="width:${progress}%"></i></div>
+        <p><b>${money(current)}</b> de ${money(target)} generados este mes.</p>
+        <button class="btn warn" data-action="prestige" ${canP ? '' : 'disabled'}>✦ Cerrar Mes · +1 ★</button>
+        <p class="srv-warn">Reinicia todo, incluidas las cartas. Solo queda la Antigüedad (+5% global cada una).</p>
+      </section>
+    </aside>
+    </div>
   </main>`;
 }
 

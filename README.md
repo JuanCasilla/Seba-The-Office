@@ -4,7 +4,7 @@ Juego de navegador en pixel art: atendés la ventanilla de un CEA, armás tu ofi
 
 ## Descargar y jugar
 
-1. **[Descargar la última versión](https://github.com/JuanCasilla/Seba-The-Office/archive/refs/heads/juego.zip)** (unos 9 MB).
+1. **[Descargar la última versión](https://github.com/JuanCasilla/Seba-The-Office/archive/refs/heads/juego.zip)** (unos 10 MB).
 2. Descomprimí el zip.
 3. Abrí `index.html` con Chrome o Edge. No hace falta instalar nada.
 
@@ -27,7 +27,8 @@ El botón **?** explica cada pantalla y la **estrella** muestra los objetivos.
 
 HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas del proyecto en [CLAUDE.md](CLAUDE.md).
 
-- Rama `main`: código y arte originales. Rama `juego`: versión lista para jugar, con las imágenes comprimidas.
+- `node tools/qa.js` revisa todo el juego en medio minuto (necesita Chrome o Edge). `node tools/optimizar-arte.js` pasa a WebP las imágenes nuevas.
+- Rama `main`: código. Rama `juego`: versión lista para descargar. El arte original en PNG sigue en el historial.
 - Las láminas originales, referencias, prompts y notas viejas se quitaron de la carpeta; siguen en el historial (`git checkout v0.1.2 -- previews`).
 
 ## Ideas pendientes
@@ -40,11 +41,10 @@ HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas de
 - **Fila de espera** con paciencia visible.
 - **Diseño para celular.**
 - **Sillas enteras:** requiere un fondo más alto, con piso, y las seis sillas vistas de atrás.
-- **Arte de la Oficina:** reemplazar los escritorios cenitales dibujados en código por sprites propios.
 
 ## Dirección de arte
 
-- Pixel art cozy, contorno oscuro, luz cálida desde arriba a la izquierda. Ventanilla en 2.5D; Oficina vista desde arriba.
+- Pixel art cozy, contorno oscuro, luz cálida desde arriba a la izquierda. Ventanilla en 2.5D; Oficina de frente, con los puestos apoyados en el piso.
 - Fondos `#161920` `#1f2430` `#2a3140`; madera `#7a5438` `#c89a67`; papel `#f2eadc`.
 - Verde `#2ecc71`, dorado `#f5c542`, rojo `#e74c3c`, cian `#38bdf8`.
 - Seba: cara ancha, pelo corto castaño claro con entradas, bigote y candado con canas, campera marrón y bufanda azul marino.
