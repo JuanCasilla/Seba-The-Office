@@ -18,7 +18,7 @@ Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La i
 - `tools/recortar-objetos.js`: corta cafeteras, teléfono, taza y a Don Sebastiani desde `arte-nuevo/lamina-objetos.png` y `lamina-vendedor.png`.
 - `js/data/desk-art.js`: lugar de cada periférico; lo escribe `tools/dibujar-perifericos.js`, que dibuja por código monitores, teclados, mouse, mousepads y parlantes con la perspectiva del escritorio.
 - `tools/`: `qa.js` (control de calidad), `cuadros-seba.js` (rearma los cuadros de tipeo y mirada si cambian `sentado-work` o `parado-work`), `optimizar-arte.js` (pasa imágenes nuevas a WebP) y `navegador.js` (Chrome sin ventana para los otros dos).
-- `README.md`: cómo jugar, ideas, arte y diseño original. Los cambios desde v0.2 se anotan en `CHANGELOG.md`.
+- `README.md`: portada del repo (qué es, cómo jugar, versiones, arte) y, plegado, el diseño original. Los cambios se anotan en `CHANGELOG.md`; al publicar una versión se actualizan la primera línea, la tabla de versiones y `capturas/`.
 - `PROMPTS_ARTE_v0.2.md`: prompts del arte pendiente.
 
 ## Reglas fijas

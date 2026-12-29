@@ -1,161 +1,94 @@
 # Seba: The Office
 
-Juego de navegador en pixel art: atendés la ventanilla de un CEA, armás tu oficina y coleccionás 86 cartas.
+**Versión 0.5** · [Descargar y jugar](https://github.com/JuanCasilla/Seba-The-Office/archive/refs/heads/juego.zip) · [Novedades](CHANGELOG.md)
+
+Es diciembre en el CEA: el SIU y el Pilagá están al borde del colapso, la fila llega hasta la escalera y nadie encuentra el router. Atendés la ventanilla, armás una oficina de Sebas que produce sola y coleccionás 86 cartas. Cuando el mes te supera, volvés a diciembre más fuerte.
+
+Un juego de navegador en pixel art, mezcla de *Papers, Please*, incremental y cartas coleccionables. Gratis, en español y sin instalar nada.
+
+![Seba atendiendo la ventanilla del CEA](capturas/ventanilla.webp)
 
 ## Descargar y jugar
 
-1. **[Descargar la última versión](https://github.com/JuanCasilla/Seba-The-Office/archive/refs/heads/juego.zip)** (unos 10 MB).
+1. **[Descargá la última versión](https://github.com/JuanCasilla/Seba-The-Office/archive/refs/heads/juego.zip)** (unos 11 MB).
 2. Descomprimí el zip.
-3. Abrí `index.html` con Chrome o Edge. No hace falta instalar nada.
+3. Abrí `index.html` con Chrome o Edge en una computadora.
 
-Antes de actualizar, exportá tu partida desde el botón de guardado (arriba a la derecha) e importala en la versión nueva si no aparece.
+La partida se guarda sola en tu navegador. **Antes de actualizar, exportala** desde el botón de guardado (arriba a la derecha) e importala en la versión nueva si no aparece.
+
+## Cómo se juega
+
+| | |
+|---|---|
+| ![Oficina](capturas/oficina.webp) | **Oficina.** Cada carta va en el marco de un escritorio y produce Sebacoins por segundo. Hay 12 sinergias: con 2 cartas del grupo sube la producción y con 3 cambia una regla. El lugar también cuenta. |
+| ![Kiosco](capturas/kiosco.webp) | **Kiosco.** Don Sebastiani vende sobres entre siesta y siesta, con las probabilidades a la vista. También está el Rincón de azar: raspaditas y Seba-Slots. |
+| ![Colección](capturas/coleccion.webp) | **Colección.** 86 Sebas en cinco rarezas. Las copias repetidas suben de nivel la carta o van a la trituradora, que esconde combinaciones secretas. |
+| ![Router](capturas/router.webp) | **El router.** Una autoridad se quedó sin internet: hay que encontrarlo y llevarlo al salón correcto antes de que se acabe el tiempo. |
+| ![Árbol de Prestigio](capturas/prestigio.webp) | **Prestigio.** Volvé a diciembre cuando quieras a partir del primer punto. El árbol tiene 25 habilidades y se conserva para siempre, igual que las cartas laminadas. No hay techo ni obligación. |
+
+**El ciclo de cada día:**
+
+1. **Abrís la ventanilla.** Cada persona trae un trámite: compará los datos y aprobá, derivá o rechazá.
+2. **Cerrás la jornada.** Cobrás los aciertos y pagás multas y gastos. Tres errores graves y Ale baja la persiana.
+3. **Elegís** una ventaja y, si te animás, un desafío para mañana.
+4. **Invertís** en equipo, sobres, puestos y salas.
+5. **Ascendés:** de Contratado a planta con El Tucu y, de ahí, hasta Categoría 1.
+
+Los trámites se suman de a poco: el primer día solo hay blanqueos de clave; en una semana están los 15.
 
 ## Controles
+
+Se juega con el mouse. Las teclas son atajos y están dibujadas en los botones.
 
 | Tecla | Acción |
 |---|---|
 | Z X V B N | Escritorio, Oficina, Servidores, Kiosco, Colección |
-| Q W E | Pedir DNI, resolución o las dos (opcional) |
 | 1 2 3 | Aprobar, derivar, rechazar |
+| Q W | Pedir el DNI físico o la resolución (opcional) |
+| E | Pedir todo junto, cuando lo tengas habilitado |
 | C F R | Cereal, comer, anillo |
 | H C (en Servidores) | Heladera y Cuartito |
-| 1 2 3 (al cerrar el día) | Elegir una ventaja |
+| 1 2 3 y Enter (al cerrar el día) | Elegir una ventaja y seguir |
 | Flechas o W A S D | Moverse en el minijuego del router |
-| ← → | Pasar de carta en la ficha; reportar o responder en la bandeja de entrada |
+| ← → | Pasar de carta en la ficha; clasificar en la bandeja de entrada |
+| Escape | Cerrar la ventana abierta |
 
 El botón **?** explica cada pantalla y la **estrella** muestra los objetivos.
 
+## Versiones
+
+| Versión | Qué trajo |
+|---|---|
+| **0.5** (actual) | Ventanilla y Oficina rediseñadas, Seba y Don Sebastiani nuevos, Prestigio sin techo con árbol por niveles, 12 sinergias y cartas que cambian reglas, visitas del multiverso, menú Continuar |
+| **0.4** (salió junto con la 0.5) | Trámites por día, minijuego del router, primer árbol de Prestigio y la historia de diciembre |
+| **0.3** | Respuestas por correo, ventaja del día, circulares, salas, trituradora, raspadita y guías |
+| **0.2** | 86 cartas con niveles, Kiosco con Legendaria garantizada, música y efectos nuevos |
+| **0.1** | Rediseño completo en pixel art |
+
+El detalle de cada una está en [CHANGELOG.md](CHANGELOG.md).
+
+**Lo que viene:** una campaña con finales, Seba Diario (los mismos expedientes para todos, cada día) y La Facultad. El plan está en [PROPUESTAS_v1.0.md](PROPUESTAS_v1.0.md).
+
 ## Para desarrollar
 
-HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas del proyecto en [CLAUDE.md](CLAUDE.md).
+HTML, CSS y JavaScript puros: sin dependencias ni paso de compilación. La estructura del código y las reglas fijas están en [CLAUDE.md](CLAUDE.md).
 
-- `node tools/qa.js` revisa todo el juego en un minuto y medio (necesita Chrome o Edge). `node tools/optimizar-arte.js` pasa a WebP las imágenes nuevas.
-- Rama `main`: código. Rama `juego`: versión lista para descargar. El arte original en PNG sigue en el historial.
-- Las láminas originales, referencias, prompts y notas viejas se quitaron de la carpeta; siguen en el historial (`git checkout v0.1.2 -- previews`).
+- `node tools/qa.js` revisa reglas, pantallas, ventanas, errores visuales y producción. Necesita Chrome o Edge.
+- `node tools/optimizar-arte.js` pasa a WebP las imágenes nuevas. Los demás programas de `tools/` recortan o dibujan el arte.
+- Rama `main`: el proyecto. Rama `juego`: la versión lista para jugar.
 
-## Ideas pendientes
+### Dirección de arte
 
-- **Visitantes especiales:** casos difíciles que solo se resuelven con cierto equipo y pagan mucho.
-- **Reputación:** sube con aciertos y atrae casos que pagan más.
-- **Energía de Seba:** se cansa durante el día; comida y café lo recuperan.
-- **Desgaste y averías:** el equipo barato se rompe.
-- **Fila de espera** con paciencia visible.
-- **Diseño para celular.**
-- **Sillas enteras:** requiere un fondo más alto, con piso, y las seis sillas vistas de atrás.
-
-## Dirección de arte
-
-- Pixel art cozy, contorno oscuro, luz cálida desde arriba a la izquierda. Ventanilla en 2.5D; Oficina de frente, con los puestos apoyados en el piso.
+- Pixel art con contorno oscuro y luz cálida desde arriba a la izquierda. La Ventanilla es de madera cálida; la Oficina, moderna: melamina, metal, paredes blancas y piedra lavada.
 - Fondos `#161920` `#1f2430` `#2a3140`; madera `#7a5438` `#c89a67`; papel `#f2eadc`.
 - Verde `#2ecc71`, dorado `#f5c542`, rojo `#e74c3c`, cian `#38bdf8`.
-- Seba: cara ancha, pelo corto castaño claro con entradas, bigote y candado con canas, campera marrón y bufanda azul marino.
-- Cada acción responde con movimiento, color y sonido; la intensidad escala con el premio y se respeta `prefers-reduced-motion`.
+- Seba: cara ancha, pelo corto castaño, barba candado, camisa celeste a cuadros de manga corta y jean negro.
+- Cada acción responde con movimiento, color y sonido, y se respeta `prefers-reduced-motion`.
 
-## Cambios por versión
+## Documento de diseño original
 
-La v0.2 y siguientes están en [CHANGELOG.md](CHANGELOG.md).
-
-### v0.1.3
-
-- Oficina en tablero de 5 × 2 vista desde arriba, con puestos bloqueados a la vista, casillas especiales (ventana, cafetera, router) y bonus entre vecinos de la misma sinergia.
-- Objetivos: 14 logros con sobres y monedas, visibles al abrir el juego y desde la estrella.
-- Teclas dibujadas en los botones y atajos Z X V B N para cambiar de pantalla.
-- El símbolo de Slots quedó sin texto y con borde brillante.
-- Los casos para derivar se explican solo la primera vez; la lista queda en el botón ?.
-
-- Cartelitos al pasar el mouse sobre los objetos del escritorio y los accesos rápidos.
-- Las ayudas del equipo ahora ocurren con una probabilidad que sube con el nivel, y hay efectos nuevos (clic de oro, atajo de teclado, premios al comer, sobre por llamada y más).
-- Auditorías sorpresa en plena jornada con seis variantes, y tres llamadas nuevas.
-- Ayuda con cinco pestañas.
-- Seba-Slots: un par ahora paga ×1,08 (retorno cercano al 98%).
-- Ventanilla: sombra al pie de la escena para que la silla no se vea cortada en seco.
-
-### v0.1.2
-
-- Menú principal la primera vez que se abre el juego: título animado, versión, Seba durmiendo y botón para empezar.
-- Ventanilla: Seba un poco más abajo, respaldos de silla bastante más abajo y sin silla durante el festejo.
-- Oficina: solo se listan las sinergias con alguna carta colocada; el nombre va en amarillo si tenés otra de ese grupo sin colocar. Las cartas colocadas se ven oscuras, con un martillo y TRABAJANDO.
-- Oficina: los carteles de sinergia ya no se recortan ni se solapan.
-- Evento de Sistemas: el premio crece con tu equipo, categoría y producción; ×1,5 sin errores y tocar mal resta.
-- Ventanilla: en pantallas menos apaisadas ya no se recortan el teléfono ni la comida.
-- Limpieza: se quitaron funciones y estilos sin uso.
-- Gastos al cerrar el día (desde el sexto día): viáticos, luz e internet y expensas de la Oficina, con tope del 30% del saldo, sin deuda y con detalle en la auditoría.
-- Multas que escalan con el valor del expediente (desde el sexto día); una llamada mal respondida además reduce los ingresos a la mitad durante 20 s.
-- Colección: flechas en la ficha y flechas del teclado para recorrer las cartas filtradas.
-- Evento de Sistemas: aviso de 5 segundos con los símbolos correctos en grande.
-- Servidores: panel de mejoras en grilla, con la descripción completa de cada objeto.
-- Ventajas por objeto: monitor, teclado, mouse, parlantes, café, silla y mousepad desbloquean algo propio al subir de nivel (se ve en Servidores).
-- Pedido del día: desafío opcional antes de abrir la ventanilla, con sobres gratis o monedas; algunos piden cierto equipo.
-- Corrección: la resolución ahora muestra a nombre de quién está y con qué DNI; antes un dato que no coincidía no se podía ver.
-
-### Seba: The Office v0.1 (diciembre 2026)
-
-Rediseño visual completo en estilo pixel art. Las partidas anteriores se siguen cargando: conservan monedas, cartas, mejoras y puestos.
-
-### Identidad y estilo
-- Nombre nuevo: **Seba: The Office v0.1**.
-- Fuente pixel propia (con acentos y `ñ`), iconos propios, paneles redondeados y cabecera compacta.
-- Hojas de estilo separadas por pantalla en `css/`.
-
-### Ventanilla
-- Escena nueva con Seba de pie o sentado, que trabaja, festeja, sella, come, toma café y duerme.
-- 40 ciudadanos distintos, con nombres acordes a cada retrato.
-- Cada mejora se ve sobre el escritorio; monitores con pantallas del CEA.
-- El teléfono se ilumina al sonar y el anillo brilla al activarse.
-
-### Cartas, Colección y Kiosco
-- Cartas estilo TCG en tres tamaños, con lore completo en la ficha.
-- Colección ordenada por rareza y número, con filtros y búsqueda.
-- Kiosco con sobres grandes y probabilidades visibles.
-- Casillas de la ruleta del mismo tamaño.
-
-### Oficina
-- Puestos con escritorios ilustrados (libre, ocupado, con sinergia y stunneado).
-- Botón `✕` para quitar una carta y compra de puestos desde el mismo piso.
-- Solo se listan las sinergias con al menos una carta aportando.
-
-### Sala de Servidores
-- Heladera (`H`) y El Cuartito (`C`) con estados cerrado y abierto.
-- Fichas con lo que tenés y lo que sigue.
-- Precios más exigentes, con un salto fuerte en el último nivel de cada mejora.
-
-### Seba-Slots
-- Ya no ocupa escritorios: se abre desde la máquina en la esquina de la Ventanilla.
-- Rodillos animados, apuestas fijas, `10%`, `ALL IN` e importe manual, y tabla de pagos.
-
-### Sonido
-- Efectos nuevos para sobres, ruleta, premios, casos resueltos, errores y Seba-Slots.
-
-### Correcciones
-- La pausa de comida ya no deja el reloj visualmente congelado y permite seguir atendiendo.
-- Los botones de mejora, anillo y cereal se habilitan sin cambiar de pantalla.
-- La Ventanilla ya no recorta botones ni avisos en pantallas más grandes.
-- El evento de sistemas ya no parpadea: las fallas se pueden clickear.
-- El ciudadano entra una sola vez por expediente.
-- Cartas más grandes en los puestos de la Oficina y nombres completos en todas las cartas.
-- Al cambiar de pestaña del navegador el juego queda en pausa hasta tocar Continuar.
-- Recargar con F5 ya no cancela la llamada ni los minijuegos en curso.
-
-### Ajustes de ritmo y economía
-- Jornada de 30 s el primer día, +6 s por día trabajado y +3 s por nivel de silla o café. Tope: 3 min.
-- Plazo del alumno: 10 s fijos (+4 s con la carta 55). Llamadas, cortes, eventos y avisos de ayuda lo pausan.
-- Las llamadas y los cortes de luz se acumulan entre jornadas.
-- Casos pagan 16 (antes 35); producción de cartas al 40%, y al 20% de eso fuera de la jornada.
-- Multas y premios fijos, sobres, puestos y Teléfono reajustados.
-- Los sellos de aprobado, rechazado y derivado, y la sacudida por error, ya no se repiten al redibujar la pantalla.
-- Ícono propio en la pestaña del navegador, con la cara de Seba.
-- Objetos del escritorio redibujados desde una sola lámina (una lámina por nivel). Comida en una bandeja; el anillo queda solo en su botón.
-- El aviso de buff pasa arriba a la izquierda, con una barra que se agota.
-- Ciclo de luz: tarde desde las 15:30, oscurece a las 18:00 y es de noche desde las 18:30.
-- Mouse, mousepad y cada comida cambian por separado en la ventanilla; las tres comidas van en una bandeja.
-- Sillas más grandes; mouse y mousepad más adentro del escritorio.
-- Mouse, parlantes, monitores, mousepads y platos que se veían iguales entre niveles ahora se distinguen; silla más grande y corrida a la izquierda; botón Slots sin tapar la bandeja.
-- Las fichas de Servidores muestran la mejora actual y, al lado, la siguiente.
-- En la ventanilla se ve solo el respaldo de cada silla, con arte propio.
-- Objetos reacomodados sobre la mesa; mousepads redibujados (XL y Desk Mat pasan bajo el teclado) y bandeja sin sobresalir.
-- Parlantes a los costados del monitor, mouse junto al teclado, bandeja alineada con el ala izquierda y jarra más chica.
-
-## Anexo: documento de diseño original
+<details>
+<summary>Ver el documento del prototipo 0.6.0 (varias mecánicas cambiaron desde entonces)</summary>
 
 Escrito para la versión 0.6.0 del prototipo anterior; varias mecánicas cambiaron desde entonces.
 
@@ -1429,3 +1362,5 @@ Recursos Adicionales
 Para reproducir o extender los efectos visuales de postprocesado y texturas retro de
 las cartas, consultar el repositorio oficial del filtro Pixel-Art: https://github.com/lucas-
 c/pixel-art-css.
+
+</details>
