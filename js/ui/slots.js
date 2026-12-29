@@ -22,30 +22,28 @@ function slotBetValid(bet = sebaSlotsBet) { return Number.isInteger(bet) && bet 
 function renderSebaSlotsModal() {
   const total = SEBA_SLOTS.symbols.reduce((a, s) => a + s.weight, 0);
   let anyPair = 0;
-  const rows = SEBA_SLOTS.symbols.map(s => {
-    const p = s.weight / total;
+  const pays = SEBA_SLOTS.symbols.map(s => {
+    const p = s.weight / total, chance = p * p * p * 100;
     anyPair += 3 * p * p * (1 - p);
-    const chance = p * p * p * 100;
-    return `<tr><td>${slotImg(s.id)}${slotImg(s.id)}${slotImg(s.id)}</td><td>×${s.triple}</td><td>${fmt(chance, chance < 1 ? 2 : 1)}%</td></tr>`;
-  }).join('');
+    return `<li data-sym="${s.id}"><span>${slotImg(s.id)}<i>×3</i></span><b>×${s.triple}</b><small>${fmt(chance, chance < 1 ? 2 : 1)}%</small></li>`;
+  }).reverse().join('');
   const locked = sebaSlotsSpinning ? 'disabled' : '';
   const preset = (label, value) => `<button class="sl-chip" data-action="slots-bet" data-bet="${value}" ${locked}>${label}</button>`;
+  const bulbs = Array.from({ length: 22 }, (_, i) => `<i style="--i:${i}"></i>`).join('');
   return `<div class="modal-overlay"><section class="modal sl-modal ${sebaSlotsSpinning ? 'spinning' : ''}" role="dialog" aria-modal="true" aria-label="Seba-Slots">
-    <button class="btn small sl-close" data-action="slots-close" ${locked} aria-label="Cerrar">✕</button>
+    <header class="sl-top"><div class="sl-balance"><small>Saldo</small><b id="slots-balance">${money(STATE.sebacoins)}</b></div><h2 class="sl-title">SEBA-SLOTS</h2><button class="btn small sl-close" data-action="slots-close" ${locked} aria-label="Cerrar">${pxIcon('cross')}</button></header>
     <div class="sl-machine">
-      <img class="sl-cabinet" src="${ART}slots/maquina.webp" alt="" draggable="false">
-      <div class="sl-title">SEBA-SLOTS</div>
-      ${[0, 1, 2].map(i => `<div class="sl-reel sl-reel-${i}"><div class="sl-strip">${slotImg(sebaSlotsReels[i])}</div></div>`).join('')}
+      <div class="sl-bulbs" aria-hidden="true">${bulbs}</div>
+      <div class="sl-window">${[0, 1, 2].map(i => `<div class="sl-reel sl-reel-${i}" data-sym="${sebaSlotsReels[i]}"><div class="sl-strip">${slotImg(sebaSlotsReels[i])}</div></div>`).join('')}</div>
+      <p class="sl-message" aria-live="polite">${escapeHTML(sebaSlotsMessage || 'Elegí tu apuesta y tirá.')}</p>
       <div class="sl-burst" aria-hidden="true"></div>
     </div>
-    <div class="sl-side">
-      <div class="sl-balance">Saldo <b id="slots-balance">${money(STATE.sebacoins)}</b></div>
-      <p class="sl-message" aria-live="polite">${escapeHTML(sebaSlotsMessage || 'Elegí tu apuesta y tirá.')}</p>
+    <aside class="sl-pays"><h3>Tres iguales pagan</h3><ul>${pays}</ul><p>Un par devuelve ×${fmt(SEBA_SLOTS.pairMultiplier, 2)} <small>${fmt(anyPair * 100, 1)}%</small></p></aside>
+    <footer class="sl-console">
       <div class="sl-chips">${SEBA_SLOTS.presets.map(v => preset(fmt(v), v)).join('')}${preset('10%', '10%')}${preset('ALL IN', 'all')}</div>
-      <label class="sl-input">Apuesta <input id="slots-bet-input" type="number" min="${SEBA_SLOTS.minBet}" step="1" inputmode="numeric" value="${sebaSlotsBet}" ${locked}></label>
-      <button class="btn warn sl-spin" data-action="slots-spin" ${locked || (slotBetValid() ? '' : 'disabled')}>TIRAR · ${money(sebaSlotsBet)}</button>
-      <table class="sl-table"><thead><tr><th>Combinación</th><th>Paga</th><th>Chance</th></tr></thead><tbody>${rows}<tr><td>Un par cualquiera</td><td>×${SEBA_SLOTS.pairMultiplier}</td><td>${fmt(anyPair * 100, 1)}%</td></tr></tbody></table>
-    </div>
+      <label class="sl-input"><small>Apuesta</small><input id="slots-bet-input" type="number" min="${SEBA_SLOTS.minBet}" step="1" inputmode="numeric" value="${sebaSlotsBet}" ${locked}></label>
+      <button class="btn warn sl-spin" data-action="slots-spin" ${locked || (slotBetValid() ? '' : 'disabled')}>TIRAR</button>
+    </footer>
   </section></div>`;
 }
 function setSebaSlotsBet(value) {
@@ -55,7 +53,7 @@ function setSebaSlotsBet(value) {
   sebaSlotsBet = Math.max(0, bet);
   const input = document.getElementById('slots-bet-input'); if (input && Number(input.value) !== sebaSlotsBet) input.value = sebaSlotsBet;
   const spin = root.querySelector('.sl-spin');
-  if (spin) { spin.disabled = !slotBetValid(); spin.textContent = `TIRAR · ${money(sebaSlotsBet)}`; }
+  if (spin) { spin.disabled = !slotBetValid(); }
   const msg = root.querySelector('.sl-message');
   if (msg) msg.textContent = slotBetValid() ? 'Listo para tirar.' : sebaSlotsBet < SEBA_SLOTS.minBet ? `La apuesta mínima es ${money(SEBA_SLOTS.minBet)}.` : 'No te alcanza para esa apuesta.';
 }
@@ -102,10 +100,12 @@ function finishSebaSlots(bet, prize, triple) {
   sebaSlotsSpinning = false;
   const jackpot = triple && triple.triple >= 60;
   if (jackpot) STATE.stats.jackpots = stat('jackpots') + 1;
-  sebaSlotsMessage = triple ? `${jackpot ? '¡JACKPOT! ' : ''}Tres ${triple.name}: ganaste ${money(prize)}.` : prize ? `Par: recuperás ${money(prize)}.` : `Perdiste ${money(bet)}.`;
+  sebaSlotsMessage = triple ? `${jackpot ? '¡JACKPOT! ' : ''}${triple.name} ×3: ganaste ${money(prize)}.` : prize ? `Par: recuperás ${money(prize)}.` : `Perdiste ${money(bet)}.`;
   save(); render(); updateLiveUI();
   if (jackpot) { AudioEngine.duckFor(3200); playSfx('jackpot'); } else playSfx(triple ? 'win' : prize ? 'win-small' : 'error');
   const modal = root.querySelector('.sl-modal');
+  // Se iluminan los rodillos que coincidieron y su renglón en la tabla.
+  if (modal && prize) { const same = sebaSlotsReels.find((id, i) => sebaSlotsReels.indexOf(id) !== i); modal.querySelectorAll(triple ? `[data-sym="${same}"]` : `.sl-reel[data-sym="${same}"]`).forEach(el => el.classList.add('hit')); }
   if (modal && triple) {
     modal.classList.add('win', ...(jackpot ? ['jackpot'] : []));
     modal.querySelector('.sl-burst').innerHTML = Array.from({ length: jackpot ? 36 : 14 }, () => `<img src="${ART}slots/coin.webp" alt="" style="--dx:${Math.round(Math.random() * 400 - 200)}px;--dy:${Math.round(-80 - Math.random() * 220)}px;--d:${Math.round(Math.random() * 300)}ms">`).join('');

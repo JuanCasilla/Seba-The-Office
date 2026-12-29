@@ -40,6 +40,11 @@ function renderServer() {
   const catLabel = STATE.tucuStatus === 'LOCKED' ? 'Contratado' : STATE.tucuStatus === 'TRIAL' ? `Planta Trans. (${STATE.tucuTrialDaysStreak}/7)` : `Categoría ${STATE.category}`;
   const opened = serverDrawerOpen;
   const fridgeOpen = opened && serverSubView === 'fridge', doorOpen = opened && serverSubView === 'tech';
+  // Gastos pegados con imanes: cuánto y cuándo, antes de que se cobren.
+  const est = dayBills({ estimate: true }), graceLeft = GRACE_DAYS - (Number(STATE.stats.daysPlayed) || 0);
+  const due = est.grace ? `Primer vencimiento: en ${graceLeft} ${graceLeft === 1 ? 'día' : 'días'}` : isShiftOpen() ? 'Vence hoy al cerrar' : 'Vence al cerrar el próximo día';
+  const billsNote = `<div class="fr-notes" aria-hidden="true"><div class="fr-note main"><small>GASTOS</small><b>${est.grace ? 'Sin deuda' : money(est.total)}</b><span>${due}</span></div></div>`;
+  const billsBoard = `<section class="fr-board"><header><b>En la puerta de la heladera</b><span>${due}</span></header><div>${est.grace ? '<article class="fr-note"><small>POR AHORA</small><b>0 ◈</b><span>Los primeros días no se paga nada.</span></article>' : est.items.map(([name, v]) => `<article class="fr-note"><small>${name.toUpperCase()}</small><b>${money(v)}</b></article>`).join('') + `<article class="fr-note"><small>CUOTA</small><b>${est.quota} aciertos</b><span>Si no llegás, los fijos suben 25%.</span></article>`}</div></section>`;
   const unit = (sub, cls, art, isOpen, name, key) => `<button class="srv-unit ${cls} ${isOpen ? 'is-open' : ''}" data-action="server-sub" data-sub="${sub}" aria-pressed="${isOpen}" aria-label="${isOpen ? 'Cerrar' : 'Abrir'} ${name}"><img src="${ART}servidores/${art}-${isOpen ? 1 : 0}.webp" alt=""><span>${name} <kbd>${key}</kbd></span></button>`;
   const rack = n => `<div class="srv-rack" aria-hidden="true">${'<i></i>'.repeat(8)}<b>SRV-0${n}</b></div>`;
   // Los racks parpadean más rápido cuanto más produce la Oficina; SRV-03 avisa en rojo si hay un imprevisto.
@@ -47,6 +52,7 @@ function renderServer() {
   const alarm = STATE.surprise || Number.isInteger(STATE.stunnedSlot);
   const drawer = opened ? `<div class="srv-drawer from-${serverSubView} ${serverPanelAnimateOnce ? 'animate-in' : ''}">
       <div class="machine-panel-top"><div class="seg"><button class="${serverSubView === 'tech' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="tech">El Cuartito</button><button class="${serverSubView === 'fridge' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="fridge">Heladera</button></div><button class="btn small" data-action="server-drawer-close" aria-label="Cerrar">✕</button></div>
+      ${serverSubView === 'fridge' ? billsBoard : ''}
       <div class="machine-upgrade-track" data-preserve-scroll data-scroll-key="srv-${serverSubView}">${renderServerMachineItems(serverSubView === 'fridge' ? 'food' : 'tech')}</div>
     </div>` : '';
   return `<main class="srv-main">
@@ -55,6 +61,7 @@ function renderServer() {
     <section class="srv-console ${opened ? 'open' : ''}">
       <div class="srv-cabinet">
         ${unit('fridge', 'srv-fridge', 'heladera', fridgeOpen, 'Heladera', 'H')}
+        ${fridgeOpen ? '' : billsNote}
         <div class="srv-racks ${alarm ? 'alarm' : ''}" style="--beat:${beat}s">${[1, 2, 3, 4].map(rack).join('')}</div>
         ${unit('tech', 'srv-door', 'puerta', doorOpen, 'El Cuartito', 'C')}
       ${drawer}

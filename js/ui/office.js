@@ -80,6 +80,26 @@ function moveCardFromOfficeModal(from) {
   moveOfficeSlot(Number(from), Number(sel.value)); activeCardModal = null; officeCardContext = null; render();
 }
 
+let officeView = 'floor';
+/* Monedas que saltan de cada puesto: el número es lo que esa carta sumó de verdad desde su salto anterior. */
+const deskPops = new Map();
+let nextPopAt = 0;
+function popDeskCoins(prod) {
+  const now = performance.now();
+  if (now < nextPopAt || officeView !== 'floor' || !prod.total || topOverlay()) return;
+  nextPopAt = now + 520;
+  // Le toca al puesto que hace más tiempo que no salta.
+  const desks = [...root.querySelectorAll('.of-desk.occupied')].map(el => [Number(el.dataset.officeIndex), el]).filter(([i]) => prod.perSlot[i] > 0);
+  if (!desks.length) return;
+  const [i, el] = desks.reduce((a, b) => (deskPops.get(b[0])?.at || 0) < (deskPops.get(a[0])?.at || 0) ? b : a), last = deskPops.get(i);
+  const secs = last && last.id === STATE.officeSlots[i] ? Math.min(20, (now - last.at) / 1000) : 1, amount = prod.perSlot[i] * secs;
+  deskPops.set(i, { at: now, id: STATE.officeSlots[i] });
+  const coin = Object.assign(document.createElement('span'), { className: 'of-pop', textContent: `+${fmt(amount, amount < 10 ? 1 : 0)}` });
+  coin.setAttribute('aria-hidden', 'true'); el.appendChild(coin); setTimeout(() => coin.remove(), 1150);
+}
+function renderRooms() {
+  return `<div class="of-rooms">${Object.entries(ROOMS).map(([id, r]) => { const on = STATE.rooms[id]; return `<article class="of-room ${on ? 'on' : ''}" style="background-image:url('${ART}ui/sala-${id}.webp')"><div><b>${r.title}</b><span>${r.text}</span>${on ? `<em>${pxIcon('check')} Inaugurada</em>` : `<button class="btn small warn room-buy" data-action="room-buy" data-id="${id}" data-price="${r.price}" ${STATE.sebacoins < r.price ? 'disabled' : ''}>Comprar · ${money(r.price)}</button>`}</div></article>`; }).join('')}</div>`;
+}
 function renderOfficeSynergies(info) {
   // Solo se listan las sinergias con al menos una carta aportando (Seba-Slots aporta a Judíos sin ocupar puesto).
   // Cartas propias que todavía no están en un puesto (Seba-Slots aporta sin ocuparlo).
@@ -101,7 +121,7 @@ function officeWires(i) {
     return shared.length ? `<i class="of-wire ${j === i + 1 ? 'right' : 'down'}" style="--syn:${synergyColor(shared[0])}" title="${escapeHTML(shared.join(' · '))}"></i>` : '';
   }).join('');
 }
-const productionNote = prod => prod.factor === 1 ? 'en jornada' : prod.factor ? `${isShiftOpen() ? 'reloj detenido' : 'sin jornada'}: ${Math.round(prod.factor * 100)}%` : 'detenida';
+const productionNote = prod => prod.factor ? '' : 'detenida';
 // Puesto ilustrado: con expedientes y teclado si hay carta, con cartel en blanco si está libre.
 const deskTopImg = id => `<img class="of-top" src="${ART}ui/${id ? 'puesto' : 'puesto-vacio'}.webp" alt="" draggable="false">`;
 function cellTag(i) {
@@ -117,6 +137,7 @@ function renderOfficeDesk(id, i, info, prod) {
     <div class="of-drop" data-action="office-slot" data-index="${i}" ${id ? `data-id="${id}" draggable="true"` : ''} tabindex="0" role="button" aria-label="${id ? `Ver carta ${escapeHTML(c.name)} del puesto ${i + 1}` : `Asignar carta al puesto ${i + 1}`}" title="${stun ? 'Puesto stunneado' : id ? 'Clic: ficha · Arrastrar: mover o intercambiar' : 'Soltá una carta aquí'}">
       ${deskTopImg(id)}
       ${id ? `<div class="of-card">${artMarkup(id, 'tiny')}</div>` : `<div class="of-empty">${stun ? 'BLOQUEADO' : 'SOLTAR CARTA'}</div>`}
+      ${id && !stun ? `<img class="of-mini" src="${ART}seba/sentado-work.webp" alt="" draggable="false" style="--d:-${(i * 37 % 10) / 10}s">` : ''}
       ${stun ? '<span class="of-stun">⚡ STUNNEADO</span>' : ''}
       ${why.length ? `<span class="of-up" data-tip="${escapeHTML([`${c.name} recibe un beneficio`, ...why].join('\n'))}" title="" aria-label="${escapeHTML(why.join('. '))}">▲</span>` : ''}
     </div>
@@ -148,10 +169,10 @@ function renderOffice() {
   const max = CONFIG.economy.officeSlots.max, full = STATE.officeSlots.length >= max;
   const locked = Array.from({ length: Math.max(0, max - STATE.officeSlots.length - 1) }, (_, k) => renderOfficeLocked(STATE.officeSlots.length + 1 + k)).join('');
   return `<main class="of-main">
-    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(prod.total, 2)} ◈/s</strong><small id="office-pps-note">${productionNote(prod)}</small></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
+    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2></div><div class="seg of-views" role="group" aria-label="Qué mostrar"><button class="${officeView === 'floor' ? 'on' : ''}" data-action="office-view" data-view="floor">Puestos</button><button class="${officeView === 'rooms' ? 'on' : ''}" data-action="office-view" data-view="rooms">Salas ${Object.keys(STATE.rooms).length}/${Object.keys(ROOMS).length}</button></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(prod.total, 2)} ◈/s</strong><small id="office-pps-note">${productionNote(prod)}</small></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
     <div class="of-layout">
       <section class="of-floor">
-        <div class="of-desks" style="--cols:${OFFICE_COLS};--rows:2" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info, prod)).join('')}${full ? '' : renderOfficeBuy()}${locked}</div>
+        ${officeView === 'rooms' ? renderRooms() : `<div class="of-desks" style="--cols:${OFFICE_COLS};--rows:2" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info, prod)).join('')}${full ? '' : renderOfficeBuy()}${locked}</div>`}
         <div class="of-synergies">${renderOfficeSynergies(info)}</div>
       </section>
       <aside class="of-rail">

@@ -13,6 +13,7 @@ function buildSocketData(slotIdx) {
 }
 function triggerSocket() {
   if (isPackPresentationOpen() || STATE.phase !== 'DAY_ACTIVE') return;
+  if (boonIs('silencio')) { socketCountdown = 78; return; }
   const occupied = STATE.officeSlots.map((id, i) => id && id !== '11' ? i : -1).filter(i => i >= 0);
   if (!occupied.length) { socketCountdown = 78; return; }
   const idx = occupied[Math.floor(Math.random() * occupied.length)];
@@ -77,7 +78,10 @@ function wirePointerUp(e) {
 }
 
 /* Eventos de Sistemas + Ayudas + Persistencia */
-function startEvents() { if (isPackPresentationOpen()) { STATE.deferredSystemEvent = true; save(); return; } STATE.deferredSystemEvent = false; STATE.phase = 'EVENTS_MINIGAME'; STATE.eventSummary = { shown: 0, hits: 0, incorrect: 0, reward: 0, remaining: 15, countdown: 5, unit: eventUnitValue() }; bubbles = []; eventNextSpawn = 0; eventLastPaint = 0; save(); render(); }
+function startEvents() { if (isPackPresentationOpen()) { STATE.deferredSystemEvent = true; save(); return; } STATE.deferredSystemEvent = false; STATE.phase = 'EVENTS_MINIGAME'; const inbox = STATE.day % 6 === 0; // se alternan: anotar eventos y ordenar la bandeja
+  STATE.eventSummary = { kind: inbox ? 'inbox' : 'bubbles', shown: 0, hits: 0, incorrect: 0, reward: 0, remaining: inbox ? 22 : 15, total: inbox ? 22 : 15, countdown: 5, unit: eventUnitValue() };
+  if (inbox) { const mails = trap => shuffleArr(INBOX_MAILS.map((m, i) => i).filter(i => INBOX_MAILS[i][2] === trap)); STATE.eventSummary.queue = shuffleArr([...mails(true).slice(0, 5), ...mails(false).slice(0, 5)]); STATE.eventSummary.at = 0; }
+  bubbles = []; eventNextSpawn = 0; eventLastPaint = 0; save(); render(); }
 function spawnBubble(now) { const good = ['🔌','💻','📶'], bad = ['🖨️','📁','📞','☕','🪑','📦'], icon = Math.random() < 0.55 ? good[Math.floor(Math.random() * good.length)] : bad[Math.floor(Math.random() * bad.length)]; bubbles.push({ id: ++bubbleId, icon, x: 5 + Math.random() * 82, y: 6 + Math.random() * 74, expires: now + 1050 + Math.random() * 450 }); }
 function clickBubble(id) { if (STATE.phase !== 'EVENTS_MINIGAME') return; const b = bubbles.find(x => x.id === id); if (!b) return; STATE.eventSummary.shown++; if (['🔌','💻','📶'].includes(b.icon)) { STATE.eventSummary.hits++; STATE.eventSummary.reward += STATE.eventSummary.unit || eventUnitValue(); playSfx('success'); } else { STATE.eventSummary.incorrect++; STATE.eventSummary.reward = Math.max(0, STATE.eventSummary.reward - Math.round((STATE.eventSummary.unit || eventUnitValue()) / 2)); playSfx('error'); } bubbles = bubbles.filter(x => x.id !== id); renderBubbles(); updateLiveUI(); save(); }
 const EVENT_ICONS = { '🔌': 'plug', '💻': 'laptop', '📶': 'wifi', '🖨️': 'printer', '📁': 'folder', '📞': 'phone', '☕': 'cup', '🪑': 'chair', '📦': 'box' };
@@ -94,7 +98,27 @@ function eventUnitValue() {
   const ticket = CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier();
   return Math.round(Math.max(25, ticket * 1.5 + getProductionPerSecond() * 15) * (hasAssigned('43') ? 2 : 1) * (hasAssigned('82') ? 1.05 : 1));
 }
+/* Bandeja de entrada: cada correo se responde o se reporta mirando el remitente. */
+function answerInbox(isTrap) {
+  const d = STATE.eventSummary; if (STATE.phase !== 'EVENTS_MINIGAME' || d?.kind !== 'inbox' || d.countdown > 0) return;
+  const mail = INBOX_MAILS[d.queue[d.at]]; if (!mail) return;
+  const good = isTrap === mail[2]; d.shown++; d.at++;
+  if (good) { d.hits++; d.reward += d.unit; } else { d.incorrect++; d.reward = Math.max(0, d.reward - Math.round(d.unit / 2)); }
+  d.last = { good, text: good ? (mail[2] ? 'Trampa reportada.' : 'Correo respondido.') : mail[2] ? `Era trampa: ${mail[3]}.` : 'Ese correo era real.' };
+  playSfx(good ? 'success' : 'error'); save();
+  if (d.at >= d.queue.length) { finishEvents(); return; }
+  const field = document.getElementById('inbox-field'); if (field) field.innerHTML = inboxMail(d);
+  updateLiveUI();
+}
+function inboxMail(d) {
+  const m = INBOX_MAILS[d.queue[d.at]]; if (!m) return '';
+  return `<div class="ib-mail"><small>De</small><b class="ib-from">${escapeHTML(m[0])}</b><small>Asunto</small><b>${escapeHTML(m[1])}</b></div><p class="ib-last ${d.last ? (d.last.good ? 'ok' : 'bad') : ''}">${d.last ? escapeHTML(d.last.text) : 'Los correos del CEA terminan en @cea.uba.ar'}</p><p class="ib-left">${d.at + 1} de ${d.queue.length}</p>`;
+}
+function renderInbox(d) {
+  return `<div class="modal-overlay"><section class="modal mg inbox-modal">${mgHead('mail', 'Bandeja de entrada', 'Premio <b id="event-reward">' + money(d.reward) + '</b>', 'event-time', d.remaining, d.total)}<div id="inbox-field">${inboxMail(d)}</div><div class="ib-actions"><button class="btn danger" data-action="inbox-answer" data-trap="1">${pxIcon('warn')}<span>Reportar</span><kbd class="key">←</kbd></button><button class="btn primary" data-action="inbox-answer" data-trap="">${pxIcon('mail')}<span>Responder</span><kbd class="key">→</kbd></button></div><button class="btn event-skip" data-action="event-skip">Omitir</button></section></div>`;
+}
 function renderEventsIntro(d) {
+  if (d.kind === 'inbox') return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Bandeja de entrada</h2><p>Llegaron correos y algunos son trampas. <b>Respondé</b> los reales y <b>reportá</b> los falsos.</p><div class="ib-rule"><b>nombre<em>@cea.uba.ar</em></b><span>Así terminan los correos reales. Mirá letra por letra.</span></div><p class="ev-pay">Cada correo bien ordenado: <b>${money(d.unit)}</b> · sin errores y con 5 o más: <b>×1,5</b>. Equivocarte resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
   const good = [['plug', 'Enchufe'], ['laptop', 'Notebook'], ['wifi', 'Wifi']];
   return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Anotar eventos</h2><p>Anotá los eventos que van llegando: tocá <b>solo</b> estos símbolos.</p><div class="ev-targets">${good.map(([icon, name]) => `<figure>${pxIcon(icon)}<figcaption>${name}</figcaption></figure>`).join('')}</div><p class="ev-ignore">Ignorá impresoras, carpetas, teléfonos, tazas, sillas y cajas.</p><p class="ev-pay">Cada evento anotado: <b>${money(d.unit || eventUnitValue())}</b> · sin errores y con 5 o más: <b>×1,5</b>. Tocar otra cosa resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
 }

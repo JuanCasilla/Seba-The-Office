@@ -7,6 +7,8 @@ function startDay() {
   STATE.hasStartedDay = true; STATE.phase = 'DAY_ACTIVE'; STATE.avatarMood = 'work'; STATE.avatarMoodTime = 0; STATE.lookbackQuote = '';
   STATE.timeRemaining = durationForDay(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = 0; STATE.dailyPassive = 0; STATE.galactusCooldown = 0; STATE.dailyPenaltyForgiven = false;
   beginDayOrder();
+  drawCircular(); STATE.circular = STATE.nextCircular; STATE.nextCircular = null;
+  if (STATE.circular) STATE.lastCircular = STATE.circular;
   STATE.surprise = null; STATE.energyHits = 0; STATE.foodShield = false;
   STATE.surpriseAt = (Number(STATE.stats.daysPlayed) || 0) >= 2 && Math.random() < 0.55 ? Math.round(STATE.timeRemaining * (0.4 + Math.random() * 0.35)) : 0;
   STATE.currentTicket = generateTicket(); STATE.audit = null; STATE.eventSummary = null; STATE.spiderUsedToday = false; STATE.ringActiveTime = 0; STATE.doomActiveTime = 0; STATE.alCapoArmed = false; STATE.stunnedSlot = null;
@@ -23,8 +25,9 @@ function closeDay() {
   STATE.surprise = null; STATE.surpriseAt = 0;
   const closedDay = STATE.day; STATE.telemetry.totalDaysWorked = Math.max(1, (STATE.telemetry.totalDaysWorked || 1) + 1);
   const unlocks = [];
-  for (const [tab, day] of Object.entries({ 'Oficina': 1, 'Sala de Servidores': 2, 'El Kiosco': 3 })) if (closedDay >= day && !STATE.unlockedTabs[tab]) { STATE.unlockedTabs[tab] = true; unlocks.push(tab); }
+  for (const [tab, day] of Object.entries({ 'Oficina': 1, 'Sala de Servidores': 2, 'El Kiosco': 3 })) if (closedDay >= day && !STATE.unlockedTabs[tab]) { STATE.unlockedTabs[tab] = true; unlocks.push(tab === 'El Kiosco' ? 'El Kiosco y la Colección' : tab); }
   if (unlocks.length) STATE.newUnlockMessage = 'Se desbloqueó ' + unlocks.join(', ') + '.';
+  if (unlocks.includes('Oficina') && !owns('02')) { STATE.unlockedSebas['02'] = { count: 1, copies: 1, level: 1 }; STATE.newUnlockMessage = 'Se desbloqueó la Oficina y te asignaron un empleado gratis: Seba Contratado Día 30.'; }
   STATE.phase = 'AUDIT_MODAL'; STATE.currentTicket = null; STATE.stunnedSlot = null; STATE.stats.daysPlayed++; STATE.avatarMood = STATE.dailyErrors > 0 ? 'sleep' : 'work'; STATE.avatarMoodTime = 0;
   const earned = STATE.dailyNetSebacoins || 0;
   if (earned > 0) earns(earned); else if (earned < 0) STATE.sebacoins = Math.max(0, STATE.sebacoins + earned);
@@ -35,11 +38,16 @@ function closeDay() {
   }
   const order = settleDayOrder(earned);
   payDayBills(bills);
+  const gift = boonIs('cortesia') && STATE.dailyHits >= 6;
+  if (gift) { STATE.freePacks.regular = (STATE.freePacks.regular || 0) + 1; toast('Cortesía del Kiosco: ganaste un Sobre Regular.'); }
+  STATE.boon = null; STATE.circular = '';
   STATE.audit = { bills, order, hits: STATE.dailyHits, errors: STATE.dailyErrors, warnings: STATE.dailyWarnings, day: STATE.day, earned }; save();
   maybeTucu(); render();
 }
 
-function nextAfterAudit() { STATE.newUnlockMessage = ''; STATE.phase = 'IDLE_BETWEEN_DAYS'; const ev = STATE.day % 3 === 0; STATE.audit = null; save(); if (STATE.pendingTucu && tucuModal) { render(); return; } if (ev) { startEvents(); return; } maybeTucu(); render(); }
+function nextAfterAudit() { STATE.newUnlockMessage = ''; STATE.phase = 'IDLE_BETWEEN_DAYS'; STATE.audit = null; if (STATE.stats.daysPlayed >= 2) { offerBoons(); save(); render(); return; } save(); afterDayWrap(); }
+// Después de elegir la ventaja: minijuego cada tres días y llamada del Tucu.
+function afterDayWrap() { const ev = STATE.day % 3 === 0; if (STATE.pendingTucu && tucuModal) { render(); return; } if (ev) { startEvents(); return; } maybeTucu(); render(); }
 function maybeTucu() {
   if (!['IDLE_BETWEEN_DAYS', 'AUDIT_MODAL'].includes(STATE.phase)) return;
   const purchased = Number.isFinite(Number(STATE.phonePurchasedDay)) ? Number(STATE.phonePurchasedDay) : null;
@@ -72,7 +80,7 @@ function consumeCerealBar() { if (STATE.phase !== 'DAY_ACTIVE') { toast('Solo du
 /* Evento LLAMADA (solo con Teléfono comprado) */
 function shuffleArr(a) { const out = a.slice(); for (let i = out.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; } return out; }
 function triggerCallEvent() {
-  if (isPackPresentationOpen() || STATE.setup.telefono < 1 || STATE.phase !== 'DAY_ACTIVE' || activeCallEvent) return;
+  if (boonIs('silencio') || isPackPresentationOpen() || STATE.setup.telefono < 1 || STATE.phase !== 'DAY_ACTIVE' || activeCallEvent) return;
   const tpl = CONFIG.callEvents[Math.floor(Math.random() * CONFIG.callEvents.length)];
   activeCallEvent = { ...tpl, options: shuffleArr(tpl.options), remaining: 10 };
   playSfx('call');
@@ -199,8 +207,8 @@ function orderPrize(o) {
 }
 function orderCoins(o) { return Math.round(CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * orderGoal(o) * (o.reward.coins || 0) / 2); }
 function openOrderModal() {
-  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME'].includes(STATE.phase) || tucuModal) return;
-  orderModal = true; render();
+  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME'].includes(STATE.phase) || tucuModal || STATE.boonOffer) return;
+  drawCircular(); orderModal = true; save(); render();
 }
 function chooseOrder(id) {
   orderModal = false;

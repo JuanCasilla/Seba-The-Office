@@ -6,6 +6,19 @@ root.addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return; const a = el.dataset.action;
   if (a === 'tab') { saveActiveTab(el.dataset.tab); render(); }
   else if (a === 'sound-toggle') AudioEngine.togglePopover(el);
+  else if (a === 'boon-pick') chooseBoon(el.dataset.id);
+  else if (a === 'room-buy') buyRoom(el.dataset.id);
+  else if (a === 'office-view') { officeView = el.dataset.view; playSfx('click'); render(); }
+  else if (a === 'shred-open') openShredder();
+  else if (a === 'shred-close') closeShredder();
+  else if (a === 'shred-pick') pickShred(el.dataset.id);
+  else if (a === 'shred-unpick') unpickShred(Number(el.dataset.i));
+  else if (a === 'shred-run') runShredder();
+  else if (a === 'scratch-buy') buyScratch();
+  else if (a === 'scratch-all') finishScratch();
+  else if (a === 'scratch-again') { closeScratch(); buyScratch(); }
+  else if (a === 'scratch-close') closeScratch();
+  else if (a === 'inbox-answer') answerInbox(!!el.dataset.trap);
   else if (a === 'open-tutorial') { tutorialModal = true; render(); }
   else if (a === 'close-tutorial') { tutorialModal = false; render(); }
   else if (a === 'goals-open') { goalsModal = true; render(); }
@@ -131,13 +144,15 @@ root.addEventListener('pointerover', e => {
 const topOverlay = () => root.querySelector(':scope > [class*="-overlay"]');
 // Escape usa el propio botón de cierre de la ventana; las que exigen una decisión no lo tienen.
 function closeTopOverlay() {
-  topOverlay()?.querySelector(['card-close', 'close-tutorial', 'goals-close', 'save-menu-close', 'prestige-cancel', 'dev-close-login', 'help-close', 'slots-close', 'order-close', 'pack-skip', 'event-close'].map(a => `button[data-action="${a}"]`).join())?.click();
+  topOverlay()?.querySelector(['card-close', 'close-tutorial', 'goals-close', 'save-menu-close', 'prestige-cancel', 'dev-close-login', 'help-close', 'slots-close', 'order-close', 'pack-skip', 'event-close', 'shred-close', 'scratch-close'].map(a => `button[data-action="${a}"]`).join())?.click();
 }
 const TAB_KEYS = { z: 'Escritorio', x: 'Oficina', v: 'Sala de Servidores', b: 'El Kiosco', n: 'Colección' };
 window.addEventListener('keydown', e => {
   if (e.altKey || e.ctrlKey || e.metaKey || isTitleOpen()) return;
   const key = e.key.toLowerCase();
-  if (key === 'escape') { closeTopOverlay(); return; }
+  if (key === 'escape') { if (isTourOpen() && !topOverlay()) endTour(); else closeTopOverlay(); return; }
+  if (STATE.boonOffer && root.querySelector('.boon-modal') && STATE.boonOffer[Number(key) - 1]) { chooseBoon(STATE.boonOffer[Number(key) - 1]); return; }
+  if (root.querySelector('.inbox-modal') && (key === 'arrowleft' || key === 'arrowright')) { e.preventDefault(); answerInbox(key === 'arrowleft'); return; }
   if (e.target?.closest?.('input,textarea,select,[contenteditable="true"]')) return;
   if ((key === 'arrowleft' || key === 'arrowright') && stepCollectionCard(key === 'arrowleft' ? -1 : 1)) { e.preventDefault(); return; }
   if (topOverlay()) return; // con una ventana abierta los atajos no actúan por detrás
@@ -187,6 +202,7 @@ function tick(now) {
   if (STATE.ringCooldown > 0) { const red = (hasAssigned('37') ? 0.25 : 0) + (hasAssigned('35') ? 0.20 : 0) + (hasAssigned('10') ? 0.08 : 0); const cut = (hasAssigned('61') ? .20 : 0) + (hasAssigned('71') ? .10 : 0); STATE.ringCooldown = Math.max(0, STATE.ringCooldown - dt * (1 + red) / (1 - cut)); }
   if (STATE.ringActiveTime > 0) STATE.ringActiveTime = Math.max(0, STATE.ringActiveTime - dt);
   if (STATE.doomActiveTime > 0) STATE.doomActiveTime = Math.max(0, STATE.doomActiveTime - dt);
+  if (STATE.shredBoost > 0) STATE.shredBoost = Math.max(0, STATE.shredBoost - dt);
   if (STATE.zenActiveTime > 0) STATE.zenActiveTime = Math.max(0, STATE.zenActiveTime - dt);
   if (STATE.callBuffTime > 0) STATE.callBuffTime = Math.max(0, STATE.callBuffTime - dt);
   if (STATE.callDebuffTime > 0) STATE.callDebuffTime = Math.max(0, STATE.callDebuffTime - dt);
@@ -249,7 +265,7 @@ function tick(now) {
     else if (Math.ceil(d.countdown) !== before) { const el = document.getElementById('event-countdown'); if (el) el.textContent = Math.ceil(d.countdown); playSfx('click'); }
   } else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary) {
     STATE.eventSummary.remaining = Math.max(0, STATE.eventSummary.remaining - dt);
-    if (now >= eventNextSpawn) { spawnBubble(now); eventNextSpawn = now + 700 + Math.random() * 450; }
+    if (STATE.eventSummary.kind !== 'inbox' && now >= eventNextSpawn) { spawnBubble(now); eventNextSpawn = now + 700 + Math.random() * 450; }
     bubbles = bubbles.filter(b => b.expires > now);
     if (now - eventLastPaint > 110) { eventLastPaint = now; renderBubbles(); }
     if (STATE.eventSummary.remaining <= 0) finishEvents();

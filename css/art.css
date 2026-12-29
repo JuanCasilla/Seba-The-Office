@@ -24,7 +24,7 @@
 .collection-group.rarity-legendary { --rc: var(--legendary); }
 
 /* Kiosco: el precio va sobre un pizarrón colgante */
-.ks-tag { background: url('../assets/art/ui/etiqueta.webp') center / 100% 100% no-repeat; padding: calc(2.6 * var(--u)) calc(1.4 * var(--u)) calc(1.1 * var(--u)); }
+.ks-tag { background: url('../assets/art/ui/etiqueta.webp') center / 100% 100% no-repeat; padding: calc(1.9 * var(--u)) calc(1.4 * var(--u)) calc(.9 * var(--u)); }
 
 /* Cartas grandes: el puesto es más alto y la carta se apoya sobre el escritorio. */
 .of-desks .of-desk { width: min(calc(100cqw / var(--cols) - 10px), calc((100cqh / var(--rows) - 34px) / 1.2)); }

@@ -129,23 +129,44 @@ function renderDeskProps() {
   return out.join('');
 }
 
+// Un papel del expediente: ya presentado (ok / mal), informativo, o pendiente (se pide tocándolo).
+function dossierDoc(icon, label, value, state = '', extra = '') {
+  const mark = state === 'ok' ? pxIcon('check') : state === 'bad' ? pxIcon('cross') : '';
+  return `<div class="doc-row ${state}"><i class="doc-icon">${pxIcon(icon)}</i><div><small>${label}</small><b>${value}</b>${extra ? `<span>${extra}</span>` : ''}</div>${mark ? `<i class="doc-mark">${mark}</i>` : ''}</div>`;
+}
+function dossierAsk(action, icon, label, key) {
+  return `<button class="doc-row ask" data-action="${action}" ${isShiftOpen() ? '' : 'disabled'}><i class="doc-icon">${pxIcon(icon)}</i><div><small>Opcional</small><b>${label}</b></div><kbd class="key">${key}</kbd></button>`;
+}
+function ticketRole(t) { return t.type === 'AUTORIDAD' ? 'AUTORIDAD' : ['DOCENTE', 'GRADUADO'].includes(t.role) ? t.role : 'ALUMNO'; }
+function renderDossierGuide() {
+  const rule = (cls, icon, title, text) => `<li class="${cls}"><i>${pxIcon(icon)}</i><div><b>${title}</b><span>${text}</span></div></li>`;
+  return `<div class="case-dossier idle"><h3>Cómo se atiende</h3><ul class="case-guide">
+    ${rule('ok', 'check', 'Aprobar', 'El trámite es del CEA y los datos coinciden número por número.')}
+    ${rule('mid', 'derive', 'Derivar', 'Títulos, sueldos, wifi, becas: son de otra oficina.')}
+    ${rule('bad', 'cross', 'Rechazar', 'Algo no coincide, falta un papel o no se hace acá.')}
+  </ul></div>`;
+}
+/* El expediente muestra los datos tal cual llegan: comparar números, nombres y fechas es el trabajo. */
 function renderTicketDossier(t) {
-  if (!t) return `<div class="case-dossier"><div class="dossier-person"><b>Sin expediente en ventanilla</b><span>Comenzá una jornada para recibir solicitudes.</span></div><p style="margin:0;font-size:14px">Podés mejorar el puesto en Sala de Servidores, armar la Oficina o abrir sobres en El Kiosco.</p></div>`;
-  const q = t.questions || {}, isAuth = t.type === 'AUTORIDAD', isGrad = t.role === 'GRADUADO', role = isAuth ? 'AUTORIDAD' : isGrad ? 'GRADUADO' : t.role === 'DOCENTE' ? 'DOCENTE' : 'ALUMNO', fields = [];
-  if (!isAuth && t.type !== 'GRADUADO_MAIL_CREATE' && !(t.isDeriveCase && t.explain)) fields.push(`<div class="dossier-field"><small>DNI DECLARADO</small><b>${escapeHTML(t.dniDeclarado)}</b></div>`);
-  if (isAuth) fields.push(`<div class="dossier-field"><small>SOLICITUD PRIORITARIA</small><b>${escapeHTML(t.authorityRequest)}</b><span>Sin DNI ni resolución.</span></div>`);
-  if (t.isDeriveCase && t.explain) fields.push(`<div class="dossier-field revealed"><small>COMPETENCIA</small><b>Corresponde DERIVAR</b><span>${escapeHTML(t.dependencia)}</span></div>`);
-  if (t.type === 'CORREGIR_SIU') fields.push(`<div class="dossier-field"><small>MOTIVO SIU</small><b>${escapeHTML((t.motivo || '').replaceAll('_', ' ').toLowerCase().replace('contrasena siu', 'contraseña').replace('academicos', 'académicos').replace(/^./, c => c.toUpperCase()))}</b><span>${isGrad?'Graduado: válido con DNI.':'Olvido de clave es autogestión.'}</span></div>`);
-  if (t.type === 'GRADUADO_MAIL_CREATE') fields.push(`<div class="dossier-field warning"><small>NORMATIVA</small><b>Alta graduado suspendida</b><span>Rechazar siempre.</span></div>`);
-  if (q.dniAsked) fields.push(`<div class="dossier-field ${t.dniFisicoPresentado&&t.dniFisico===t.dniDeclarado&&!t.esDniTercero?'revealed':'warning'}"><small>DNI FÍSICO</small><b>${t.dniFisicoPresentado?escapeHTML(t.dniFisico)+(t.esDniTercero?' (TERCERO)':''):'NO PRESENTADO'}</b></div>`);
-  if (q.resolutionAsked) fields.push(`<div class="dossier-field ${t.resolucion?.firmada?'revealed':'warning'}"><small>RESOLUCIÓN</small><b>${t.resolucion?`${escapeHTML(t.resolucion.numero)} · ${t.resolucion.firmada?'FIRMADA':'SIN FIRMA'}`:'NO PRESENTA'}</b>${t.resolucion?`<span>${escapeHTML(resolutionHolder(t))} · DNI ${escapeHTML(t.resolucion.dni)}</span>`:''}</div>`);
-  if (t.isDeriveCase && t.explain && isShiftOpen()) (STATE.derivedSeen || (STATE.derivedSeen = {}))[t.type] = true;
-  const qs = [];
-  if (ticketNeedsDni(t) && !q.dniAsked) qs.push(`<button class="q-btn" data-action="ask-dni" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>¿Trajo DNI físico?</span><kbd class="key">Q</kbd></button>`);
-  if (ticketNeedsResolution(t) && !q.resolutionAsked) qs.push(`<button class="q-btn" data-action="ask-resolution" ${isShiftOpen()?'':'disabled'}>${pxIcon('doc')}<span>¿Tiene resolución firmada?</span><kbd class="key">W</kbd></button>`);
-  if (qs.length === 2 && ticketRoll(t, 'teclado', 'doble')) qs.unshift(`<button class="q-btn" data-action="ask-all" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>Pedir todo</span><kbd class="key">E</kbd></button>`);
-  const deadlineMarkup = hasStudentDeadline(t) && Number.isFinite(Number(t.responseTimeRemaining)) ? `<div class="ticket-deadline ${Number(t.responseTimeRemaining)<=3?'urgent':''}" id="ticket-deadline"><div class="ticket-deadline-head" title="Si vence, el expediente se pierde y genera una sanción. ${escapeHTML(studentDeadlineProtectionHint())}"><b>${pxIcon('clock')} PLAZO</b><strong id="ticket-deadline-seconds">${fmt(t.responseTimeRemaining,1)} s</strong></div><div class="ticket-deadline-track"><i id="ticket-deadline-bar" style="width:${clamp(Number(t.responseTimeRemaining)/Math.max(1,Number(t.responseTimeLimit)||30)*100,0,100)}%"></i></div></div>` : '';
-  return `<div class="case-dossier"><div class="dossier-person"><b>${escapeHTML(t.name)}</b><span>${role} · ${escapeHTML(ticketTypeLabel(t))}</span></div>${deadlineMarkup}<div class="dossier-grid">${fields.join('')}</div>${t.isDeriveCase&&t.explain?`<div class="dossier-note derive">↗ Este caso no es del CEA: usá DERIVAR. No te lo vamos a volver a avisar; la lista está en el botón ?.</div>`:''}${t.mossadHint&&!q.resolutionAsked?`<div class="dossier-note warn">🕵️ Mossadski: esta resolución carece de firma válida.</div>`:''}${t.hintBy&&q.dniAsked?`<div class="dossier-note warn">🤖 ${t.hintBy}: discrepancia detectada en el DNI.</div>`:''}${renderMonitorHelp(t)}<div class="dossier-questions"><div class="q-title">PREGUNTAR</div>${qs.length?qs.join(''):`<div style="font-size:13px;font-weight:800;color:#1d543a">✓ Listo para decidir.</div>`}</div></div>`;
+  if (!t) return renderDossierGuide();
+  const q = t.questions || {}, role = ticketRole(t), docs = [], notes = [], paper = paperName(t);
+  if (role === 'AUTORIDAD') docs.push(dossierDoc('doc', 'Solicitud prioritaria', escapeHTML(t.authorityRequest), '', 'No necesita DNI ni resolución.'));
+  else docs.push(dossierDoc('id', 'Dice que su DNI es', escapeHTML(t.dniDeclarado)));
+  if (t.motivo && t.type === 'CORREGIR_SIU') docs.push(dossierDoc('laptop', 'Motivo', escapeHTML(t.motivo.replaceAll('_', ' ').toLowerCase().replace('contrasena siu', 'contraseña').replace('academicos', 'académicos').replace(/^./, c => c.toUpperCase()))));
+  if (t.siu) docs.push(dossierDoc('laptop', 'En el SIU figura', escapeHTML(t.siu.replace(/^./, c => c.toUpperCase()))));
+  if (q.dniAsked) docs.push(dossierDoc('id', 'DNI físico', t.dniFisicoPresentado ? escapeHTML(t.dniFisico) : 'No lo trajo', '', t.dniFisicoPresentado ? `A nombre de ${escapeHTML(t.esDniTercero ? t.dniTitular || 'otra persona' : t.name)}` : ''));
+  else if (ticketNeedsDni(t)) docs.push(dossierAsk('ask-dni', 'id', '¿Trajo el DNI físico?', 'Q'));
+  if (q.resolutionAsked) docs.push(dossierDoc('doc', t.resolucion ? `${paper} ${t.resolucion.firmada ? 'firmada' : 'sin firma'}` : paper, t.resolucion ? escapeHTML(t.resolucion.numero) : 'No la presenta', '', t.resolucion ? `A nombre de ${escapeHTML(resolutionHolder(t))}<br>DNI ${escapeHTML(t.resolucion.dni)}` : ''));
+  else if (ticketNeedsResolution(t)) docs.push(dossierAsk('ask-resolution', 'doc', `¿Trajo la ${paper.toLowerCase()}?`, 'W'));
+  if (ticketNeedsDni(t) && ticketNeedsResolution(t) && !q.dniAsked && !q.resolutionAsked && ticketRoll(t, 'teclado', 'doble')) docs.push(dossierAsk('ask-all', 'check', 'Pedir todo junto', 'E'));
+  if (t.mossadHint && !q.resolutionAsked) notes.push(`<div class="dossier-note warn">Mossadski: esta ${paper.toLowerCase()} no tiene firma.</div>`);
+  if (t.hintBy && q.dniAsked) notes.push(`<div class="dossier-note warn">${t.hintBy}: algo no coincide en el DNI.</div>`);
+  const deadline = hasStudentDeadline(t) && Number.isFinite(Number(t.responseTimeRemaining)) ? `<div class="ticket-deadline ${Number(t.responseTimeRemaining) <= 3 ? 'urgent' : ''}" id="ticket-deadline"><div class="ticket-deadline-head" title="Si vence, el expediente se pierde y genera una sanción. ${escapeHTML(studentDeadlineProtectionHint())}"><b>${pxIcon('clock')} Se cansa de esperar en</b><strong id="ticket-deadline-seconds">${fmt(t.responseTimeRemaining, 1)} s</strong></div><div class="ticket-deadline-track"><i id="ticket-deadline-bar" style="width:${clamp(Number(t.responseTimeRemaining) / Math.max(1, Number(t.responseTimeLimit) || 30) * 100, 0, 100)}%"></i></div></div>` : '';
+  return `<div class="case-dossier role-${role.toLowerCase()}">
+    <div class="dossier-person"><div class="dossier-photo">${npcMarkupV05(t.npcSeed || 0, false, t.role)}</div><div><b>${escapeHTML(t.name)}</b><span class="role-chip">${role.toLowerCase()}</span></div></div>
+    ${deadline}
+    <div class="dossier-docs">${docs.join('')}</div>${notes.join('')}${renderMonitorHelp(t)}
+  </div>`;
 }
 
 function getDeskLightingState() {
@@ -162,11 +183,11 @@ function getDeskLightingState() {
 function renderDesk() {
   const active = STATE.phase === 'DAY_ACTIVE', eating = STATE.phase === 'FOOD_BREAK', t = STATE.currentTicket, dur = durationForDay(), left = Math.max(0, Number(STATE.timeRemaining) || 0), pct = clamp(left / Math.max(1, dur) * 100, 0, 100);
   const ring = Number(STATE.setup.anillo) === 1, canEat = active && STATE.foodBreakUsedDay !== currentDaySerial() && (STATE.setup.arroz > 0 || STATE.setup.pollo > 0 || (STATE.setup.arvejas || 0) > 0);
-  const canCereal = active && STATE.cerealBars > 0 && left < dur - 0.01, ready = t ? ticketQuestionsComplete(t) : false, mood = STATE.avatarMood || 'work', qs = t ? (Number(t.npcSeed) || 0) : STATE.day * 7, spk = STATE.setup.parlantes || 0;
+  const canCereal = active && STATE.cerealBars > 0 && left < dur - 0.01, mood = STATE.avatarMood || 'work', qs = t ? (Number(t.npcSeed) || 0) : STATE.day * 7, spk = STATE.setup.parlantes || 0;
   const spriteMood = mood !== 'work' ? mood : eating ? 'coffee' : active ? 'work' : 'idle';
   const lighting = getDeskLightingState();
   const cap = mood === 'cheer' ? '¡Excelente gestión!' : mood === 'sad' ? '¿En serio aprobaste eso?' : mood === 'sleep' ? 'Zzz… descanso rápido.' : eating ? `Comiendo · ${fmt(STATE.foodBreakRemaining,0)}s` : '';
-  const statusPill = active ? '' : eating ? `<span class="pill amber">PAUSA · ${fmt(STATE.foodBreakRemaining,0)}s</span>` : `<button class="btn small primary" data-action="order-open" ${['SOCKET_MINIGAME','EVENTS_MINIGAME','AUDIT_MODAL'].includes(STATE.phase)||tucuModal?'disabled':''}>▶ Comenzar Día ${nextDayNumber()}</button>`;
+  const statusPill = active ? '' : eating ? `<span class="pill amber">PAUSA · ${fmt(STATE.foodBreakRemaining,0)}s</span>` : `<button class="btn small primary" data-action="order-open" ${['SOCKET_MINIGAME','EVENTS_MINIGAME','AUDIT_MODAL'].includes(STATE.phase)||tucuModal||STATE.boonOffer?'disabled':''}>▶ Comenzar Día ${nextDayNumber()}</button>`;
   const props = renderDeskProps();
   return `<main class="dk-main" aria-label="Escritorio de Seba">
     <section class="desk-stage" data-day-phase="${lighting.phase}">
@@ -189,6 +210,7 @@ function renderDesk() {
         ${STATE.stunnedSlot!==null?`<div class="stage-stun-alert"><span>⚡ Puesto ${STATE.stunnedSlot+1} stunneado</span><button class="btn small primary" data-action="socket-start">Reconectar</button></div>`:''}
         ${STATE.skillFeedback?`<div class="skill-banner"><div class="status-line"><b>✦ ${escapeHTML(STATE.skillFeedback.title)}</b><button class="btn small ghost" data-action="skill-feedback-close">✕</button></div><p>${escapeHTML(STATE.skillFeedback.message)}</p></div>`:''}
         ${renderOrderChip()}
+        ${renderDayChips()}
         ${renderSurprise()}
         <div class="dk-sign">VENTANILLA 01 <span id="ambient-clock">13:00</span></div>
         <div class="stage-top-right">${statusPill}</div>
@@ -203,10 +225,10 @@ function renderDesk() {
       </div>
     </section>
     <aside class="case-panel">
-      <div class="case-head"><div><div class="label">EXPEDIENTE ENTRANTE</div><h2>${t?escapeHTML(ticketTypeLabel(t)):'Mesa de Entradas CEA'}</h2></div><span class="pill ${active?'green':eating?'amber':'amber'}">${active?'● ACTIVO':eating?'🍱 PAUSA':'EN PAUSA'}</span></div>
+      <div class="case-head"><h2>${t?escapeHTML(ticketTypeLabel(t)):'Mesa de Entradas'}</h2></div>
       ${renderTicketDossier(t)}
-      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)} · más ${CONFIG.economy.ticketProductionSeconds} s de Oficina por acierto"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('check')}<span>APROBAR</span><kbd class="key">1</kbd></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('derive')}<span>DERIVAR</span><kbd class="key">2</kbd></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('cross')}<span>RECHAZAR</span><kbd class="key">3</kbd></button></div>
-      ${ticketStampFx?`<div class="ticket-stamp-fx ${ticketStampFx.kind}" aria-live="polite"><span>${ticketStampFx.label}</span></div>`:''}
+      <div class="case-reply">${pxIcon('mail')}<span>${t?`Responder a ${escapeHTML(t.name)}`:'Bandeja de respuestas'}</span></div>
+      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)} · más ${CONFIG.economy.ticketProductionSeconds} s de Oficina por acierto"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${isShiftOpen()&&t?'':'disabled'}>${pxIcon('check')}<span>APROBAR</span><kbd class="key">1</kbd></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${isShiftOpen()&&t?'':'disabled'}>${pxIcon('derive')}<span>DERIVAR</span><kbd class="key">2</kbd></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${isShiftOpen()&&t?'':'disabled'}>${pxIcon('cross')}<span>RECHAZAR</span><kbd class="key">3</kbd></button></div>
     </aside>
   </main>`;
 }
@@ -281,7 +303,7 @@ function syncDeskStage(oldStage, freshStage) {
   syncContents('.quick-hud', false);
   syncContents('.slots-symbol', false);
   syncContents('.dk-props');
-  for (const selector of ['.order-chip','#surprise','#call-debuff','#call-buff','.stage-stun-alert','.skill-banner']) syncContents(selector, false);
+  for (const selector of ['.order-chip','.day-chips','#surprise','#call-debuff','#call-buff','.stage-stun-alert','.skill-banner']) syncContents(selector, false);
   const oldActor = oldStage.querySelector('.seba-actor'), newActor = freshStage.querySelector('.seba-actor');
   if (oldActor && newActor) {
     if (oldActor.dataset.spriteState !== newActor.dataset.spriteState) oldActor.replaceWith(newActor.cloneNode(true));

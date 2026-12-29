@@ -59,10 +59,15 @@ function openPack(type) {
 function rouletteCupSprite(cupName) {
   return `<img class="pk-cup" src="${ART}taza/${Math.max(0, CONFIG.cups.indexOf(cupName))}.webp" alt="">`;
 }
+// Taza obtenida: se muestra grande sobre su pedestal, con el color de la skin.
+function renderCupReveal(cup) {
+  const tone = CONFIG.cupColors[cup] || CONFIG.cupColors['Taza Genérica'], equipped = STATE.activeCoffeeMug === cup;
+  return `<div class="modal-overlay" data-action="card-close-backdrop"><section class="pk-reveal cup-reveal" style="--r:${tone.rim};--cup:${tone.body}" role="dialog" aria-modal="true" aria-label="Taza obtenida"><div class="pk-rays" aria-hidden="true"></div><h2>${escapeHTML(cup)}</h2><div class="cup-stage">${rouletteCupSprite(cup)}<i aria-hidden="true"></i></div><p class="pk-note ${revealIsDuplicate ? 'dup' : ''}">${revealIsDuplicate ? 'Repetida: ya la tenías' : `¡Nueva! Tazas ${STATE.coffeeMugsUnlocked.length}/${CONFIG.cups.length}`}</p><div class="cup-actions">${equipped ? '' : `<button class="btn primary" data-action="cup-equip" data-name="${escapeHTML(cup)}">Equipar taza</button>`}<button class="btn" data-action="card-close">Cerrar</button></div></section></div>`;
+}
 function rouletteTileMarkup(spin, id, index) {
   if (spin.type === 'coffee') {
     const cup = String(id);
-    return `<div class="roulette-item" data-roulette-index="${index}"><div class="roulette-card-portrait">${rouletteCupSprite(cup)}</div><b>${escapeHTML(cup)}</b></div>`;
+    return `<div class="roulette-item" data-roulette-index="${index}"><div class="roulette-card-portrait cup-tile" style="--cup:${(CONFIG.cupColors[cup] || {}).rim || '#8f9bb0'}">${rouletteCupSprite(cup)}</div><b>${escapeHTML(cup)}</b></div>`;
   }
   const c = cardObj(id); if (!c) return '<div class="roulette-item">?</div>';
   return `<div class="roulette-item" data-r="${escapeHTML(c.rarity)}" data-roulette-index="${index}"><div class="roulette-card-portrait"><img data-card-art="${escapeHTML(c.id)}" alt="" src="${cardArtSrc(c)}"></div><b>${escapeHTML(c.name)}</b></div>`;
@@ -138,23 +143,32 @@ function kioskProduct(it) {
   return `<button class="ks-product ks-${it.id}" data-action="${it.action}" data-type="${it.id}" data-price="${it.price}" data-meta="${it.meta}" ${locked ? 'disabled' : ''} aria-label="${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}, ${money(it.price)}">
     <img src="${ART}${it.img}" alt="" draggable="false">
     <span class="ks-tag"><b>${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}</b><strong>${it.price === 0 ? `GRATIS ×${it.qty || STATE.freePacks[it.id]}` : money(it.price)}</strong><small>${locked ? `Te faltan ${money(Math.ceil(short))}` : it.meta}</small></span>
-    ${it.odds ? kioskRates(it.odds) : `<span class="ks-desc">${it.desc}</span>`}
   </button>`;
 }
 function renderKiosk() {
   const items = [
-    { id: 'regular', img: 'kiosco/sobre-regular.webp', name: 'Sobre Regular', price: packPrice('regular', packQty), qty: packQty, odds: packOdds('regular'), meta: STATE.freePacks.regular > 0 ? `Gratis: ${STATE.freePacks.regular}` : 'Clic para abrir', action: 'pack' },
-    { id: 'special', img: 'kiosco/sobre-special.webp', name: 'Sobre Especial', price: packPrice('special', packQty), qty: packQty, odds: packOdds('special'), meta: STATE.freePacks.special > 0 ? `Gratis: ${STATE.freePacks.special}` : 'Raro o mejor', action: 'pack' },
-    { id: 'coffee', img: 'kiosco/sobre-coffee.webp', name: 'Sobre de Taza', price: packPrice('coffee'), desc: 'Skin para tu taza', meta: `Tazas ${STATE.coffeeMugsUnlocked.length}/${CONFIG.cups.length}`, action: 'pack' },
-    { id: 'cereal', img: 'acc/2.webp', name: 'Barra de Cereal', price: cerealBarPrice(), desc: '+15 s de jornada', meta: `Stock: ${STATE.cerealBars}`, action: 'cereal-buy' }
+    { id: 'regular', img: 'kiosco/sobre-regular.webp', name: 'Sobre Regular', price: packPrice('regular', packQty), qty: packQty, odds: packOdds('regular'), meta: STATE.freePacks.regular > 0 ? `Gratis: ${STATE.freePacks.regular}` : '1 carta', action: 'pack' },
+    { id: 'special', img: 'kiosco/sobre-special.webp', name: 'Sobre Especial', price: packPrice('special', packQty), qty: packQty, odds: packOdds('special'), meta: STATE.freePacks.special > 0 ? `Gratis: ${STATE.freePacks.special}` : 'Rara o mejor', action: 'pack' },
+    { id: 'coffee', img: 'kiosco/sobre-coffee.webp', name: 'Taza', price: packPrice('coffee'), meta: `Tazas ${STATE.coffeeMugsUnlocked.length}/${CONFIG.cups.length}`, action: 'pack' },
+    { id: 'scratch', img: 'kiosco/raspadita.webp', name: 'Raspadita', price: scratchPrice(), meta: '3 iguales', action: 'scratch-buy' },
+    { id: 'cereal', img: 'acc/2.webp', name: 'Cereal +15 s', price: cerealBarPrice(), meta: `Tenés ${STATE.cerealBars}`, action: 'cereal-buy' }
   ];
+  const owned = STATE.coffeeMugsUnlocked;
+  const oddsRow = it => `<div class="ks-odds"><b>${it.name}</b><div class="ks-bar" aria-hidden="true">${it.odds.map(([r, v]) => `<i style="flex:${v};background:var(--${RARITY_SHORT[r][1]})"></i>`).join('')}</div>${kioskRates(it.odds)}</div>`;
   return `<main class="ks-main">
-    <div class="room-head"><div><div class="eyebrow">TIENDA DEL PASILLO · CEA</div><h2>El Kiosco de Don Sebastiani</h2></div><div class="room-metrics"><div class="seg" role="group" aria-label="Sobres por compra">${[1, 3, 5].map(n => `<button class="${packQty === n ? 'on' : ''}" data-action="pack-qty" data-qty="${n}">×${n}</button>`).join('')}</div><div class="metric" title="Si abrís ${PITY_LIMIT} sobres sin Legendaria, el último la garantiza"><small>Pity</small><strong>${STATE.packPity}/${PITY_LIMIT}</strong></div><div class="metric"><small>Colección</small><strong>${Object.keys(STATE.unlockedSebas).length}/${CONFIG.cards.length}</strong></div><div class="metric"><small>Saldo</small><strong class="coin" id="ks-wallet">${money(STATE.sebacoins)}</strong></div></div></div>
-    <section class="kiosk-scene" style="background-image:url('${ART}kiosco/fondo.webp')">
-      <div class="ks-vendor"><p>Zzz… dejá las monedas en el mostrador, Seba…</p><img class="asleep" src="${ART}kiosco/vendedor-0.webp" alt="Don Sebastiani durmiendo"><img class="awake" src="${ART}kiosco/vendedor-1.webp" alt=""></div>
-      <div class="kiosk-counter">${items.map(kioskProduct).join('')}</div>
-    </section>
-    <section class="panel panel-pad" style="margin-top:16px"><div class="status-line"><div><h3 style="margin:0;font-size:19px">Vitrina de Tazas</h3><div class="micro">Equipada: ${escapeHTML(STATE.activeCoffeeMug)}</div></div><span class="pill">${STATE.coffeeMugsUnlocked.length}/${CONFIG.cups.length}</span></div><div class="cup-grid">${CONFIG.cups.map(cup=>`<button class="cup-btn ${STATE.activeCoffeeMug===cup?'active':''}" data-action="cup-select" data-name="${escapeHTML(cup)}" ${STATE.coffeeMugsUnlocked.includes(cup)?'':'disabled'}>☕ ${escapeHTML(cup)}${STATE.activeCoffeeMug===cup?' ✓':''}</button>`).join('')}</div></section>
+    <div class="room-head"><h2>El Kiosco de Don Sebastiani</h2><div class="room-metrics"><div class="metric"><small>Colección</small><strong>${Object.keys(STATE.unlockedSebas).length}/${CONFIG.cards.length}</strong></div></div></div>
+    <div class="ks-layout">
+      <section class="kiosk-scene" style="background-image:url('${ART}kiosco/fondo.webp')">
+        <div class="ks-vendor"><p>Zzz… dejá las monedas en el mostrador, primo…</p><img class="asleep" src="${ART}kiosco/vendedor-0.webp" alt="Don Sebastiani durmiendo"><img class="awake" src="${ART}kiosco/vendedor-1.webp" alt=""></div>
+        <div class="kiosk-counter">${items.map(kioskProduct).join('')}</div>
+      </section>
+      <aside class="ks-side" data-preserve-scroll data-scroll-key="ks-side">
+        <section class="panel srv-block"><h3>Sobres por compra</h3><div class="seg ks-qty" role="group" aria-label="Sobres por compra">${[1, 3, 5].map(n => `<button class="${packQty === n ? 'on' : ''}" data-action="pack-qty" data-qty="${n}">×${n}</button>`).join('')}</div>
+          <h3>Legendaria fija <span>${STATE.packPity}/${PITY_LIMIT}</span></h3><div class="ks-pity"><i style="width:${clamp(STATE.packPity / PITY_LIMIT * 100, 0, 100)}%"></i></div><p>Si abrís ${PITY_LIMIT} sobres sin una, el último la trae.</p></section>
+        <section class="panel srv-block"><h3>Qué puede salir</h3>${items.filter(it => it.odds).map(oddsRow).join('')}</section>
+        <section class="panel srv-block"><h3>Tazas <span>${owned.length}/${CONFIG.cups.length}</span></h3><div class="cup-grid">${CONFIG.cups.map((cup, i) => `<button class="cup-btn ${STATE.activeCoffeeMug === cup ? 'active' : ''}" data-action="cup-select" data-name="${escapeHTML(cup)}" title="${escapeHTML(owned.includes(cup) ? cup : 'Todavía no la tenés')}" aria-label="${escapeHTML(cup)}" ${owned.includes(cup) ? '' : 'disabled'}><img src="${ART}taza/${i}.webp" alt=""></button>`).join('')}</div><p>Equipada: <b>${escapeHTML(STATE.activeCoffeeMug)}</b></p></section>
+      </aside>
+    </div>
   </main>`;
 }
 
@@ -167,6 +181,6 @@ function patchKioskScene(oldMain, freshMain) {
     const oldCounter = oldScene.querySelector('.kiosk-counter'), freshCounter = freshScene.querySelector('.kiosk-counter');
     if (oldCounter && freshCounter) oldCounter.innerHTML = freshCounter.innerHTML;
   }
-  const oldPanel = oldMain.querySelector('.cup-grid')?.closest('.panel'), freshPanel = freshMain.querySelector('.cup-grid')?.closest('.panel');
+  const oldPanel = oldMain.querySelector('.ks-side'), freshPanel = freshMain.querySelector('.ks-side');
   if (oldPanel && freshPanel) oldPanel.innerHTML = freshPanel.innerHTML;
 }

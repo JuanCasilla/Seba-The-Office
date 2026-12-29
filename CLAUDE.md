@@ -7,10 +7,10 @@ Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La i
 - `index.html`: entrada; carga `css/`, `icons.js`, `audio.js` y los archivos de `js/`. Son scripts clásicos (el juego se abre con doble clic, por `file://`): comparten el ámbito global y **el orden importa**.
 - `icons.js`: iconos pixel art propios (`pxIcon(nombre)`).
 - `audio.js`: música en loop y efectos (Web Audio, sin archivos).
-- `js/data/`: `config.js` (economía, mejoras, objetivos) y `cards.js` (86 cartas, sinergias, lore).
-- `js/core/`: `state.js` (guardado, migración, producción y precios), `tickets.js`, `day.js`, `events.js` y `main.js` (clics, teclado, reloj, arranque; va último).
-- `js/ui/`: una por pantalla, más `feedback.js` (avisos), `modals.js` y `app.js` (cabecera y dibujo general).
-- `css/`: `base.css` (paleta y piezas compartidas), `theme.css` (tema pixel art), `art.css` (arte ilustrado, va último); el resto, uno por pantalla.
+- `js/data/`: `config.js` (economía, mejoras, objetivos), `cards.js` (86 cartas, sinergias, lore), `cases.js` (trámites, frases, circulares, bandeja de entrada) y `progress.js` (ventajas, salas, combinaciones, raspadita, recorridos).
+- `js/core/`: `state.js` (guardado, migración, producción y precios), `boons.js` (ventaja del día, circular y salas), `tickets.js`, `day.js`, `events.js` y `main.js` (clics, teclado, reloj, arranque; va último).
+- `js/ui/`: una por pantalla, más `shredder.js`, `scratch.js`, `tours.js` (guías), `feedback.js` (avisos y correo de respuesta), `modals.js` y `app.js` (cabecera y dibujo general).
+- `css/`: `base.css` (paleta y piezas compartidas), `theme.css` (tema pixel art), `art.css` (arte ilustrado), `extras.css` (ventanas y sistemas nuevos, va último); el resto, uno por pantalla.
 - `assets/fonts/`: fuente pixel propia; se regenera con `node assets/fonts/make-font.js`.
 - `assets/art/`: arte del juego. `cartas/`: arte de las cartas (`1.webp` a `86.webp`; también acepta `.png` y `.jpg`).
 - `tools/`: `qa.js` (control de calidad), `optimizar-arte.js` (pasa imágenes nuevas a WebP) y `navegador.js` (Chrome sin ventana para los otros dos).

@@ -1,6 +1,6 @@
 /* Sala de Servidores: una escena ilustrada con heladera, racks y cuartito, y la carrera al costado. */
 .srv-main { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
-.srv-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 23vw, 340px); gap: 10px; align-items: start; }
+.srv-layout { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(280px, 23vw, 340px); gap: 12px; align-items: center; }
 .srv-console { width: min(100%, calc((100dvh - 124px) * 16 / 9)); margin-inline: auto; overflow: hidden; background: #171a26; }
 .srv-cabinet { position: relative; aspect-ratio: 16 / 9; background: url('../assets/art/ui/servidores.webp') center / cover; }
 
@@ -27,15 +27,15 @@
 .srv-unit:hover span, .srv-unit:focus-visible span { background: var(--coin); color: #241a12; }
 .srv-unit:hover kbd, .srv-unit:focus-visible kbd { background: #241a12; color: var(--coin); }
 .srv-unit.is-open img { filter: drop-shadow(0 0 12px rgba(245, 197, 66, .7)); animation: srvOpen .22s ease-out; }
-.srv-fridge { left: 16.4%; width: 13.4%; bottom: 17.5%; height: 50%; }
+.srv-fridge { left: 16.2%; width: 13%; bottom: 18.6%; height: 46.4%; }
 .srv-fridge img { align-self: flex-start; } /* al abrirse crece hacia la derecha */
-.srv-door { left: 78.6%; width: 18.6%; bottom: 20%; height: 56%; }
-.srv-door img { clip-path: inset(0 21.5%); }
+.srv-door { left: 86.16%; width: 8.48%; top: 23.8%; height: 60.8%; } /* calza justo en el vano pintado */
+.srv-door img { width: 100%; filter: none; }
 
 /* El cajón se abre al lado de lo que tocaste, así la heladera o la puerta siguen a la vista. */
 .srv-drawer { position: absolute; z-index: 3; top: 3%; bottom: 3%; display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--panel-solid); border: 3px solid var(--wood-mid); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
-.srv-drawer.from-fridge { left: 35%; right: 1.5%; }
-.srv-drawer.from-tech { left: 1.5%; right: 22%; }
+.srv-drawer.from-fridge { left: 37%; right: 1.5%; bottom: auto; max-height: 94%; }
+.srv-drawer.from-tech { left: 1.5%; right: 17.5%; }
 .srv-drawer.animate-in { animation: srvPanel .2s ease-out; }
 .machine-panel-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .machine-upgrade-track { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); align-content: start; gap: 8px; overflow: hidden auto; }
@@ -57,7 +57,7 @@
 .machine-tile-footer strong { color: var(--coin); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Columna derecha: carrera y cierre de mes. */
-.srv-side { display: flex; flex-direction: column; gap: 10px; max-height: 100%; padding-bottom: 4px; overflow: hidden auto; scrollbar-gutter: auto; }
+.srv-side { display: flex; flex-direction: column; gap: 10px; max-height: 100%; min-height: 0; padding-bottom: 4px; overflow: hidden auto; scrollbar-gutter: auto; }
 .srv-block { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--box); }
 .srv-block h3 { display: flex; justify-content: space-between; margin: 0; font-size: 16px; color: var(--cream); }
 .srv-block h3 span { color: var(--coin); }

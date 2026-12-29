@@ -15,11 +15,12 @@ Antes de actualizar, exportá tu partida desde el botón de guardado (arriba a l
 | Tecla | Acción |
 |---|---|
 | Z X V B N | Escritorio, Oficina, Servidores, Kiosco, Colección |
-| Q W E | Preguntar DNI, resolución o las dos |
+| Q W E | Pedir DNI, resolución o las dos (opcional) |
 | 1 2 3 | Aprobar, derivar, rechazar |
 | C F R | Cereal, comer, anillo |
 | H C (en Servidores) | Heladera y Cuartito |
-| ← → (en la ficha) | Pasar de carta |
+| 1 2 3 (al cerrar el día) | Elegir una ventaja |
+| ← → | Pasar de carta en la ficha; reportar o responder en la bandeja de entrada |
 
 El botón **?** explica cada pantalla y la **estrella** muestra los objetivos.
 
@@ -34,7 +35,6 @@ HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas de
 ## Ideas pendientes
 
 - **Visitantes especiales:** casos difíciles que solo se resuelven con cierto equipo y pagan mucho.
-- **Memo del día:** reglas que cambian cada tanto, como en *Papers, Please*.
 - **Reputación:** sube con aciertos y atrae casos que pagan más.
 - **Energía de Seba:** se cansa durante el día; comida y café lo recuperan.
 - **Desgaste y averías:** el equipo barato se rompe.

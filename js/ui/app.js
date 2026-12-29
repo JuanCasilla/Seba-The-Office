@@ -68,6 +68,7 @@ function render() {
   // Establish the lighting phase synchronously before the browser can paint a frame.
   updateDeskDaylight();
   if (STATE.pendingPackSpin) startPackSpinAnimation();
+  paintFoil(); syncTour();
 }
 
 function updateLiveUI() {
@@ -75,6 +76,7 @@ function updateLiveUI() {
   const w = document.getElementById('wallet'); if (w) w.textContent = money(STATE.sebacoins);
   const info = synergyInfo(), prod = officeProduction(info);
   const p = document.getElementById('header-pps'); if (p) p.textContent = fmt(prod.total, 1) + ' ◈';
+  if (activeTab === 'Oficina') popDeskCoins(prod);
   const op = document.getElementById('office-pps');
   if (op) {
     op.textContent = fmt(prod.total, 2) + ' ◈/s';
@@ -91,6 +93,7 @@ function updateLiveUI() {
     const u = CONFIG.upgrades[b.dataset.key];
     b.disabled = (Number(STATE.setup[b.dataset.key]) || 0) >= u.tiers.length - 1 || STATE.sebacoins < costFor(b.dataset.key);
   });
+  document.querySelectorAll('.room-buy').forEach(b => { b.disabled = STATE.sebacoins < Number(b.dataset.price); });
   const buy = document.querySelector('.of-buy');
   if (buy) { const price = Number(buy.dataset.price); buy.disabled = STATE.sebacoins < price; buy.querySelector('small').textContent = officeBuyNote(price); }
   const kw = document.getElementById('ks-wallet'); if (kw) kw.textContent = money(STATE.sebacoins);

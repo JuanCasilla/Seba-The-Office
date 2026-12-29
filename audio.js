@@ -146,6 +146,10 @@ const SFX = {
   win: () => { sfxArp([659, 784, 988, 1319], .08, .18, 'square', .035); sfxCoins(.32, 6); sfxSparkle(.4, 8); },
   'win-small': () => sfxCoins(0, 2),
   prize: () => { sfxBoom(); sfxArp([523, 784, 1047], .1, .3, 'square', .035, .05); sfxCoins(.35, 5); },
+  mail: () => { AudioEngine.noise(0, .2, .045, 900, 5200); AudioEngine.tone(620, .02, .14, 'triangle', .05, 1240); },
+  shred: () => { for (let i = 0; i < 14; i++) AudioEngine.noise(i * .085, .07, .07, 1500 + (i % 3) * 500, 700); AudioEngine.tone(92, 0, 1.2, 'sawtooth', .035, 70); },
+  scratch: () => AudioEngine.noise(0, .05, .035, 5200, 3200),
+  pop: () => AudioEngine.tone(880, 0, .05, 'sine', .018, 1320),
   paper: () => sfxBeeps([470]), arrival: () => sfxBeeps([510, 720]), ring: () => sfxBeeps([880, 1180, 1480], 'sine', .05),
   call: () => sfxBeeps([660, 480, 660, 480]), stun: () => sfxBeeps([190, 120, 95], 'sawtooth'), food: () => sfxBeeps([540, 620]),
   door: () => sfxBeeps([280, 360, 520]), fridge: () => sfxBeeps([740, 620, 480], 'square', .014), drag: () => sfxBeeps([440], 'square', .014),
@@ -153,6 +157,11 @@ const SFX = {
   'roulette-tick': () => sfxBeeps([740, 520]), prestige: () => sfxBeeps([520, 660, 790, 1040, 1320]), click: () => sfxBeeps([440])
 };
 
+// Cada paso del cobro suena un tono más arriba.
+function playStepSfx(i) {
+  if (!(STATE.settings.sfx > 0)) return;
+  try { if (AudioEngine.ensure()) AudioEngine.tone(523 * Math.pow(2, i * 2 / 12), 0, .08, 'square', .03); } catch (e) {}
+}
 function playSfx(kind) {
   if (!STATE.settings?.sfx) return;
   try { if (AudioEngine.ensure()) (SFX[kind] || SFX.click)(); } catch (e) {}

@@ -30,6 +30,27 @@ function spawnJuice(text, cls = 'good', xPct = 42, yPct = 45) {
   layer.appendChild(el);
   setTimeout(() => el.remove(), 980);
 }
+/* Respuesta por correo: sale del monitor de Seba y cuenta el cobro paso a paso, sin frenar el próximo caso. */
+let mailTimers = [];
+function sendMail({ to, subject, verdict, kind, note = '', steps = [], total = 0 }) {
+  mailTimers.forEach(clearTimeout); mailTimers = [];
+  document.querySelector('.mail-fx')?.remove();
+  const host = document.querySelector('.desk-stage .dk-viewport'); if (!host) return;
+  const ok = kind !== 'error', el = document.createElement('div');
+  // Solo los pasos que cambiaron la cuenta.
+  let prev = 0; const rows = steps.filter(([, v]) => { const moved = Math.abs(v - prev) >= .5; if (moved) prev = v; return moved; });
+  prev = 0;
+  const lines = rows.map(([name, v], i) => { const d = v - prev, first = !i; prev = v; return `<li><span>${name}</span><b>${first ? '' : d < 0 ? '−' : '+'}${fmt(Math.abs(d))}</b></li>`; }).join('');
+  el.className = `mail-fx ${kind}`;
+  el.innerHTML = `<header>${pxIcon('mail')}<div><small>Para: ${escapeHTML(to)}</small><b>Re: ${escapeHTML(subject)}</b></div><em>${ok ? 'Enviado ✓' : 'Devuelto ✕'}</em></header><p class="mail-verdict">${verdict}</p>${note ? `<p class="mail-note">${escapeHTML(note)}</p>` : ''}${lines ? `<ul>${lines}</ul>` : ''}<strong class="mail-total">${total > 0 ? '+' : total < 0 ? '−' : ''}${fmt(Math.abs(total))} ◈${ok ? Array.from({ length: 8 }, (_, i) => `<i style="--dx:${(i - 3.5) * 26}px;--dy:${-24 - (i * 29) % 58}px;animation-delay:${(i * 3 % 8) * .035}s"></i>`).join('') : ''}</strong>`;
+  host.appendChild(el);
+  playSfx('mail');
+  const items = [...el.querySelectorAll('li')];
+  items.forEach((li, i) => mailTimers.push(setTimeout(() => { li.classList.add('on'); playStepSfx(i); }, 150 + i * 105)));
+  const end = 190 + items.length * 105;
+  mailTimers.push(setTimeout(() => { el.classList.add('done'); if (ok) playSfx(kind === 'derivar' ? 'derive' : kind === 'rechazar' ? 'reject' : 'success'); }, end));
+  mailTimers.push(setTimeout(() => el.classList.add('out'), ok ? end + 1000 : 3400), setTimeout(() => el.remove(), ok ? end + 1300 : 3700));
+}
 function triggerStageJuice(ok) {
   stageFlashClass = ok ? 'stage-flash-ok' : 'stage-flash-err';
   stageShakeActive = !ok && !hasAssigned('79');
@@ -44,13 +65,13 @@ function triggerStageJuice(ok) {
 }
 
 // Cada redibujado reinicia las animaciones CSS. Las de una sola vez retoman desde donde iban.
-const ONE_SHOT = ['.ticket-stamp-fx', '.desk-stage.stage-shake', '.seba-pixel-sprite.state-cheer', '.srv-unit.is-open img', '.srv-drawer.animate-in'];
+const ONE_SHOT = ['.desk-stage.stage-shake', '.seba-pixel-sprite.state-cheer', '.srv-unit.is-open img', '.srv-drawer.animate-in'];
 const oneShotStarts = new Map();
 function keepOneShots() {
   const now = performance.now(), seen = new Set();
   for (const selector of ONE_SHOT) {
     root.querySelectorAll(selector).forEach((el, i) => {
-      // El número de casos distingue un sello nuevo del anterior.
+      // El número de casos distingue una respuesta nueva de la anterior.
       const key = selector + '|' + i + '|' + (selector.startsWith('.srv') ? '' : STATE.stats.casesAnswered);
       seen.add(key);
       el.style.animationDelay = '';

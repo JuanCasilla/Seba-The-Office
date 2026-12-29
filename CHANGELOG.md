@@ -2,7 +2,39 @@
 
 ## v0.3 — Rediseño profesional
 
+### Ventanilla más viva
+- **Respondé por correo:** cada decisión sale como un e-mail con el veredicto y la cuenta del pago paso a paso.
+- **Preguntar es opcional:** se puede aprobar, derivar o rechazar apenas se escucha el pedido. El título de los casos para derivar ya no los delata.
+- **Casos nuevos:** certificado de alumno regular, aula virtual, clave de un tercero con autorización, becas, licencias y equivalencias.
+- **Papeles con trampa:** DNI físico con otro número o de otra persona, y resoluciones sin firma, vencidas o con datos ajenos. Nadie avisa: hay que comparar.
+- **Circulares:** desde el quinto día, algunas jornadas cambian una regla y pagan 10 % más.
+- **Ventaja del día:** al cerrar se elige una de tres para la jornada siguiente.
+- **Bandeja de entrada:** minijuego nuevo que se alterna con anotar eventos. Se responden los correos reales y se reportan las trampas.
+
+### Oficina, Kiosco y Colección
+- **Oficina viva:** Sebas en miniatura trabajando en cada puesto y monedas que saltan con lo que produce cada uno.
+- **Salas:** Archivo, Comedor, Sala de reuniones y Azotea, con ventajas permanentes.
+- **Trituradora:** tres copias sueltas dan monedas, y hay 12 combinaciones secretas. No toca las cartas ni sus niveles.
+- **Raspadita:** nueve casillas que se rascan con el mouse. Los sobres se abren igual que antes.
+- **Gastos en la heladera:** notas con imán, monto y vencimiento.
+- **Seba-Slots** rediseñado: cartel de neón, rodillos grandes y la tabla de premios siempre a la vista.
+- **Don Sebastiani** redibujado, dormido y despierto.
+- **Sobre de taza:** la taza ganada se ve entera, centrada y con su fondo (antes salía enorme y recortada).
+
+### Primeros días
+- La primera vez que se entra a cada pestaña, una guía corta señala qué se puede hacer.
+- La Oficina se abre con un Seba Contratado Día 30 gratis, y la guía enseña a ponerlo a trabajar.
+
+### Balance
+- Unos 40 de cada 100 casos son para rechazar (eran 48): contestar siempre lo mismo dejó de convenir.
+- En 40 días simulados, los gastos quedan entre el 9 % y el 15 % de los ingresos según cómo se juegue, y ningún día supera la mitad.
+
 ### Novedades
+- **Expediente nuevo:** una carpeta con foto carnet, nombre grande y los papeles en fila. Cada papel que falta se pide tocándolo (o con Q, W y E). Sin jornada en curso, muestra cómo se atiende.
+- **Gente de ventanilla en azules:** un tono por rol (alumno, docente, autoridad y graduado), con contorno claro para distinguirla del fondo. Se quitó el borde magenta de los dibujos.
+- **El Kiosco:** escena más chica, con cantidad, probabilidades, Legendaria fija y tazas en una columna al costado. Los sobres ahora son un legajo del CEA, una carpeta reservada con lacre y una encomienda frágil.
+- **Don Sebastiani** es pariente de Seba: misma cara, con boina, bigote canoso y bufanda roja.
+- **Sala de Servidores:** escena centrada, heladera a escala de los racks y sin taparlos, y la puerta del Cuartito en perspectiva dentro de su vano.
 - **Equipos en la Oficina:** tres formaciones para guardar y cambiar con un clic. Respetan el puesto stunneado y dejan libre el lugar de las cartas que ya no tenés.
 - **Sala de Servidores:** la escena ocupa casi toda la pantalla, con la carrera y la Antigüedad en una columna al costado. El menú se abre al lado de la heladera o la puerta, en dos columnas y sin taparlas.
 - **Avisos en cola:** más grandes, centrados arriba, con entrada y salida suaves. Ya no se pisan entre sí.
@@ -15,7 +47,8 @@
 - Las estadísticas de los objetivos (aciertos, mejor racha, jackpots) y el volumen se perdían al recargar.
 - Las multas por plazo vencido, llamadas, cortes de luz y auditorías se cobraban dos veces: en el momento y al cierre.
 - El premio de las auditorías sorpresa también se sumaba dos veces.
-- Con un sobre, Seba-Slots o una ficha abiertos en plena jornada, el reloj paraba pero la Oficina rendía al 100 %. Ahora rinde como fuera de jornada (20 %).
+- **La Oficina genera lo que dicen las cartas.** Fuera de la jornada rendía solo al 20 %: un Satanáski de 4,5 ◈/s sumaba 0,9. Ahora rinde completo siempre que el juego esté abierto; solo se detiene en pausa o durante un corte de luz.
+- Lentowski (−25 %) y Satura-Bot (+20 %) muestran en la carta el número ya con su habilidad.
 - Las habilidades de una vez por día podían quedar bloqueadas al repetirse el número de día en el mes siguiente, y El Tucu no llamaba si el Teléfono se compraba el día 30.
 - Las partidas viejas quedaban con las pestañas bloqueadas.
 - Importar un archivo que no era una partida borraba el progreso. Una partida dañada se guarda aparte antes de empezar de nuevo.
@@ -28,7 +61,7 @@
 ### Por dentro
 - `game.js` dividido en 16 archivos en `js/`; `styles.css` unificado en `css/base.css`, sin reglas muertas ni pisadas.
 - Imágenes en WebP y 72 archivos sin uso eliminados: de 56 MB a 8 MB.
-- `node tools/qa.js` controla datos, migración, producción real, consola y las cinco pestañas en cuatro resoluciones.
+- `node tools/qa.js` controla datos, migración, producción real, consola, las cinco pestañas en cuatro resoluciones y la lectura del expediente en 60 trámites por resolución. También que cada caso tenga una sola respuesta posible, y las ventanas y guías nuevas.
 
 ## v0.2 — Expansión Multiverso (86 Sebas)
 

@@ -1,128 +1,146 @@
 /* Expedientes: generación, veredicto, plazos y ayudas del equipo */
 'use strict';
 
-/* Tickets + 3 casos específicos de DERIVAR */
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const daysWorked = () => Math.max(1, Number(STATE.telemetry?.totalDaysWorked) || 1);
+const roleWord = t => ({ DOCENTE: 'Docente', GRADUADO: 'Graduado', AUTORIDAD: 'Autoridad' }[t.role] || 'Alumno');
+// Los pedidos ajenos al CEA, y algunos propios, entran como simple "Consulta": hay que escuchar qué piden.
 function ticketTypeLabel(t) {
-  return ({
-    BLANQUEO_CLAVE: 'Blanqueo de clave',
-    CORREGIR_SIU: 'Corregir datos en SIU',
-    CREACION_MAIL: 'Creación de correo institucional',
-    CAMBIO_MAIL_DOCENTE: 'Cambio de correo · Docente',
-    CAMBIO_MAIL_NO_DOCENTE: 'Cambio de correo · No docente',
-    GRADUADO_MAIL_CREATE: 'Creación de correo · Graduado',
-    AUTORIDAD: 'Expediente de Autoridad',
-    DERIVAR_TITULO: 'Pedido de título · Graduado',
-    DERIVAR_SALARIO: 'Reclamo salarial · Docente',
-    DERIVAR_WIFI: 'Sin UBA-WIFI · Alumno'
-  }[t?.type] || 'Ticket');
+  return t && (t.isDeriveCase || t.vague || !CASE_LABELS[t.type]) ? `Consulta · ${roleWord(t)}` : CASE_LABELS[t?.type] || 'Expediente';
 }
 function citizenSpeech(t) {
   if (!t) return '';
-  if (t.type === 'DERIVAR_TITULO') return 'Hola, ya me recibí y vengo a pedir mi título.';
-  if (t.type === 'DERIVAR_SALARIO') return 'Necesito hacer un reclamo porque me liquidaron mal el salario.';
-  if (t.type === 'DERIVAR_WIFI') return 'No me puedo conectar al UBA-WIFI desde el celular.';
-  if (t.type === 'AUTORIDAD') return `Necesito gestionar: ${t.authorityRequest}.`;
-  if (t.type === 'GRADUADO_MAIL_CREATE') return 'Necesito crear un correo institucional de graduado.';
-  if (t.type === 'CAMBIO_MAIL_DOCENTE') return 'Solicito cambio de correo por función docente.';
-  if (t.type === 'CAMBIO_MAIL_NO_DOCENTE') return 'Solicito cambio de correo para cargo no docente.';
-  if (t.type === 'CORREGIR_SIU') return `Necesito corregir mis datos en SIU${t.role === 'GRADUADO' ? ' como graduado' : ''}.`;
-  if (t.type === 'CREACION_MAIL') return t.role === 'ALUMNO' ? 'Necesito una cuenta de correo institucional.' : 'Solicito creación de correo docente.';
-  return t.role === 'GRADUADO' ? 'Necesito blanquear mi clave de graduado.' : 'Hola, necesito que me blanqueen la contraseña.';
+  if (t.type === 'AUTORIDAD') return `${AUTHORITY_SPEECH}${t.authorityRequest}.`;
+  const lines = CASE_SPEECH[`${t.type}_${t.role}`] || CASE_SPEECH[t.type] || CASE_SPEECH.BLANQUEO_CLAVE;
+  return lines[Math.floor((Number(t.speech) || 0) * lines.length) % lines.length];
 }
-function ticketNeedsDni(t) {
-  return !!t && t.role !== 'AUTORIDAD' && t.type !== 'GRADUADO_MAIL_CREATE' && !(t.isDeriveCase && t.explain);
-}
-function ticketNeedsResolution(t) {
-  return !!t && ((t.type === 'CREACION_MAIL' && t.role === 'DOCENTE') || t.type === 'CAMBIO_MAIL_DOCENTE' || t.type === 'CAMBIO_MAIL_NO_DOCENTE');
-}
+// Qué se puede consultar. Preguntar nunca es obligatorio.
+const ticketNeedsDni = t => !!t && t.role !== 'AUTORIDAD';
+const ticketNeedsResolution = t => !!t && (['AULA_VIRTUAL', 'BLANQUEO_TERCERO', 'CAMBIO_MAIL_DOCENTE', 'CAMBIO_MAIL_NO_DOCENTE'].includes(t.type) || (t.type === 'CREACION_MAIL' && t.role === 'DOCENTE'));
+const paperName = t => t.type === 'BLANQUEO_TERCERO' ? 'Autorización' : 'Resolución';
+const isKeyReset = t => t.type === 'BLANQUEO_CLAVE' || t.type === 'BLANQUEO_TERCERO';
 function ticketQuestionsComplete(t) {
-  if (!t || t.type === 'AUTORIDAD' || t.type === 'GRADUADO_MAIL_CREATE' || (t.isDeriveCase && t.explain)) return true;
-  const q = t.questions || {};
-  return (!ticketNeedsDni(t) || !!q.dniAsked) && (!ticketNeedsResolution(t) || !!q.resolutionAsked);
+  const q = t?.questions || {};
+  return !!t && (!ticketNeedsDni(t) || !!q.dniAsked) && (!ticketNeedsResolution(t) || !!q.resolutionAsked);
+}
+const dniIsValid = t => t.dniFisicoPresentado === true && t.dniFisico === t.dniDeclarado && !t.esDniTercero;
+// Primer problema del papel (resolución o autorización); vacío si está en regla.
+function paperProblem(t) {
+  const r = t.resolucion, name = paperName(t);
+  if (!r) return `No presentó la ${name.toLowerCase()}.`;
+  if (!r.firmada) return `Falta la firma en la ${name.toLowerCase()}.`;
+  if (resolutionHolder(t) !== t.name) return `La ${name.toLowerCase()} está a otro nombre.`;
+  if (r.dni !== t.dniDeclarado) return `El DNI de la ${name.toLowerCase()} no coincide.`;
+  if (r.year && r.year !== CURRENT_YEAR) return `La ${name.toLowerCase()} es de ${r.year}: está vencida.`;
+  return '';
+}
+function circularFor(t) {
+  const c = CIRCULARES[STATE.circular];
+  return c && c.type === t.type && (!c.role || c.role === t.role) ? c : null;
 }
 function evaluateTicket(t) {
+  const circular = circularFor(t), dniValid = dniIsValid(t), okIf = cond => cond ? 'APROBAR' : 'RECHAZAR';
+  if (circular) return circular.verdict(dniValid);
   if (t.isDeriveCase) return 'DERIVAR';
-  if (t.type === 'AUTORIDAD') return CONFIG.economy.authorityRejectedRequests.includes(t.authorityRequest || '') ? 'RECHAZAR' : 'APROBAR';
-  if (t.type === 'GRADUADO_MAIL_CREATE') return 'RECHAZAR';
-  const dniValid = t.dniFisicoPresentado === true && t.dniFisico === t.dniDeclarado && !t.esDniTercero;
-  const resValid = () => { const r = t.resolucion; return !!r && r.firmada === true && r.nombre === t.name && r.dni === t.dniDeclarado; };
-  if (t.type === 'BLANQUEO_CLAVE') return dniValid ? 'APROBAR' : 'RECHAZAR';
-  if (t.type === 'CORREGIR_SIU') return dniValid && (t.role === 'GRADUADO' || t.motivo !== 'OLVIDO_CONTRASENA_SIU') ? 'APROBAR' : 'RECHAZAR';
-  if (t.type === 'CAMBIO_MAIL_DOCENTE' || t.type === 'CAMBIO_MAIL_NO_DOCENTE') return dniValid && resValid() ? 'APROBAR' : 'RECHAZAR';
-  if (t.type === 'CREACION_MAIL') { if (t.role === 'ALUMNO' || t.role === 'GRADUADO') return 'RECHAZAR'; return dniValid && resValid() ? 'APROBAR' : 'RECHAZAR'; }
-  return 'RECHAZAR';
+  if (t.type === 'AUTORIDAD') return okIf(!CONFIG.economy.authorityRejectedRequests.includes(t.authorityRequest || ''));
+  if (t.type === 'GRADUADO_MAIL_CREATE' || (t.type === 'CREACION_MAIL' && t.role !== 'DOCENTE')) return 'RECHAZAR';
+  if (t.type === 'CORREGIR_SIU') return okIf(dniValid && (t.role === 'GRADUADO' || t.motivo !== 'OLVIDO_CONTRASENA_SIU'));
+  if (t.type === 'CERTIFICADO_REGULAR') return okIf(dniValid && t.siu === 'Regular');
+  return okIf(dniValid && (!ticketNeedsResolution(t) || !paperProblem(t)));
 }
 function ticketReason(t) {
   if (!t) return '';
-  if (t.deriveQuote) return t.deriveQuote;
+  const circular = circularFor(t);
+  if (circular) return circular.reason;
+  if (t.isDeriveCase) return `Corresponde a ${t.dependencia}: se deriva.`;
   if (t.type === 'AUTORIDAD') return CONFIG.economy.authorityRejectedRequests.includes(t.authorityRequest || '') ? `${t.authorityRequest}: fuera de competencia en ventanilla.` : 'Autoridad: prioridad institucional.';
   if (t.type === 'GRADUADO_MAIL_CREATE') return 'La creación de correo para graduados ya no se realiza.';
-  if (!t.dniFisicoPresentado) return 'No presentó DNI físico.';
-  if (t.dniFisico !== t.dniDeclarado) return 'El DNI físico no coincide con el declarado.';
-  if (t.esDniTercero) return 'El documento pertenece a un tercero.';
+  if (t.type === 'CREACION_MAIL' && t.role !== 'DOCENTE') return 'Las cuentas de alumnos se generan masivamente.';
   if (t.motivo === 'OLVIDO_CONTRASENA_SIU' && t.role !== 'GRADUADO') return 'Olvido de contraseña SIU: autogestión.';
-  if (t.type === 'CREACION_MAIL' && t.role === 'ALUMNO') return 'Las cuentas de alumnos se generan masivamente.';
-  if (ticketNeedsResolution(t)) {
-    if (!t.resolucion?.firmada) return 'Falta firma en la Resolución.';
-    if (t.resolucion.nombre !== t.name) return 'El nombre de la Resolución no coincide.';
-    if (t.resolucion.dni !== t.dniDeclarado) return 'El DNI de la Resolución no coincide.';
+  if (t.type === 'CERTIFICADO_REGULAR' && t.siu !== 'Regular') return `En el SIU figura ${t.siu}: no es alumno regular.`;
+  if (!t.dniFisicoPresentado) return 'No trajo el DNI físico.';
+  if (t.dniFisico !== t.dniDeclarado) return `El DNI físico (${t.dniFisico}) no coincide con el declarado (${t.dniDeclarado}).`;
+  if (t.esDniTercero) return 'El DNI está a nombre de otra persona.';
+  return (ticketNeedsResolution(t) && paperProblem(t)) || 'Documentación válida y dentro de competencia.';
+}
+// Un DNI que casi coincide: dos cifras cruzadas o una distinta.
+function alterDni(dni) {
+  const d = dni.split(''), swaps = [1, 2, 3, 4, 5, 6].filter(i => d[i] !== d[i + 1]);
+  if (swaps.length && Math.random() < .5) { const i = pick(swaps); [d[i], d[i + 1]] = [d[i + 1], d[i]]; }
+  else { const i = 2 + Math.floor(Math.random() * 6); d[i] = String((Number(d[i]) + 1 + Math.floor(Math.random() * 8)) % 10); }
+  return d.join('');
+}
+function otherName(t) {
+  for (let i = 0; i < 30; i++) { const n = citizenName(t.role, t.npcSeed); if (n !== t.name) return n; }
+  return 'Otra persona';
+}
+function newTicket(type, role, extra = {}) {
+  const seed = Math.floor(Math.random() * 100), dni = String(20000000 + Math.floor(Math.random() * 39000000));
+  return { id: Date.now() + Math.random(), type, role, npcSeed: seed, name: citizenName(role, seed), speech: Math.random(), dniDeclarado: dni, dniFisico: dni, dniFisicoPresentado: true, esDniTercero: false, motivo: '', resolucion: null, dependencia: 'VENTANILLA CEA', questions: { dniAsked: false, resolutionAsked: false }, ...extra };
+}
+function spoilDni(t, kind) {
+  t.dniFisicoPresentado = kind !== 'falta';
+  t.dniFisico = kind === 'falta' ? null : kind === 'numero' ? alterDni(t.dniDeclarado) : t.dniDeclarado;
+  t.esDniTercero = kind === 'nombre';
+}
+function givePaper(t, pErr) {
+  const third = t.type === 'BLANQUEO_TERCERO';
+  t.resolucion = { numero: `${third ? 'AUT' : t.role === 'GRADUADO' ? 'RES-G' : 'RES'}-${1000 + Math.floor(Math.random() * 9000)}/${CURRENT_YEAR}`, titular: t.name, dni: t.dniDeclarado, firmada: true, year: CURRENT_YEAR };
+  if (Math.random() >= .20 + pErr * .3) return;
+  const kinds = ['firma', 'nombre', 'dni'];
+  if (!third && daysWorked() >= 6) kinds.push('vencida');
+  const kind = pick(kinds), r = t.resolucion;
+  if (kind === 'firma') r.firmada = false;
+  else if (kind === 'nombre') r.titular = otherName(t);
+  else if (kind === 'dni') r.dni = alterDni(t.dniDeclarado);
+  else { r.year = CURRENT_YEAR - 1 - Math.floor(Math.random() * 3); r.numero = r.numero.replace(String(CURRENT_YEAR), String(r.year)); }
+}
+let lastCaseType = '';
+function drawCase() {
+  const day = daysWorked(), c = CIRCULARES[STATE.circular];
+  // Con circular, su caso tiene que aparecer seguido: si no, leerla no serviría de nada.
+  const forced = c && Math.random() < .22 ? c.type : '';
+  if (forced ? forced.startsWith('DERIVAR_') : Math.random() < .18) {
+    const d = DERIVE_CASES.find(x => x.type === forced) || pick(DERIVE_CASES.filter(x => x.since <= day));
+    return newTicket(d.type, d.role, { isDeriveCase: true, dependencia: d.to, deriveQuote: d.quote });
   }
-  return 'Documentación válida y dentro de competencia.';
+  if (!forced && STATE.tucuStatus === 'PERMANENT' && Math.random() < clamp(adaptiveSpecialProb() * .25, .03, .09)) {
+    const authorityRequest = pick(CONFIG.economy.authorityRequests);
+    return newTicket('AUTORIDAD', 'AUTORIDAD', { dniFisico: null, dniFisicoPresentado: false, motivo: authorityRequest, authorityRequest, dependencia: 'AUTORIDADES CEA' });
+  }
+  const graduate = forced ? forced === 'GRADUADO_MAIL_CREATE' : STATE.unlockedTabs?.['Sala de Servidores'] && Math.random() < adaptiveSpecialProb();
+  if (graduate) {
+    const type = forced || pick(['BLANQUEO_CLAVE', 'CORREGIR_SIU', 'CAMBIO_MAIL_DOCENTE', 'CAMBIO_MAIL_NO_DOCENTE', 'GRADUADO_MAIL_CREATE']);
+    return newTicket(type, 'GRADUADO', { dependencia: 'VENTANILLA GRADUADOS', motivo: type === 'CORREGIR_SIU' ? pick(['ACTUALIZAR_DATOS_PERSONALES', 'ERROR_EN_LEGAJO', 'MODIFICAR_DATOS_ACADEMICOS']) : '' });
+  }
+  const types = ['BLANQUEO_CLAVE', 'CORREGIR_SIU', 'CREACION_MAIL'];
+  if (day >= 3) types.push('CERTIFICADO_REGULAR');
+  if (day >= 4) types.push('AULA_VIRTUAL');
+  if (day >= 5) types.push('BLANQUEO_TERCERO');
+  const type = forced || pick(types);
+  const role = forced && c.role ? c.role : type === 'AULA_VIRTUAL' ? 'DOCENTE' : ['CORREGIR_SIU', 'CERTIFICADO_REGULAR', 'BLANQUEO_TERCERO'].includes(type) ? 'ALUMNO' : Math.random() < (type === 'CREACION_MAIL' ? .4 : .58) ? 'ALUMNO' : 'DOCENTE';
+  const extra = {};
+  if (type === 'CORREGIR_SIU') extra.motivo = Math.random() < .22 ? 'OLVIDO_CONTRASENA_SIU' : pick(['ERROR_EN_DATOS', 'USUARIO_BLOQUEADO', 'ACTUALIZAR_LEGAJO']);
+  if (type === 'CERTIFICADO_REGULAR') extra.siu = Math.random() < .66 ? 'Regular' : pick(['Libre', 'de Baja']);
+  return newTicket(type, role, extra);
 }
 function generateTicket() {
-  const name = '', dni = String(20000000 + Math.floor(Math.random() * 39000000)), seed = Math.floor(Math.random() * 100), pErr = adaptiveDocumentErrorProb();
-  let t = null;
-
-  // 3 casos de DERIVAR (~18% de probabilidad)
-  if (Math.random() < 0.18) {
-    const deriveCases = [
-      { type: 'DERIVAR_TITULO', role: 'GRADUADO', dependencia: 'TÍTULOS', deriveQuote: 'Eso es en títulos...' },
-      { type: 'DERIVAR_SALARIO', role: 'DOCENTE', dependencia: 'NATY (SALARIOS)', deriveQuote: 'Eso hablalo con Naty...' },
-      { type: 'DERIVAR_WIFI', role: 'ALUMNO', dependencia: 'CENTRO DE ESTUDIANTES', deriveQuote: 'Te van a ayudar en el centro de estudiantes...' }
-    ];
-    const dc = deriveCases[Math.floor(Math.random() * deriveCases.length)];
-    t = { id: Date.now() + Math.random(), type: dc.type, role: dc.role, name, dniDeclarado: dni, dniFisico: dni, dniFisicoPresentado: true, esDniTercero: false, motivo: dc.dependencia, resolucion: null, dependencia: dc.dependencia, isDeriveCase: true, explain: !STATE.derivedSeen?.[dc.type], deriveQuote: dc.deriveQuote, questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
-    if (!STATE.tutorialFlags.derive) showGuidanceOnce('derive', '↗ Casos para Derivar', 'Cuando alguien pide un título, reclama salario o no tiene UBA-WIFI, debés usar el botón DERIVAR.');
-  } else if (STATE.tucuStatus === 'PERMANENT' && Math.random() < clamp(adaptiveSpecialProb() * 0.25, 0.03, 0.09)) {
-    const authorityRequest = CONFIG.economy.authorityRequests[Math.floor(Math.random() * CONFIG.economy.authorityRequests.length)];
-    t = { id: Date.now() + Math.random(), type: 'AUTORIDAD', role: 'AUTORIDAD', name, dniDeclarado: dni, dniFisico: null, dniFisicoPresentado: false, esDniTercero: false, motivo: authorityRequest, authorityRequest, resolucion: null, dependencia: 'AUTORIDADES CEA', questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
-  } else if (STATE.unlockedTabs?.['Sala de Servidores'] && Math.random() < adaptiveSpecialProb()) {
-    const kinds = ['BLANQUEO_CLAVE','CORREGIR_SIU','CAMBIO_MAIL_DOCENTE','CAMBIO_MAIL_NO_DOCENTE','GRADUADO_MAIL_CREATE'];
-    const type = kinds[Math.floor(Math.random() * kinds.length)];
-    const presented = Math.random() > 0.14; let physical = presented ? dni : null, third = presented && Math.random() < 0.06; if (third) physical = String(Number(dni) + 37);
-    let resolution = null;
-    if (['CAMBIO_MAIL_DOCENTE','CAMBIO_MAIL_NO_DOCENTE'].includes(type)) {
-      const r = Math.random();
-      resolution = { numero: 'RES-G-' + (1000 + Math.floor(Math.random() * 9000)) + '/2026', nombre: r < 0.12 ? name + ' (inconsistente)' : name, dni: r >= 0.12 && r < 0.23 ? String(Number(dni) + 11) : dni, firmada: r >= 0.23 };
-    }
-    const motivo = type === 'CORREGIR_SIU' ? ['ACTUALIZAR_DATOS_PERSONALES','ERROR_EN_LEGAJO','MODIFICAR_DATOS_ACADEMICOS'][Math.floor(Math.random() * 3)] : '';
-    t = { id: Date.now() + Math.random(), type, role: 'GRADUADO', name, dniDeclarado: dni, dniFisico: physical, dniFisicoPresentado: presented, esDniTercero: third, motivo, resolucion: resolution, dependencia: 'VENTANILLA GRADUADOS', questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
-  } else {
-    const types = ['BLANQUEO_CLAVE','CORREGIR_SIU','CREACION_MAIL'], type = types[Math.floor(Math.random() * types.length)], role = type === 'CORREGIR_SIU' ? 'ALUMNO' : (Math.random() < 0.58 ? 'ALUMNO' : 'DOCENTE');
-    const presented = Math.random() > 0.14; let physical = presented ? dni : null, third = presented && Math.random() < 0.08; if (presented && Math.random() < 0.11) physical = String(Number(dni) + 41);
-    const motivo = type === 'CORREGIR_SIU' ? (Math.random() < 0.26 ? 'OLVIDO_CONTRASENA_SIU' : ['ERROR_EN_DATOS','USUARIO_BLOQUEADO','ACTUALIZAR_LEGAJO'][Math.floor(Math.random() * 3)]) : '';
-    let resolution = null;
-    if (type === 'CREACION_MAIL' && role === 'DOCENTE') {
-      const r = Math.random();
-      resolution = { numero: 'RES-' + (1000 + Math.floor(Math.random() * 9000)) + '/2026', nombre: r < 0.12 ? name + ' (inconsistente)' : name, dni: r >= 0.12 && r < 0.23 ? String(Number(dni) + 11) : dni, firmada: r >= 0.23 };
-    }
-    t = { id: Date.now() + Math.random(), type, role, name, dniDeclarado: dni, dniFisico: physical, dniFisicoPresentado: presented, esDniTercero: third, motivo, resolucion: resolution, dependencia: 'VENTANILLA CEA', questions: { dniAsked: false, resolutionAsked: false }, npcSeed: seed };
-  }
-  if (!t.isDeriveCase && t.role !== 'AUTORIDAD' && t.type !== 'GRADUADO_MAIL_CREATE' && Math.random() < pErr * 0.65) {
-    const c = Math.floor(Math.random() * 3);
-    if (c === 0) { t.dniFisicoPresentado = false; t.dniFisico = null; t.esDniTercero = false; }
-    else if (c === 1) { t.dniFisicoPresentado = true; t.dniFisico = String(Number(t.dniDeclarado) + 37); t.esDniTercero = false; }
-    else { t.dniFisicoPresentado = true; t.dniFisico = t.dniDeclarado; t.esDniTercero = true; }
-  }
-  if (ticketNeedsResolution(t) && t.resolucion && Math.random() < pErr * 0.4) {
+  const pErr = adaptiveDocumentErrorProb();
+  let t = drawCase();
+  if (t.type === lastCaseType) t = drawCase(); // menos casos calcados uno atrás del otro
+  lastCaseType = t.type;
+  if (!t.isDeriveCase && t.role !== 'AUTORIDAD') {
     const r = Math.random();
-    if (r < 0.34) t.resolucion.firmada = false;
-    else if (r < 0.67) t.resolucion.nombre += ' (inconsistente)';
-    else t.resolucion.dni = String(Number(t.resolucion.dni) + 11);
+    if (r < .09) spoilDni(t, 'falta'); else if (r < .14) spoilDni(t, 'nombre'); else if (r < .23) spoilDni(t, 'numero');
+    if (Math.random() < pErr * .55) spoilDni(t, pick(['falta', 'numero', 'nombre']));
+    if (surprise()?.fakes && Math.random() < .5) spoilDni(t, pick(['numero', 'nombre']));
+    t.vague = daysWorked() >= 3 && Math.random() < .35;
   }
+  if (t.esDniTercero) t.dniTitular = otherName(t);
+  if (ticketNeedsResolution(t)) givePaper(t, pErr);
   t.expectedAction = evaluateTicket(t);
   const badDni = fakeDni(t);
-  t.hintBy = !badDni ? '' : hasAssigned('22') && Math.random() < 0.25 ? 'Selware' : hasAssigned('63') && Math.random() < 1 / 6 ? 'Seba Cyclops' : '';
+  t.hintBy = !badDni || !t.dniFisicoPresentado ? '' : boonIs('lector') ? 'El lector de DNI' : hasAssigned('22') && Math.random() < 0.25 ? 'Selware' : hasAssigned('63') && Math.random() < 1 / 6 ? 'Seba Cyclops' : '';
   if (t.type === 'CORREGIR_SIU' && hasAssigned('12')) t.questions.dniAsked = true;
   t.mossadHint = hasAssigned('28') && !!t.resolucion && !t.resolucion.firmada;
   t._startedAt = Date.now();
@@ -133,12 +151,8 @@ function generateTicket() {
     t.responseTimeLimit = null;
     t.responseTimeRemaining = null;
   }
-  t.name = citizenName(t.role, t.npcSeed); // el nombre acompaña al retrato
-  if (t.resolucion) {
-    let holder = t.name;
-    if (/inconsistente/.test(t.resolucion.nombre)) while (holder === t.name) holder = citizenName(t.role, t.npcSeed);
-    t.resolucion.titular = holder;
-  }
+  const help = t.isDeriveCase ? 'derive' : t.resolucion?.year < CURRENT_YEAR ? 'vencida' : CASE_HELP_KEY[t.type];
+  if (help && !circularFor(t)) showGuidanceOnce(help, ...CASE_HELP[help]);
   return t;
 }
 
@@ -180,12 +194,8 @@ function expireStudentTicket() {
   const tel = STATE.telemetry || (STATE.telemetry = { recentResults: [], avgTicketSec: 12, errorStreak: 0, totalDaysWorked: 1 });
   tel.recentResults.push(0); if (tel.recentResults.length > 25) tel.recentResults.shift();
   tel.errorStreak = (Number(tel.errorStreak) || 0) + 1;
-  ticketStampFx = { label: 'PLAZO VENCIDO', kind: 'error' };
-  clearTimeout(ticketStampTimer);
-  ticketStampTimer = setTimeout(() => { ticketStampFx = null; if (activeTab === 'Escritorio') render(); }, 1250);
-  playSfx('error'); playSfx('stamp');
-  if (penalty > 0) spawnJuice(`−${fmt(penalty)} ◈`, 'bad', 43, 42);
-  toast(forgiven ? 'Plazo vencido: Better Call Sebinski perdonó la primera sanción del día.' : `Plazo vencido: expediente perdido (−${fmt(penalty)} ◈).`);
+  playSfx('error');
+  sendMail({ to: t.name, subject: ticketTypeLabel(t), verdict: 'PLAZO VENCIDO', kind: 'error', note: forgiven ? 'Better Call Sebinski perdonó la primera sanción del día.' : 'Se cansó de esperar y se fue.', total: -penalty });
   STATE.currentTicket = generateTicket();
   save(); render();
   return true;
@@ -197,25 +207,29 @@ function askTicketQuestion(kind) {
   if (!isShiftOpen() || !STATE.currentTicket) return;
   const t = STATE.currentTicket; t.questions = t.questions || { dniAsked: false, resolutionAsked: false };
   if (kind === 'dni' && !t.questions.dniAsked) {
-    t.questions.dniAsked = true; playSfx('paper'); toast(t.dniFisicoPresentado ? 'El ciudadano entrega su DNI físico.' : 'No trajo DNI físico.');
+    t.questions.dniAsked = true; playSfx('paper');
     if (hasAssigned('85') && ticketNeedsResolution(t) && Math.random() < .15) { t.questions.resolutionAsked = true; toast('Voldemorski ya tenía la resolución a la vista.'); }
   }
-  else if (kind === 'resolution' && !t.questions.resolutionAsked) { t.questions.resolutionAsked = true; playSfx('paper'); toast(t.resolucion ? 'Presenta la resolución. Revisá nombre, DNI y firma.' : 'No tiene resolución.'); }
+  else if (kind === 'resolution' && !t.questions.resolutionAsked) { t.questions.resolutionAsked = true; playSfx('paper');  }
   save(); render();
 }
 
 function resolveTicket(action) {
   if (!isShiftOpen() || !STATE.currentTicket) return;
   const t = STATE.currentTicket;
-  if (!ticketQuestionsComplete(t)) { toast('Consultá los documentos obligatorios antes de resolver.'); return; }
   const correct = action === t.expectedAction, activeBuilds = synergyInfo().active, comboCharge = Number(STATE.comboCharge) || 0;
   const comboMult = 1 + Math.min(0.25, Math.max(0, STATE.streakHits - 2) * 0.05) + (activeBuilds.includes('DC') && comboCharge === 2 ? 0.15 : 0) + (perk('parlantes', 5) && STATE.streakHits >= 1 ? 0.05 : 0);
   if (!correct && !t.braked && roll('monitor', 'freno')) { t.braked = true; playSfx('paper'); toast('El monitor frenó el envío: revisá los datos antes de decidir.'); save(); render(); return; }
   const wasTalkowskiPending = !!STATE.mcTalkowskiPending;
   let delta = 0;
+  // Cada paso del cobro guarda cuánto llevaba acumulado: el correo muestra la cuenta.
+  const steps = [], step = (name, total) => steps.push([name, total]);
   if (correct) {
-    delta = CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * (STATE.ringActiveTime > 0 ? 2 : 1) * (STATE.doomActiveTime > 0 ? 2 : 1) * (STATE.callBuffTime > 0 ? 1.5 : 1) * (STATE.callDebuffTime > 0 ? 0.5 : 1) * (hasAssigned('31') ? 1.4 : 1) * (STATE.alCapoArmed ? 2 : 1) * adaptiveRewardMultiplier() * comboMult * (activeBuilds.includes('Lantern Team') ? 1.06 : 1);
+    step('Trámite', CONFIG.ticketBase.hit); step('Equipo y categoría', caseValue()); step('Racha y puntería', caseValue() * comboMult * adaptiveRewardMultiplier());
+    delta = caseValue() * (STATE.ringActiveTime > 0 ? 2 : 1) * (STATE.doomActiveTime > 0 ? 2 : 1) * (STATE.callBuffTime > 0 ? 1.5 : 1) * (STATE.callDebuffTime > 0 ? 0.5 : 1) * (hasAssigned('31') ? 1.4 : 1) * (STATE.alCapoArmed ? 2 : 1) * adaptiveRewardMultiplier() * comboMult * (activeBuilds.includes('Lantern Team') ? 1.06 : 1) * (STATE.circular ? CIRCULAR_PAY : 1) * (boonIs('bono') ? 1.15 : 1) * (boonIs('racha') && STATE.streakHits >= 2 ? 1.3 : 1);
+    step('Potenciadores', delta);
     delta += CONFIG.economy.ticketProductionSeconds * getProductionPerSecond();
+    step('Aporte de la Oficina', delta);
     if (action === 'RECHAZAR' && hasAssigned('06')) delta += caseValue() * 0.25;
     if (action === 'RECHAZAR' && hasAssigned('58')) delta += caseValue() * 0.35;
     if (action === 'DERIVAR' && hasAssigned('14')) delta *= 1.1;
@@ -229,8 +243,8 @@ function resolveTicket(action) {
     if (action === 'APROBAR' && STATE.streakHits >= 3 && hasAssigned('70')) delta *= 1.06;
     if (action === 'DERIVAR' && hasAssigned('65')) delta *= 1.10;
     if ((action === 'DERIVAR' || t.role === 'AUTORIDAD') && hasAssigned('83')) delta *= 1.08;
-    if (t.type === 'BLANQUEO_CLAVE' && hasAssigned('77')) delta *= 1.05;
-    if (t.type === 'BLANQUEO_CLAVE' && t.role === 'ALUMNO' && hasAssigned('84')) delta *= 1.06;
+    if (isKeyReset(t) && hasAssigned('77')) delta *= 1.05;
+    if (isKeyReset(t) && t.role === 'ALUMNO' && hasAssigned('84')) delta *= 1.06;
     if (t.role === 'DOCENTE' && hasAssigned('85')) delta *= 1.12;
     if (hasAssigned('05') && surprise()) delta *= 1.25;
     if (t.type === 'CORREGIR_SIU' && hasAssigned('12')) delta *= 1.12;
@@ -238,7 +252,7 @@ function resolveTicket(action) {
     if (hasAssigned('36')) delta *= 1 + Math.min(0.24, 0.06 * STATE.dailyErrors);
     if (hasAssigned('66')) delta *= 1.18;
     if (hasAssigned('76')) delta *= 1.30;
-    if (hasAssigned('03') && t.type === 'BLANQUEO_CLAVE') delta *= 1.05;
+    if (hasAssigned('03') && isKeyReset(t)) delta *= 1.05;
     if ((STATE.telemetry?.totalDaysWorked || 1) >= 5 && hasAssigned('16')) delta *= 1.15;
     if (activeBuilds.includes('Breaking Badski') && STATE.breakingRejectBonusPending && action === 'RECHAZAR') { delta *= 1.1; STATE.breakingRejectBonusPending = false; }
     if (STATE.energyHits > 0) { delta *= 1.25; STATE.energyHits--; }
@@ -259,8 +273,7 @@ function resolveTicket(action) {
     stampStarted = Date.now(); for (const ms of [230, 530]) setTimeout(() => { if (activeTab === 'Escritorio') render(); }, ms);
     STATE.lookbackQuote = t.isDeriveCase ? t.deriveQuote : '';
     STATE.comboCharge = activeBuilds.includes('DC') ? (comboCharge + 1) % 3 : Math.min(5, comboCharge + 1);
-    playSfx(action === 'DERIVAR' ? 'derive' : action === 'RECHAZAR' ? 'reject' : 'success');
-    spawnJuice(`+${fmt(delta)} ◈`, action === 'DERIVAR' ? 'derive' : 'good', 40 + Math.random() * 14, 42);
+    step('Cartas y extras', delta);
     triggerStageJuice(true);
   } else {
     const severe = (action === 'APROBAR' && t.expectedAction === 'RECHAZAR') || (action === 'RECHAZAR' && t.expectedAction !== 'RECHAZAR');
@@ -277,6 +290,7 @@ function resolveTicket(action) {
     if (hasAssigned('66')) delta *= 1.05;
     if (action === 'APROBAR' && fakeDni(t) && hasAssigned('76')) delta *= 2;
     if (chairSave) { delta = 0; toast('El sillón te cubre: el primer error del día no cuenta.'); }
+    else if (boonIs('abogado') && STATE.boonLeft > 0) { STATE.boonLeft--; delta = 0; toast('El abogado de guardia anuló la multa.'); }
     else if (STATE.foodShield) { STATE.foodShield = false; delta = 0; toast('La panza llena te tranquiliza: este error no se cobra.'); }
     else if (activeBuilds.includes('Back-Up') && severe && STATE.backupGuardUsedDay !== currentDaySerial()) { STATE.backupGuardUsedDay = currentDaySerial(); delta = 0; toast('BACKUP amortiguó la penalización severa.'); }
     else if (activeBuilds.includes('Breaking Badski') && STATE.breakingForgivenDay !== currentDaySerial()) { STATE.breakingForgivenDay = currentDaySerial(); STATE.breakingRejectBonusPending = true; delta = 0; toast('Breaking Badski archivó la primera sanción del día.'); }
@@ -285,7 +299,6 @@ function resolveTicket(action) {
     STATE.mcTalkowskiPending = false; STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;
     STATE.lookbackQuote = ['¿En serio aprobaste eso, hermano?','Después me preguntan por qué hay auditoría…','Decime que fue sin querer.','Ale va a pedir explicaciones por este expediente.'][Math.floor(Math.random() * 4)];
     playSfx('error');
-    spawnJuice(`${fmt(delta)} ◈`, 'bad', 40 + Math.random() * 14, 42);
     triggerStageJuice(false);
   }
   if (!correct && !chairSave && hasAssigned('20') && !STATE.dailyPenaltyForgiven) { STATE.dailyPenaltyForgiven = true; delta = 0; }
@@ -293,10 +306,7 @@ function resolveTicket(action) {
   const tel = STATE.telemetry || (STATE.telemetry = { recentResults: [], avgTicketSec: 12, errorStreak: 0, totalDaysWorked: 1 });
   tel.recentResults.push(correct ? 1 : 0); if (tel.recentResults.length > 25) tel.recentResults.shift();
   tel.errorStreak = correct ? 0 : tel.errorStreak + 1;
-  toast((correct ? (t.deriveQuote ? `Seba: "${t.deriveQuote}" · +${fmt(delta)} ◈` : `Correcto · +${fmt(delta)} ◈`) : `Incorrecto · ${fmt(delta)} ◈ · ${ticketReason(t)}`));
-  ticketStampFx = { label: correct ? (action === 'APROBAR' ? 'APROBADO' : action === 'DERIVAR' ? 'DERIVADO' : 'RECHAZADO') : 'OBSERVADO', kind: correct ? (action === 'RECHAZAR' ? 'reject-ok' : action.toLowerCase()) : 'error' };
-  clearTimeout(ticketStampTimer); ticketStampTimer = setTimeout(() => { ticketStampFx = null; if (activeTab === 'Escritorio') render(); }, 1250);
-  playSfx('stamp');
+  sendMail({ to: t.name, subject: ticketTypeLabel(t), verdict: action === 'APROBAR' ? 'APROBADO' : action === 'DERIVAR' ? 'DERIVADO' : 'RECHAZADO', kind: correct ? action.toLowerCase() : 'error', note: correct ? (action === 'DERIVAR' ? t.deriveQuote : '') : ticketReason(t), steps, total: delta });
   surpriseAnswer(correct);
   STATE.currentTicket = generateTicket(); save(); render();
   clearTimeout(lookbackTimer);
@@ -326,24 +336,16 @@ function renderPerks(key) {
 function ticketMismatches(t) {
   const q = t.questions || {}, out = [];
   if (q.dniAsked) {
-    if (!t.dniFisicoPresentado) out.push('No presentó DNI físico');
-    else if (t.esDniTercero) out.push('El DNI es de un tercero');
-    else if (t.dniFisico !== t.dniDeclarado) out.push('El DNI físico no coincide con el declarado');
+    if (!t.dniFisicoPresentado) out.push('No trajo el DNI físico');
+    else if (t.dniFisico !== t.dniDeclarado) out.push('El número del DNI físico no es el que declaró');
+    else if (t.esDniTercero) out.push('El DNI está a otro nombre');
   }
-  if (q.resolutionAsked) {
-    const r = t.resolucion;
-    if (!r) out.push('No presenta resolución');
-    else {
-      if (!r.firmada) out.push('Resolución sin firma');
-      if (resolutionHolder(t) !== t.name) out.push('La resolución está a otro nombre');
-      if (r.dni !== t.dniDeclarado) out.push('El DNI de la resolución no coincide');
-    }
-  }
+  if (q.resolutionAsked && ticketNeedsResolution(t) && paperProblem(t)) out.push(paperProblem(t).replace(/\.$/, ''));
   return out;
 }
-function resolutionHolder(t) { return t.resolucion?.titular || (/inconsistente/.test(t.resolucion?.nombre || '') ? 'Otra persona' : t.name); }
+function resolutionHolder(t) { return t.resolucion?.titular || t.name; }
 function renderMonitorHelp(t) {
-  if (t.isDeriveCase || !perkChance('monitor', 'marca')) return '';
+  if (!perkChance('monitor', 'marca')) return '';
   const bad = ticketMismatches(t);
   let html = bad.length && ticketRoll(t, 'monitor', 'marca') ? `<div class="dossier-note bad">${bad.map(escapeHTML).join(' · ')}</div>` : '';
   if (t.suggestion) html += `<div class="dossier-note hintv">El monitor sugiere: <b>${escapeHTML(t.suggestion)}</b> (puede fallar)</div>`;

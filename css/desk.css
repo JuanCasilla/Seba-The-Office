@@ -1,5 +1,5 @@
 /* Escritorio: escena por capas sobre un fondo 16:9. */
-.dk-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, .9fr); gap: 10px; overflow: hidden; }
+.dk-main { flex: 1 1 auto; min-height: 0; min-width: 0; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(350px, .9fr); gap: 10px; overflow: hidden; }
 .desk-stage { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; background: var(--panel-solid); }
 .dk-dock { display: flex; align-items: center; gap: 12px; padding: 6px 10px; flex: 0 0 auto; }
 .dk-sign, .stage-top-right { position: absolute; top: 8px; z-index: 10; }
@@ -15,13 +15,13 @@
 
 /* El solicitante está del otro lado del vidrio: la capa se recorta por el marco y la repisa. */
 .booth-citizen { position: absolute; inset: 0; z-index: 1; pointer-events: none; clip-path: polygon(42.1% 0, 86.6% 0, 86.6% 57.8%, 42.1% 50.8%); }
-.booth-citizen img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkBreathe 3.6s ease-in-out .3s infinite; transform-origin: bottom; filter: saturate(.82) brightness(.95) sepia(.14) drop-shadow(-6px 0 0 rgba(30, 24, 40, .18)); }
+.booth-citizen img { position: absolute; left: 64.5%; bottom: 40%; height: 40%; translate: -50% 0; animation: dkBreathe 3.6s ease-in-out .3s infinite; transform-origin: bottom; filter: drop-shadow(-6px 0 0 rgba(30, 24, 40, .18)); }
 /* Reflejo del vidrio sobre la persona. */
 .booth-citizen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 48%, rgba(255, 248, 230, .16) 50%, rgba(255, 248, 230, .16) 53%, transparent 55%, transparent 58%, rgba(255, 248, 230, .1) 59%, transparent 62%); }
 /* La bandeja se vuelve a dibujar por delante. */
 .dk-tray { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url('../assets/art/fondo.webp') 0 0 / 100% 100%; clip-path: polygon(56.2% 55.2%, 57.6% 54%, 57.6% 48%, 58.8% 46.7%, 67.8% 47.4%, 69.6% 49.8%, 69.6% 54.6%, 70.6% 55.4%, 67% 57.8%, 56.2% 56.2%); }
 .booth-closed-sign { position: absolute; left: 64.5%; top: 32%; translate: -50% 0; padding: 6px 14px; background: rgba(24, 27, 34, .9); border: 3px solid var(--wood-light); border-radius: 10px; font-size: 13px; text-align: center; white-space: nowrap; }
-.citizen-speech { position: absolute; right: 43.5%; top: max(21%, calc((var(--w) * 9 / 16 - 100cqh) * .7 + 44px)); max-width: 20%; z-index: 8; padding: 8px 12px; background: var(--text-main); color: #241a12; border: 3px solid var(--ink); font-size: 13px; }
+.citizen-speech { position: absolute; right: 43.5%; top: max(21%, calc((var(--w) * 9 / 16 - 100cqh) * .7 + 44px)); max-width: 20%; z-index: 8; padding: 8px 12px; background: var(--text-main); color: #241a12; border: 3px solid var(--ink); font-size: clamp(13px, 1vw, 17px); }
 .citizen-speech::before { content: ''; position: absolute; right: -12px; top: 14px; border: 6px solid transparent; border-left: 9px solid var(--text-main); }
 
 /* El sprite ocupa un lienzo de 900×900 con la base en y=880. */
@@ -89,50 +89,76 @@
 }
 @media (max-width: 1420px) { .sh-stats { gap: 7px; } .shift-hud { gap: 8px; } }
 
-/* Expediente: solo se desplaza la ficha; APROBAR/DERIVAR/RECHAZAR quedan siempre a la vista. */
-.dk-main .case-panel { overflow: hidden; }
-.dk-main .case-panel > * { flex: 0 0 auto; }
-.dk-main .case-panel > .case-dossier { flex: 1 1 0; min-height: 0; overflow-y: auto; }
-@media (max-height: 780px) {
-  .dk-main .case-panel { gap: 6px; padding: 8px; }
-  .dk-main .case-head { padding: 6px 10px; }
-  .dk-main .case-head h2 { font-size: 16px; }
-}
+/* Expediente: carpeta de cartón con la hoja adentro. Solo se desplaza la hoja; los sellos quedan siempre a la vista. */
+.case-panel { --t-big: clamp(20px, min(1.6vw, 2.8vh), 32px); --t-val: clamp(18px, min(1.4vw, 2.4vh), 27px); --t-lab: clamp(13px, min(.95vw, 1.7vh), 18px); position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 10px; gap: 10px; color: #241a12; background: #d3a567 linear-gradient(#e0b87d, #c99a5b); border: 3px solid var(--ink); border-radius: 16px; box-shadow: inset 0 0 0 2px #edcd98, 0 4px 0 var(--ink); }
+.case-panel > * { flex: 0 0 auto; }
+.case-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 2px 6px 0; }
+.case-head h2 { margin: 0; font-size: var(--t-big); line-height: 1.15; color: #3a2413; text-wrap: balance; }
 
-/* Ficha del expediente: pocos bloques y preguntas como fichas grandes. */
-.case-dossier { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: #f2eadc; color: #241a12; border: 3px solid var(--ink); }
-.dossier-person b { display: block; font-size: 18px; }
-.dossier-person span { font-size: 12px; color: #6b5844; }
-.dossier-person { padding-bottom: 6px; border-bottom: 3px dotted #c9b79a; }
-.ticket-deadline-head { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-variant-numeric: tabular-nums; cursor: help; }
-.ticket-deadline-track { height: 8px; margin-top: 3px; background: #d9ccb4; border-radius: 5px; overflow: hidden; }
-.ticket-deadline-track i { display: block; height: 100%; background: #23835a; }
+.case-panel > .case-dossier { flex: 1 1 0; min-height: 0; overflow: hidden auto; }
+.case-dossier { display: flex; flex-direction: column; gap: 12px; padding: 14px; background: #fdf8ec; border: 3px solid var(--ink); border-radius: 10px; font-size: 15px; line-height: 1.35; }
+.role-alumno { --role: #2a5298; --role-bg: #cfe2f8; } .role-docente { --role: #14657f; --role-bg: #c9ecf3; } .role-autoridad { --role: #3f46a0; --role-bg: #d9dcfa; } .role-graduado { --role: #4d637f; --role-bg: #dae4ee; }
+
+.dossier-person { display: flex; align-items: center; gap: 14px; }
+.dossier-person b { display: block; font: var(--t-big)/1.15 var(--font-pixel); overflow-wrap: anywhere; }
+.dossier-photo { position: relative; flex: 0 0 auto; width: clamp(80px, 14vh, 156px); aspect-ratio: 1; overflow: hidden; background: var(--role-bg); border: 3px solid var(--ink); border-radius: 8px; box-shadow: 0 0 0 3px #fff, 0 3px 6px rgba(60, 36, 19, .45); }
+.dossier-photo img { position: absolute; left: 50%; top: 5%; width: 165%; translate: -50% 0; }
+.role-chip { display: inline-block; margin-top: 6px; padding: 3px 12px; background: var(--role); color: #fff; border-radius: 20px; font: var(--t-lab)/1.3 var(--font-pixel); text-transform: capitalize; }
+
+.ticket-deadline-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--t-lab); font-variant-numeric: tabular-nums; cursor: help; }
+.ticket-deadline-head strong { font: var(--t-val)/1 var(--font-pixel); }
+.ticket-deadline-track { height: 12px; margin-top: 5px; background: #e4d8c0; border: 2px solid var(--ink); border-radius: 7px; overflow: hidden; }
+.ticket-deadline-track i { display: block; height: 100%; background: #2f9d68; }
 .ticket-deadline.urgent .ticket-deadline-track i { background: var(--reject); }
 .ticket-deadline.urgent strong { color: #a52d22; }
-.dossier-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 6px; }
-.dossier-grid:empty { display: none; }
-.dossier-field { padding: 5px 10px; background: #fffaf0; border: 2px solid #c9b79a; }
-.dossier-field small { display: block; font-size: 10px; color: #7a6a55; }
-.dossier-field b { font-size: 14px; font-variant-numeric: tabular-nums; }
-.dossier-field span { display: block; font-size: 12px; }
-.dossier-field.revealed { background: #e3f4e6; border-color: #3f9a66; }
-.dossier-field.warning { background: #fbe5df; border-color: #c4584a; }
-.dossier-note { padding: 6px 10px; background: #fdf0c8; font-size: 13px; }
-.dossier-questions { display: flex; flex-direction: column; gap: 6px; }
-.q-title { font: 11px var(--font-pixel); color: #7a6a55; }
+
+.dossier-docs { display: flex; flex-direction: column; gap: 8px; }
+.doc-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: clamp(50px, 8.4vh, 96px); padding: 8px 14px; text-align: left; color: inherit; background: #f3ead6; border: 2px solid #d5c4a1; border-radius: 10px; }
+.doc-row > div { min-width: 0; flex: 1; }
+.doc-row small { display: block; font-size: var(--t-lab); color: #75624a; }
+.doc-row b { display: block; font: 800 var(--t-val)/1.25 var(--font-read); font-variant-numeric: lining-nums tabular-nums; }
+.doc-row span { display: block; margin-top: 2px; font-size: var(--t-lab); }
+.doc-icon .px, .doc-mark .px { display: block; width: 28px; height: 28px; }
+.doc-mark { padding: 3px; border-radius: 50%; background: #fff; }
+.doc-mark .px { width: 20px; height: 20px; }
+.doc-row.ok { background: #dcf3e1; border-color: #3f9a66; } .doc-row.ok .doc-mark { color: #23835a; }
+.doc-row.bad { background: #fbe1da; border-color: #c4584a; } .doc-row.bad .doc-mark { color: #b8392b; }
+.doc-row.info { background: #dcebfa; border-color: #4a86c0; }
+.doc-row.ask { background: #fff3c9; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); cursor: pointer; transition: transform .1s, background .1s; }
+.doc-row.ask small { color: #8a5a10; }
+.doc-row.ask:hover:not(:disabled) { background: #ffe48a; transform: translateY(-2px); }
+.doc-row.ask:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+.doc-row.ask:disabled { opacity: .55; cursor: default; }
+
+.dossier-note { padding: 8px 12px; background: #fdf0c8; border-radius: 10px; font-size: var(--t-lab); }
+.dossier-status { margin-top: auto; padding-top: 4px; text-align: center; font: var(--t-lab)/1.3 var(--font-pixel); color: #75624a; }
+.dossier-status.ready { color: #1d6b45; }
+.case-dossier.idle { justify-content: center; }
+.case-dossier.idle h3 { margin: 0; font: var(--t-big)/1.2 var(--font-pixel); }
+.case-guide { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.case-guide li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border-radius: 10px; background: #f3ead6; }
+.case-guide li > i { padding: 8px; border-radius: 10px; color: #fff; background: #23835a; }
+.case-guide .mid > i { background: #2f6fae; } .case-guide .bad > i { background: #b8392b; }
+.case-guide .px { display: block; width: 26px; height: 26px; }
+.case-guide b { display: block; font: var(--t-val)/1.2 var(--font-pixel); }
+.case-guide span { font-size: var(--t-lab); }
 .q-btn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: var(--box-hi); color: var(--cream); border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); font: 14px var(--font-pixel); text-align: left; cursor: pointer; }
 .q-btn .px { width: 22px; height: 22px; }
 .q-btn:hover:not(:disabled) { filter: brightness(1.2); }
 .q-btn:disabled { opacity: .5; cursor: default; }
 
-.dk-main .case-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-bottom: 4px; }
-.dk-main .case-actions .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 58px; padding: 6px 2px; font-size: 13px; }
-.dk-main .case-actions .px { width: 24px; height: 24px; }
+.case-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-bottom: 4px; }
+.case-actions .btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-height: clamp(66px, 9vh, 92px); padding: 6px 2px; font-size: clamp(13px, 1vw, 17px); }
+.case-actions .px { width: 30px; height: 30px; }
+@media (max-height: 780px) {
+  .case-panel { padding: 8px; gap: 7px; }
+  .case-dossier { padding: 10px 12px; gap: 8px; }
+  .doc-row { padding: 5px 10px; }
+}
 .case-dossier > * { flex: 0 0 auto; }
 /* El anillo solo se marca sobre Seba mientras está activo. */
 .seba-ring-pixel:not(.active) { display: none; }
 
-.case-head .pill { flex: 0 0 auto; white-space: nowrap; }
 
 /* Las poses de atención usan un lienzo más ancho (1040 en vez de 900) para no cortar el brazo. */
 .seba-pixel-sprite[src*="/sentado-work"], .seba-pixel-sprite[src*="/sentado-stamp"], .seba-pixel-sprite[src*="/sentado-eat"] { width: 115.556%; }
@@ -145,7 +171,7 @@
 .dossier-note.hintv { font-weight: 700; }
 /* En pantallas menos apaisadas el expediente se angosta para que la ventanilla entre casi entera. */
 .dk-viewport::before { content: ''; position: absolute; inset: -12px; background: url('../assets/art/fondo.webp') top center / cover; filter: blur(7px) brightness(.55); }
-@media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px); } }
+@media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(350px, 27vw, 480px); } }
 .buff-badge.debuff { border-color: var(--reject); color: #ffb4ac; }
 .buff-badge.debuff em { background: var(--reject); }
 

@@ -30,11 +30,10 @@ const CONFIG = {
   rarityClass: { 'Común': 'common', 'Poco Común': 'uncommon', 'Raro': 'rare', 'Épico': 'epic', 'Legendario': 'legendary' },
   rarityBase: { 'Común': 1, 'Poco Común': 2, 'Raro': 4, 'Épico': 7, 'Legendario': 12 },
   rarityColors: { common: '#a8b4bc', uncommon: '#63c98a', rare: '#5e9ff2', epic: '#bd83ee', legendary: '#f1c65c' },
-  pace: { firstDay: 30, perDay: 6, perTier: 3, maxDay: 180, studentDeadline: 10 },
+  pace: { firstDay: 30, perDay: 6, perTier: 3, maxDay: 180, studentDeadline: 12 },
   economy: {
     productionScale: 0.3,     // producción de las cartas
     ticketProductionSeconds: 3, // cada acierto paga además estos segundos de Oficina
-    idleProductionRate: 0.2,  // fuera de la jornada la Oficina rinde al 20%
     authorityRate: 0.04,
     graduateRate: 0.18,
     serverCostGrowth: 1.75,
@@ -167,6 +166,7 @@ const SURPRISES = {
   rector: { title: 'Visita del Rector', rule: '3 aciertos seguidos = Sobre Regular', time: 45, cases: 3, clean: true, pack: 'regular' },
   control: { title: 'Control de calidad', rule: 'El próximo paga ×4; errar cuesta triple', time: 25, cases: 1, pay: 4, penalty: 3, once: true },
   pico: { title: 'Hora pico', rule: 'Pagan ×2, los alumnos apuran (−3 s)', time: 20, pay: 2, deadline: -3 },
+  operativo: { title: 'Operativo DNI trucho', rule: 'Circulan DNI falsos. Pagan ×1,5', time: 30, pay: 1.5, fakes: true },
   lento: { title: 'SIU lento', rule: '+4 s por alumno, pagan ×0,75', time: 25, pay: .75, deadline: 4 },
   egresados: { title: 'Fiesta de egresados', rule: 'Cada acierto suma 3 s de jornada', time: 25, seconds: 3 }
 };

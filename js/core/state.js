@@ -7,18 +7,19 @@ const INITIAL_STATE = {
   tucuStatus: 'LOCKED', tucuTrialDaysStreak: 0, hasPhoneCalled: false, pendingTucu: false, phonePurchasedDay: null, hasStartedDay: false,
   dailyWarnings: 0, dailyErrors: 0, dailyHits: 0, streakHits: 0, approvedStreak: 0, dailyNetSebacoins: 0, dailyPenaltyForgiven: false,
   dailyPassive: 0, galactusCooldown: 0, jodinskiUsedDay: 0, zenUsedDay: 0, zenActiveTime: 0, thanosLastUsedDay: -99, mcTalkowskiPending: false,
-  timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, derivedSeen: {}, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
+  timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
   gusanoUsedDay: 0, creeperUsedDay: 0, wolverineUsedDay: 0, balduinoWeek: 0, packPity: 0, spiderArmedDay: 0, spiderUsedToday: false, electricCooldownDay: 0, autoRejectCooldown: 0, cyberCooldown: 0,
   foodBreakUsedDay: 0, foodBreakRemaining: 0, cerealBars: 0, cerealBarsPurchased: 0,
   setup: { silla: 0, teclado: 0, mouse: 0, mousepad: 0, monitor: 0, parlantes: 0, cafe: 0, arroz: 0, pollo: 0, arvejas: 0, telefono: 0, anillo: 0 },
   unlockedSebas: {}, officeSlots: Array(2).fill(null), officeExpansion: 0, stunnedSlot: null,
+  circular: '', nextCircular: null, lastCircular: '', boon: null, boonOffer: null, lastBoon: '', boonLeft: 0, rooms: {}, shredFound: {}, shredBoost: 0, scratch: null,
   dayOrder: null, nextOrder: null, freePacks: { regular: 0, special: 0 }, chairForgivenDay: 0, monitorHintDay: 0,
   coffeeMugsUnlocked: ['Taza Genérica'], activeCoffeeMug: 'Taza Genérica', sebaSlotsUnlocked: false,
   stats: { playTimeSeconds: 0, moneySpent: 0, casesAnswered: 0, daysPlayed: 0, casesCorrect: 0, approvedOk: 0, bestStreak: 0, surprisesWon: 0, jackpots: 0 },
   packPurchases: { regular: 0, special: 0, coffee: 0 }, settings: { sound: true, music: .45, sfx: .8 }, formations: [null, null, null],
   avatarMood: 'work', avatarMoodTime: 0, lookbackQuote: '',
   onboardingSeen: false, tutorialMode: true,
-  tutorialFlags: { socket: false, events: false, sebaSlots: false, tucu: false, food: false, authority: false, graduate: false, derive: false, unlockOffice: false, unlockServer: false, unlockKiosk: false },
+  tutorialFlags: { socket: false, events: false, sebaSlots: false, tucu: false, food: false, authority: false, graduate: false, derive: false, siu: false, certificado: false, tercero: false, aula: false, vencida: false, tourDesk: false, tourOffice: false, tourServer: false, tourKiosk: false, tourCards: false },
   pendingHelp: null, unlockedTabs: { Oficina: false, 'Sala de Servidores': false, 'El Kiosco': false },
   skillFeedback: null, newUnlockMessage: '', currentTicket: null, audit: null, eventSummary: null,
   monthlyBackupUsed: false, permanentBonuses: {},
@@ -100,6 +101,16 @@ function migrateState(raw) {
     s.currentTicket.responseTimeRemaining = clamp(Number(s.currentTicket.responseTimeRemaining), 0, Number(s.currentTicket.responseTimeLimit));
   }
   s.tutorialFlags = Object.assign(clone(INITIAL_STATE.tutorialFlags), s.tutorialFlags || {});
+  // Quien ya conocía una pestaña antes de que existieran los recorridos no los vuelve a ver.
+  if (raw && raw.tutorialFlags?.tourDesk === undefined && played > 0) Object.assign(s.tutorialFlags, { tourDesk: true, tourOffice: s.unlockedTabs.Oficina, tourServer: s.unlockedTabs['Sala de Servidores'], tourKiosk: s.unlockedTabs['El Kiosco'], tourCards: s.unlockedTabs['El Kiosco'] });
+  // La Oficina arranca siempre con un empleado.
+  if (s.unlockedTabs.Oficina && !Object.keys(s.unlockedSebas).length) s.unlockedSebas['02'] = { count: 1, copies: 1, level: 1 };
+  if (!CIRCULARES[s.circular]) s.circular = '';
+  if (s.nextCircular && !CIRCULARES[s.nextCircular]) s.nextCircular = null;
+  if (!BOONS[s.boon]) s.boon = null;
+  s.boonOffer = Array.isArray(s.boonOffer) && s.phase === 'IDLE_BETWEEN_DAYS' && s.boonOffer.some(id => BOONS[id]) ? s.boonOffer.filter(id => BOONS[id]) : null;
+  s.rooms = Object.fromEntries(Object.keys(ROOMS).filter(id => s.rooms?.[id]).map(id => [id, true]));
+  if (!Array.isArray(s.scratch?.cells)) s.scratch = null;
   // Volumen en dos canales; una partida vieja silenciada arranca en 0.
   const saved = raw?.settings || {}, muted = saved.sound === false && saved.music === undefined;
   const level = (v, def) => Number.isFinite(Number(v)) && v !== null && v !== undefined ? clamp(Number(v), 0, 1) : muted ? 0 : def;
@@ -148,7 +159,7 @@ let serverDrawerOpen = false;
 let serverPanelAnimateOnce = false;
 let officeCardContext = null, suppressOfficeClickUntil = 0;
 let prestigeCelebration = false, prestigeCelebrationTimer = null;
-let ticketStampFx = null, ticketStampTimer = null, lastHoverSfx = 0;
+let lastHoverSfx = 0;
 let collectionFilter = 'Todas', collectionSynergyFilter = 'Todas', collectionSearch = '';
 let selectedSebId = null;
 let packQty = 1, packSummary = null, collectionOwnFilter = 'Todas';
@@ -174,8 +185,8 @@ function cardObj(id) { return CARD_BY_ID[id] || null; }
 function owns(id) { return !!(STATE.unlockedSebas[id] && (STATE.unlockedSebas[id].count || 0) > 0); }
 function hasAssigned(id) { return STATE.officeSlots.includes(String(id)) && owns(String(id)); }
 function currentDaySerial() { return (Math.max(1, Number(STATE.month) || 1) - 1) * 30 + Math.max(1, Number(STATE.day) || 1); }
-// 10 s fijos; llamadas, cortes de luz y eventos pausan el plazo.
-function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + deadlineCardBonus(); }
+// 12 s fijos; llamadas, cortes de luz y eventos pausan el plazo.
+function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + deadlineCardBonus() + (boonIs('espera') ? 5 : 0); }
 function hasStudentDeadline(ticket) { return !!ticket && ticket.role === 'ALUMNO'; }
 function studentDeadlineProtectionHint() {
   if (hasAssigned('17') && STATE.gusanoUsedDay !== currentDaySerial()) return 'Seba Gusano Salvador está asignado y puede rescatar este caso una vez por día.';
@@ -185,10 +196,10 @@ function studentDeadlineProtectionHint() {
 }
 function isSebaSlotsOpen() { return sebaSlotsOpen && owns(SEBA_SLOTS_ID); }
 // Las presentaciones modales (sobres y Seba-Slots) pausan reloj, llamadas y tomacorrientes.
-function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || packSummary || cupReveal || isSebaSlotsOpen()); }
-// Con una ventana abierta no corren el reloj ni los plazos, y la Oficina rinde como fuera de jornada.
+function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || packSummary || cupReveal || isSebaSlotsOpen() || scratchOpen || shredOpen); }
+// Con una ventana abierta no corren el reloj ni los plazos. La Oficina sigue produciendo.
 function isClockHeld() {
-  return isPackPresentationOpen() || !!helpModal?.key || tutorialModal || goalsModal || saveToolsModal || prestigeConfirmOpen || devLoginOpen || !!activeCardModal;
+  return isPackPresentationOpen() || !!helpModal?.key || tutorialModal || goalsModal || saveToolsModal || prestigeConfirmOpen || devLoginOpen || !!activeCardModal || isTourOpen();
 }
 // Tope global a los descuentos acumulados de multas, sobres y setup.
 const DISCOUNT_CAP = 0.45;
@@ -253,7 +264,7 @@ function synergyInfo() {
     const presentIds = required.filter(id => id === SEBA_SLOTS_ID ? owns(id) : slots.includes(id) && owns(id));
     const count = presentIds.length, total = required.length;
     const level = count === total ? 2 : total >= 4 && count >= synergyG2Count(total) ? 1.5 : count >= 2 ? 1 : 0;
-    const value = bonusMap[group] * (level === 2 ? 1 : level === 1.5 ? .75 : level === 1 ? .5 : 0);
+    const value = bonusMap[group] * (1 + roomSum('synergy')) * (level === 2 ? 1 : level === 1.5 ? .75 : level === 1 ? .5 : 0);
     if (level === 2) { active.push(group); activeMembers.push(...presentIds.map(id => slots.indexOf(id)).filter(i => i >= 0)); }
     else if (level) tier1.push(group);
     bonus += value;
@@ -297,6 +308,8 @@ function benefitsFor(i, info) {
   if (hasAssigned('56')) out.push(`${name('56')} potencia la Oficina por cada carta común o poco común`);
   if (hasAssigned('57')) out.push(`${name('57')} potencia la Oficina por tus cartas distintas`);
   const own = (ok, text) => { if (ok) out.push(`Su habilidad está activa: ${text}`); };
+  if (boonIs('horas') && isShiftOpen()) out.push('Horas extra: toda la Oficina (+25%)');
+  if (STATE.shredBoost > 0) out.push('Cortocircuito de la trituradora: toda la Oficina (+50%)');
   own(id === '13' && near.some(x => cardObj(x).synergies.includes('DC')), 'al lado de una carta DC (×2)');
   own(id === '15' && info.active.includes('Lantern Team'), 'Lantern Team completa (+10%)');
   own(id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / OFFICE_COLS) === Math.floor(i / OFFICE_COLS) && j !== i), 'tiene compañía en la fila (+10%)');
@@ -316,8 +329,6 @@ function productionForSlot(i, info = synergyInfo()) {
   const inShift = STATE.phase === 'DAY_ACTIVE';
   let mod = (1 + NEIGHBOR_BONUS * affinity(i)) * (1 + (OFFICE_CELLS[i]?.bonus || 0));
   for (const b of boostsFor(i)) mod *= 1 + b.pct;
-  if (c.id === '11') mod *= 0.75;
-  if (c.id === '21') mod *= 1.20;
   if (c.id === '13' && near.some(x => cardObj(x)?.synergies.includes('DC'))) mod *= 2;
   if (c.id === '15' && info.active.includes('Lantern Team')) mod *= 1.10;
   if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) mod *= 1.20;
@@ -328,22 +339,23 @@ function productionForSlot(i, info = synergyInfo()) {
   if (STATE.setup.arvejas > 0) mod *= 1.05;
   if (c.id === '02' && inShift && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0) mod *= 2;
   const mythicalAdjacency = c.id === '45' ? near.filter(x => cardObj(x)?.synergies.includes('Criaturas Mitológicas')).length * 0.6 : 0;
-  return (c.stats.production * (owned.level || 1) * mod) + mythicalAdjacency;
+  return cardOutput(id) * mod + mythicalAdjacency;
 }
-// Lo que genera la carta por sí sola: su valor de nivel 1 por el nivel (3 copias repetidas = 1 nivel).
+// Lo que genera la carta por sí sola, y el número que lleva impreso: valor de nivel 1 × nivel (3 copias repetidas = 1 nivel) × su propia habilidad.
+const SELF_RATE = { '11': 0.75, '21': 1.2 };
 const COPIES_PER_LEVEL = 3;
-function cardOutput(id) { return (cardObj(id)?.stats.production || 0) * (STATE.unlockedSebas[id]?.level || 1); }
+function cardOutput(id) { return (cardObj(id)?.stats.production || 0) * (STATE.unlockedSebas[id]?.level || 1) * (SELF_RATE[id] || 1); }
 const num = v => Number(v || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 // La cuenta del puesto i paso a paso; el último renglón es lo que entra al saldo por segundo.
 function productionBreakdown(i, info = synergyInfo(), prod = officeProduction(info)) {
   const id = STATE.officeSlots[i], c = cardObj(id);
   if (!c) return [];
   if (STATE.stunnedSlot === i) return ['Puesto stunneado: no produce.'];
-  const own = productionForSlot(i, info), out = cardOutput(id), level = STATE.unlockedSebas[id]?.level || 1, full = prod.factor ? prod.perSlot[i] / prod.factor : own * globalProductionMultiplier(info) * (1 + (careerStep()?.office || 0));
-  const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level} = ${num(out)} ◈/s`];
+  const own = productionForSlot(i, info), out = cardOutput(id), level = STATE.unlockedSebas[id]?.level || 1, full = own * globalProductionMultiplier(info) * (1 + (careerStep()?.office || 0));
+  const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level}${SELF_RATE[id] ? ` × ${num(SELF_RATE[id])} por su habilidad` : ''} = ${num(out)} ◈/s`];
   if (Math.abs(own - out) > 0.005) lines.push(`Puesto (vecinos, celda, comida, habilidades): ×${num(own / out)} = ${num(own)} ◈/s`);
   if (own && Math.abs(full - own) > 0.005) lines.push(`Toda la Oficina (sinergias, cartas globales, categoría): ×${num(full / own)} = ${num(full)} ◈/s`);
-  lines.push(prod.factor === 1 ? `Suma al saldo: ${num(full)} ◈/s` : prod.factor ? `${isShiftOpen() ? 'Reloj detenido' : 'Fuera de jornada'} ×${num(prod.factor)}: suma ${num(full * prod.factor)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
+  lines.push(prod.factor ? `Suma al saldo: ${num(full)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
   return lines;
 }
 // Cada COPIES_PER_LEVEL copias repetidas la carta sube un nivel; la barra muestra cuánto falta.
@@ -361,14 +373,16 @@ function globalProductionMultiplier(info) {
   if (hasAssigned('61')) m *= 1.18;
   if (hasAssigned('56')) { const low = STATE.officeSlots.filter(id => id && ['Común','Poco Común'].includes(cardObj(id)?.rarity)).length; m *= 1 + 0.04 * low; }
   if (hasAssigned('57')) m *= 1 + 0.01 * Math.min(25, Object.keys(STATE.unlockedSebas).length);
+  m *= 1 + roomSum('office');
+  if (boonIs('horas') && isShiftOpen()) m *= 1.25;
+  if (STATE.shredBoost > 0) m *= 1.5;
   if (STATE.callBuffTime > 0) m *= 1.5;
   if (STATE.callDebuffTime > 0) m *= 0.5;
   return m;
 }
-// Cuánto rinde la Oficina en este momento: plena en jornada, 20% fuera de ella, nada durante un corte o en pausa.
+// La Oficina rinde siempre lo que dicen las cartas, haya jornada o no; solo se detiene en pausa o durante un corte de luz.
 function productionPhaseFactor() {
-  if (gamePaused || STATE.phase === 'SOCKET_MINIGAME') return 0;
-  return isShiftOpen() && !isClockHeld() ? 1 : CONFIG.economy.idleProductionRate;
+  return gamePaused || STATE.phase === 'SOCKET_MINIGAME' ? 0 : 1;
 }
 /* Única fuente de verdad: lo que devuelve total es lo que tick() acredita por segundo
    y lo que muestran la cabecera, la Oficina y cada escritorio. */
@@ -378,7 +392,7 @@ function officeProduction(info = synergyInfo()) {
   const full = base.reduce((a, b) => a + b, 0);
   return { perSlot: base.map(v => v * factor), total: full * factor, full, factor };
 }
-// Ritmo pleno (de jornada): lo usan gastos y premios, que no dependen del momento.
+// Ritmo pleno, aunque haya un corte: lo usan gastos y premios.
 function getProductionPerSecond() { return officeProduction().full; }
 // Plus de sueldo por categoría: [multiplicador de ventanilla, extra sobre la producción de la Oficina].
 const CAREER = [
@@ -406,7 +420,7 @@ function setupMultiplier() {
 // La jornada arranca en 30 s y crece con los días trabajados, la silla y el café. Tope: 3 minutos.
 function durationForDay() {
   const worked = Math.max(1, Number(STATE.telemetry?.totalDaysWorked) || 1), t = CONFIG.pace;
-  return Math.min(t.maxDay, t.firstDay + t.perDay * (worked - 1) + t.perTier * (STATE.setup.silla + STATE.setup.cafe) + (hasAssigned('08') ? 5 : 0) + (hasAssigned('86') ? 6 : 0) + (hasAssigned('19') && STATE.setup.cafe <= 2 ? 8 : 0));
+  return Math.min(t.maxDay, t.firstDay + t.perDay * (worked - 1) + t.perTier * (STATE.setup.silla + STATE.setup.cafe) + roomSum('seconds') + (boonIs('cafe') ? 12 : 0) + (hasAssigned('08') ? 5 : 0) + (hasAssigned('86') ? 6 : 0) + (hasAssigned('19') && STATE.setup.cafe <= 2 ? 8 : 0));
 }
 function foodBreakDuration() {
   const r = clamp(Number(STATE.setup.arroz) || 0, 0, 3), p = clamp(Number(STATE.setup.pollo) || 0, 0, 3), a = clamp(Number(STATE.setup.arvejas) || 0, 0, 3);
@@ -420,6 +434,7 @@ function costFor(key) {
   let c = u.base * Math.pow(CONFIG.economy.serverCostGrowth, n) * Math.pow(CONFIG.economy.serverGlobalGrowth, U);
   if (isFinalJump) c *= CONFIG.economy.serverFinalTierMultiplier;
   const cuts = [];
+  if (boonIs('proveedores')) cuts.push(.15);
   if (hasAssigned('24') && u.category === 'tech') cuts.push(.10);
   if (hasAssigned('52') && u.category === 'tech' && hasAssigned('18')) {
     const elf = STATE.officeSlots.indexOf('52'), claus = STATE.officeSlots.indexOf('18');
@@ -485,7 +500,7 @@ function resetSaveFinal() { stopAmbient(); const volume = STATE.settings; STATE 
    Un "expediente" es lo que paga hoy un acierto con el equipo y la categoría actuales. */
 const GRACE_DAYS = 5;
 const CALL_END_CHANCE = 0.15;
-function caseValue() { return CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier(); }
+function caseValue() { return CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * (1 + roomSum('desk')); }
 function inGrace() { return (Number(STATE.stats.daysPlayed) || 0) < GRACE_DAYS; }
 // Multa positiva: en los primeros días es la fija de siempre; después, varios expedientes.
 function fineFor(cases, early) { return inGrace() ? early : Math.max(early, Math.round(caseValue() * cases)); }
@@ -503,7 +518,7 @@ function dayBills({ estimate = false } = {}) {
   const quota = dayQuota(played, duration), late = !estimate && STATE.dailyHits < quota;
   const upgrades = totalSetupUpgrades(), cases = Math.min(BILLS.fixedCases, 2 + 0.25 * upgrades) * played * (late ? BILLS.lateFee : 1);
   const raw = [['Viáticos', unit * cases * 2 / (2 + 0.25 * upgrades)], ['Luz e internet', unit * cases * 0.25 * upgrades / (2 + 0.25 * upgrades)], ['Expensas de la Oficina', passive * BILLS.officeShare]];
-  const sum = raw.reduce((t, i) => t + i[1], 0), k = sum ? Math.min(1, (passive + tickets) * BILLS.incomeCap / sum) : 0;
+  const sum = raw.reduce((t, i) => t + i[1], 0), k = sum ? Math.min(1, (passive + tickets) * BILLS.incomeCap / sum) * (boonIs('moratoria') ? .5 : 1) : 0;
   const items = raw.map(([name, v]) => [name, Math.floor(v * k)]).filter(i => i[1] > 0);
   return { grace: false, items, total: items.reduce((t, i) => t + i[1], 0), quota, late, passive: Math.round(passive) };
 }
