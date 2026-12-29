@@ -2,7 +2,7 @@
 
 const SAVE_KEY = 'seba_into_the_office_save_v1';
 const TAB_SAVE_KEY = 'seba_into_the_office_ui_v2';
-const APP_VERSION = '0.1.3';
+const APP_VERSION = '0.2';
 const ART = './assets/art/';
 const CARD_ART_DIR = './cartas/';
 const DEV_PASSWORD = 'talkowskideveloper';
@@ -33,7 +33,8 @@ const CONFIG = {
   rarityColors: { common: '#a8b4bc', uncommon: '#63c98a', rare: '#5e9ff2', epic: '#bd83ee', legendary: '#f1c65c' },
   pace: { firstDay: 30, perDay: 6, perTier: 3, maxDay: 180, studentDeadline: 10 },
   economy: {
-    productionScale: 0.4,     // producción de las cartas
+    productionScale: 0.3,     // producción de las cartas
+    ticketProductionSeconds: 3, // cada acierto paga además estos segundos de Oficina
     idleProductionRate: 0.2,  // fuera de la jornada la Oficina rinde al 20%
     authorityRate: 0.04,
     graduateRate: 0.18,
@@ -42,8 +43,6 @@ const CONFIG = {
     serverFinalTierMultiplier: 4.5,
     socketPenalty: 60,
     officeSlots: { baseCost: 500, growth: 1.45, max: 10 },
-    synergyBonus: { 'Back-Up': 0.06, 'Breaking Badski': 0.06, 'DC': 0.08, 'Judíos': 0.08, 'Lantern Team': 0.08, 'FDDERECHO': 0.08, 'S3B4stIAn': 0.08, 'El Creyente y la Creencia': 0.08, 'El Combo Perfecto': 0.08, 'Marvel': 0.08, 'Merry Christmaski': 0.08, 'Poke-Sebas': 0.08, 'Del Barrio': 0.08, 'Criaturas Mitológicas': 0.08, 'Villanos': 0.08, 'Aristocracia': 0.08 },
-    synergyTier1Bonus: { 'Back-Up': 0.03, 'Breaking Badski': 0.03, 'DC': 0.04, 'Judíos': 0.04, 'Lantern Team': 0.04, 'FDDERECHO': 0.04, 'S3B4stIAn': 0.04, 'El Creyente y la Creencia': 0.04, 'El Combo Perfecto': 0.04, 'Marvel': 0.04, 'Merry Christmaski': 0.04, 'Poke-Sebas': 0.04, 'Del Barrio': 0.04, 'Criaturas Mitológicas': 0.04, 'Villanos': 0.04, 'Aristocracia': 0.04 },
     authorityRequests: [
       'Blanqueo de clave institucional',
       'Alta de acceso administrativo',
@@ -53,8 +52,8 @@ const CONFIG = {
     ],
     authorityRejectedRequests: ['Pedido de resumen contable', 'Pedido de cierre de Pilagá'],
     packs: {
-      regular: { base: 120, growth: 1.15, cap: 900, label: 'Sobre Regular' },
-      special: { base: 800, growth: 1.12, cap: 3500, label: 'Sobre Especial' },
+      regular: { base: 120, growth: 1.15, cap: 2500, label: 'Sobre Regular' },
+      special: { base: 800, growth: 1.12, cap: 9000, label: 'Sobre Especial' },
       coffee: { base: 260, growth: 1.14, cap: 1200, label: 'Sobre de Taza / Skin' }
     }
   },
@@ -68,31 +67,47 @@ const CONFIG = {
     'S3B4stIAn': ['21', '32', '40'],
     'El Creyente y la Creencia': ['02', '55', '42'],
     'El Combo Perfecto': ['54', '05', '04', '49'],
-    'Marvel': ['30', '53', '38'],
+    'Marvel': ['30', '33', '38', '53', '63', '64'],
     'Merry Christmaski': ['18', '52'],
     'Poke-Sebas': ['43', '16', '57'],
-    'Del Barrio': ['58', '59', '02', '01', '48', '50'],
+    'Del Barrio': ['58', '59', '02', '01', '48'],
     'Criaturas Mitológicas': ['15', '45', '43', '11', '16', '47', '52'],
-    'Villanos': ['33', '53', '38', '36', '31', '14', '56'],
-    'Aristocracia': ['25', '26', '34']
+    'Villanos': ['33', '53', '38', '36', '31', '14', '56', '66'],
+    'Aristocracia': ['25', '26', '34'],
+    'Dios o el Diablo': ['76', '42', '36', '17'],
+    'El Mañana': ['24', '86'],
+    'Trifásico': ['22', '21', '23'],
+    'La Gran N': ['46', '47'],
+    'Me siento cúbico': ['67', '68', '69'],
+    'Oriental': ['78', '77'],
+    'Hogwarts': ['84', '85'],
+    'Mala Influencia': ['58', '59', '81', '79', '80']
   },
   synergyDescriptions: {
-    'Back-Up': '2/2 cartas en puestos activos: red de respaldo administrativo. El Seba Platinum protege la racha mensual y el de Diamante sostiene el turno.',
-    'Lantern Team': '2 integrantes: Grado 1 (+4% producción). 4/4 conectados: Grado 2 (+8%). La voluntad verde acelera la recarga del Anillo.',
-    'Judíos': '2 integrantes: Grado 1 (+4%). 28 y 29 adyacentes: Grado 2 (+8% y -5% en sobres). Seba-Slots aporta 1/3 permanente al desbloquearse.',
-    'FDDERECHO': '2 integrantes: Grado 1 (+4%). 6/6 conectados: Grado 2 (+8%). La facción convierte antigüedad, gremio y jerarquía en rendimiento.',
-    'Breaking Badski': '2/2 conectados: Grado 2 (+6%). La primera sanción diaria se archiva y prepara un bonus para el próximo rechazo correcto.',
-    'DC': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%) y cada tercer acierto consecutivo potencia el combo.',
-    'S3B4stIAn': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%). El trío combina automatización, ciberseguridad y dureza de diamante.',
-    'El Creyente y la Creencia': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%). Una fe inquebrantable en que el próximo sistema sí va a responder.',
-    'El Combo Perfecto': '2 integrantes: Grado 1 (+4%). 4/4 conectados: Grado 2 (+8%). Equilibrio entre escucha, militancia, gremio y balance ganador.',
-    'Marvel': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%). El multiverso atiende tickets para evitar el colapso de la ventanilla.',
-    'Merry Christmaski': '2/2 conectados: Grado 2 (+8%). Espíritu navideño, envoltorios de resoluciones y presupuestos con descuento.',
-    'Poke-Sebas': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%). Coleccioná, evolucioná y completá el álbum del Multiversovski.',
-    'Del Barrio': '2 integrantes: Grado 1 (+4%). 6/6 conectados: Grado 2 (+8%). Código de pasillo, freestyle y conocimiento práctico del kiosco.',
-    'Criaturas Mitológicas': '2 integrantes: Grado 1 (+4%). 7/7 conectados: Grado 2 (+8%). Fauna fantástica adaptada al ecosistema administrativo del CEA.',
-    'Villanos': '2 integrantes: Grado 1 (+4%). 7/7 conectados: Grado 2 (+8%). Antihéroes y antagonistas que convierten el caos burocrático en producción.',
-    'Aristocracia': '2 integrantes: Grado 1 (+4%). 3/3 conectados: Grado 2 (+8%). Títulos nobiliarios, decretos y superioridad autoatribuida.'
+    'Back-Up': 'Red de respaldo administrativo: el Platinum protege la racha y el de Diamante sostiene el turno.',
+    'Lantern Team': 'La voluntad verde acelera la recarga del Anillo.',
+    'Judíos': 'Seba-Slots aporta 1/3 permanente al desbloquearse. Completa: -5% en sobres.',
+    'FDDERECHO': 'Antigüedad, gremio y jerarquía convertidas en rendimiento.',
+    'Breaking Badski': 'Completa: la primera sanción diaria se archiva y prepara un bonus para el próximo rechazo.',
+    'DC': 'Completa: cada tercer acierto consecutivo potencia el combo.',
+    'S3B4stIAn': 'Automatización, ciberseguridad y dureza de diamante.',
+    'El Creyente y la Creencia': 'Fe inquebrantable en que el próximo sistema sí va a responder.',
+    'El Combo Perfecto': 'Equilibrio entre escucha, militancia, gremio y balance ganador.',
+    'Marvel': 'El multiverso atiende tickets para evitar el colapso de la ventanilla.',
+    'Merry Christmaski': 'Espíritu navideño y presupuestos con descuento.',
+    'Poke-Sebas': 'Coleccioná, evolucioná y completá el álbum del Multiversovski.',
+    'Del Barrio': 'Código de pasillo, freestyle y calle de kiosco.',
+    'Criaturas Mitológicas': 'Fauna fantástica adaptada al ecosistema del CEA.',
+    'Villanos': 'Antagonistas que convierten el caos burocrático en producción.',
+    'Aristocracia': 'Títulos nobiliarios, decretos y superioridad autoatribuida.',
+    'Dios o el Diablo': 'El cielo, el infierno y la mesa de entradas firman el mismo expediente.',
+    'El Mañana': 'El Futurista y el viajero del tiempo ya saben cómo termina la jornada.',
+    'Trifásico': 'Tres fases y una sola térmica: código, sobrecarga y voltaje.',
+    'La Gran N': 'Fontanería y barriles de la vieja escuela.',
+    'Me siento cúbico': 'Expedientes en bloques de 16×16.',
+    'Oriental': 'Precisión, silencio y sellos de un solo trazo.',
+    'Hogwarts': 'Magia administrativa sin varita homologada.',
+    'Mala Influencia': 'La banda que tu legajo preferiría no conocer.'
   },
   upgrades: {
     silla: { label: 'Silla', category: 'tech', base: 180, tiers: ['Sin silla (parado)', 'Plástico blanca', 'Madera', 'Giratoria económica', 'Sillón de oficina', 'Sillón ejecutivo', 'Sillón Green Lantern'], benefit: '+3% ingresos por ticket y +3 s de duración de jornada por cada tier.' },
@@ -120,30 +135,30 @@ const CONFIG = {
     'Taza Seba-Slots': { body: '#5e451e', rim: '#f5c46b', badge: '#fff0a8' }
   },
   // Rates ajustados: las legendarias son un hallazgo excepcional.
-  regularOdds: [['Común', 60], ['Poco Común', 28], ['Raro', 9], ['Épico', 2.5], ['Legendario', 0.5]],
-  specialOdds: [['Raro', 75], ['Épico', 21], ['Legendario', 4]],
+  regularOdds: [['Común', 55], ['Poco Común', 29], ['Raro', 12], ['Épico', 3.4], ['Legendario', 0.6]],
+  specialOdds: [['Raro', 72], ['Épico', 23.5], ['Legendario', 4.5]],
   ticketBase: { hit: 16, minor: -8, major: -18, timeout: 15 },
   callEvents: [
     { id: 'bedelia', caller: 'Bedelía', text: 'Se colgó el acta de examen y hay 80 alumnos esperando la nota.', options: [
       { label: 'Recuperar el acta del backup', kind: 'ok', msg: 'El acta apareció entera. Bedelía te invita facturas.' },
-      { label: 'Que la carguen a mano', kind: 'bad_strong', penalty: 110, endChance: 0.3, msg: '80 alumnos en tu puerta.' },
-      { label: 'Probá reiniciar', kind: 'bad', penalty: 55, endChance: 0.3, msg: 'Reiniciaron el servidor equivocado.' } ] },
+      { label: 'Que la carguen a mano', kind: 'bad_strong', penalty: 110, msg: '80 alumnos en tu puerta.' },
+      { label: 'Probá reiniciar', kind: 'bad', penalty: 55, msg: 'Reiniciaron el servidor equivocado.' } ] },
     { id: 'tesoreria', caller: 'Tesorería', text: 'Nos llegó un mail pidiendo la clave del sistema de sueldos, ¿se la pasamos?', options: [
       { label: 'No responder y reportar phishing', kind: 'ok_bonus', bonus: 80, msg: 'Era phishing. Tesorería te paga el café.' },
-      { label: 'Pasale una clave vieja', kind: 'bad', penalty: 60, endChance: 0.3, msg: 'La clave vieja todavía funcionaba.' },
-      { label: 'Sí, si es urgente', kind: 'bad_strong', penalty: 120, endChance: 0.3, msg: 'Desaparecieron los aguinaldos.' } ] },
+      { label: 'Pasale una clave vieja', kind: 'bad', penalty: 60, msg: 'La clave vieja todavía funcionaba.' },
+      { label: 'Sí, si es urgente', kind: 'bad_strong', penalty: 120, msg: 'Desaparecieron los aguinaldos.' } ] },
     { id: 'profesor', caller: 'Profesor Gentile', text: 'El proyector del aula magna no prende y el congreso empieza ya.', options: [
       { label: 'Revisar la entrada HDMI y la zapatilla', kind: 'ok', msg: 'Estaba desenchufado. Aplausos.' },
-      { label: 'Comprá otro', kind: 'bad', penalty: 65, endChance: 0.3, msg: 'El Decano vio el presupuesto.' },
-      { label: 'No es mi sector', kind: 'bad_strong', penalty: 105, endChance: 0.3, msg: 'Era tu sector.' } ] },
+      { label: 'Comprá otro', kind: 'bad', penalty: 65, msg: 'El Decano vio el presupuesto.' },
+      { label: 'No es mi sector', kind: 'bad_strong', penalty: 105, msg: 'Era tu sector.' } ] },
     {
       id: 'zoppi',
       caller: 'Zoppi',
       text: 'Hay un error en la nota de compra, necesito hablar con tu superior.',
       options: [
         { label: 'Derivar a Ale', kind: 'ok', msg: 'Zoppi agradeció y Ale resolvió el tema. +Buff de ingresos ×1.5 por 20s.' },
-        { label: 'Vos no ultrajás a nadie', kind: 'bad_strong', penalty: 110, endChance: 0.5, msg: '¡Escándalo institucional! Penalización fuerte.' },
-        { label: 'Cortar llamado', kind: 'bad', penalty: 55, endChance: 0.5, msg: 'Zoppi volvió a llamar furioso.' }
+        { label: 'Vos no ultrajás a nadie', kind: 'bad_strong', penalty: 110, msg: '¡Escándalo institucional! Penalización fuerte.' },
+        { label: 'Cortar llamado', kind: 'bad', penalty: 55, msg: 'Zoppi volvió a llamar furioso.' }
       ]
     },
     {
@@ -152,8 +167,8 @@ const CONFIG = {
       text: 'Tengo que hacer modificaciones en el sistema, ¿Están los chicos?',
       options: [
         { label: 'Mandar mensaje a Fran', kind: 'ok', msg: 'Fran tomó el ticket al toque. +Buff de ingresos ×1.5 por 20s.' },
-        { label: 'Preguntarle a Ale', kind: 'bad', penalty: 50, endChance: 0.5, msg: 'Ale dijo que no lo molesten con esto.' },
-        { label: 'Intentar por tu cuenta', kind: 'bad_strong', penalty: 105, endChance: 0.5, msg: 'Tiraste el sistema abajo por 10 minutos.' }
+        { label: 'Preguntarle a Ale', kind: 'bad', penalty: 50, msg: 'Ale dijo que no lo molesten con esto.' },
+        { label: 'Intentar por tu cuenta', kind: 'bad_strong', penalty: 105, msg: 'Tiraste el sistema abajo por 10 minutos.' }
       ]
     },
     {
@@ -162,8 +177,8 @@ const CONFIG = {
       text: 'Vayan a revisar las aulas, ¡Ya!',
       options: [
         { label: 'Ya mismo nos acercamos', kind: 'ok', msg: 'Excelente predisposición. +Buff de ingresos ×1.5 por 20s.' },
-        { label: 'Preguntar dónde está Juanjo', kind: 'bad', penalty: 50, endChance: 0.5, msg: 'A Diaz no le gustó la respuesta.' },
-        { label: 'Después lo hacemos', kind: 'bad', penalty: 65, endChance: 0.5, msg: 'Diaz dejó una nota en el legajo.' }
+        { label: 'Preguntar dónde está Juanjo', kind: 'bad', penalty: 50, msg: 'A Diaz no le gustó la respuesta.' },
+        { label: 'Después lo hacemos', kind: 'bad', penalty: 65, msg: 'Diaz dejó una nota en el legajo.' }
       ]
     },
     {
@@ -171,7 +186,7 @@ const CONFIG = {
       caller: 'La interna',
       text: 'Ya podés pasar a retirar tu caja navideña.',
       options: [
-        { label: 'Retirar caja', kind: 'bad', penalty: 60, endChance: 0.5, msg: 'Era una trampa de auditoría.' },
+        { label: 'Retirar caja', kind: 'bad', penalty: 60, msg: 'Era una trampa de auditoría.' },
         { label: 'No festejo la navidad', kind: 'ok', msg: 'Respuesta diplomática perfecta. +Buff de ingresos ×1.5 por 20s.' },
         { label: 'Donar a un niño de la calle', kind: 'ok_bonus', bonus: 250, msg: '¡Buen corazón! +250 Sebacoins y buff ×1.5 por 20s.' }
       ]
@@ -182,21 +197,21 @@ const CONFIG = {
     ['02','Seba Contratado Día 30','Común','FDDERECHO','PASIVA','Llegando a Fin de Mes','Duplica su producción en el último tercio de la jornada (máx. 30 s) si no hubo errores.'],
     ['03','Seba Categoría 6','Común','FDDERECHO','PASIVA','Antigüedad Mínima','Aumenta +5% la recompensa de los tickets de blanqueo de clave.'],
     ['04','Seba Miembro de Apuba','Común','FDDERECHO','PASIVA','Respaldo Gremial','Reduce 10% las penalizaciones económicas por errores leves.'],
-    ['05','Seba Frente de Izquierda','Común','','PASIVA','Asamblea de Pasillo','Durante Jornada de Marcha incrementa +25% el pago de tickets urgentes.'],
-    ['06','Cobranski','Común','','PASIVA','Interés Punitorio','Suma +5 Sebacoins por cada ticket rechazado correctamente.'],
+    ['05','Seba Frente de Izquierda','Común','','PASIVA','Asamblea de Pasillo','Durante una auditoría sorpresa, cada acierto paga +25%.'],
+    ['06','Cobranski','Común','','PASIVA','Interés Punitorio','Cada rechazo correcto suma un cuarto de expediente extra.'],
     ['07','Seba Minion','Común','','PASIVA','Mano de Obra','Aumenta +5% la producción de los escritorios inmediatamente adyacentes.'],
     ['08','Seba Árbol','Común','','PASIVA','Oxígeno de Oficina','Extiende la jornada útil en 5 segundos.'],
-    ['09','Seba Duende','Común','','PASIVA','Suerte Chica','Aumenta ligeramente (+2%) la probabilidad de Poco Comunes en sobres regulares.'],
+    ['09','Seba Duende','Común','','PASIVA','Suerte Chica','+2 puntos de probabilidad de Poco Común en sobres regulares.'],
     ['10','Seba Mini Linterna Verde','Poco Común','Lantern Team','PASIVA','Chispita de Voluntad','Acelera +8% la recarga del Anillo de Linterna Verde.'],
     ['11','Seba Lentowski','Poco Común','','PASIVA','No voy a buscar cables','Producción -25%, pero es inmune a Tomacorrientes Sueltos.'],
-    ['12','Seba Agente del CEA','Poco Común','FDDERECHO','PASIVA','Trámite Express','Agiliza la gestión administrativa de correcciones SIU.'],
+    ['12','Seba Agente del CEA','Poco Común','FDDERECHO','PASIVA','Trámite Express','En las correcciones SIU llega con el DNI ya consultado y paga +12%.'],
     ['13','Seba Robin','Poco Común','DC','PASIVA','Fiel Escudero','Si está al lado de otra carta DC, duplica su propia producción base.'],
     ['14','El Seguino','Poco Común','DC','PASIVA','Pingüino de Ventanilla','Otorga +10% de Sebacoins extra en tickets derivados correctamente.'],
     ['15','Monkeyski Green','Poco Común','Lantern Team','PASIVA','Instinto Verde','Suma +10% de producción si el grupo Lantern Team está completo.'],
     ['16','Sebamón','Poco Común','','PASIVA','Evolución de Turno','Gana +15% de eficiencia tras completar 5 días trabajados.'],
     ['17','Seba Gusano Salvador','Poco Común','','ACTIVA','Túnel de Emergencia','Una vez por día, permite omitir un ticket complejo sin penalización.'],
-    ['18','Seba Mamá Claus','Épico','','PASIVA','Falsa Navidad','Durante La Falsa Navidad aplica 15% de descuento en sobres.'],
-    ['19','Seba Fremen','Poco Común','','PASIVA','Disciplina del Desierto','Permite trabajar sin penalización aunque no hayas mejorado el Café.'],
+    ['18','Seba Mamá Claus','Épico','','PASIVA','Falsa Navidad','La Falsa Navidad: del día 21 a fin de mes los sobres cuestan 15% menos.'],
+    ['19','Seba Fremen','Poco Común','','PASIVA','Disciplina del Desierto','Con Café nivel 3 o menos la jornada dura 8 s más; con mejor café, cada acierto paga +4%.'],
     ['20','Better Call Sebinski','Poco Común','Breaking Badski','PASIVA','Lo Arreglo con Ale','Perdona la primera penalización de cada jornada.'],
     ['21','Satura-Bot','Raro','','PASIVA','Sobrecarga Controlada','Aumenta +20% su producción, con fallas eléctricas algo más frecuentes.'],
     ['22','Selware','Raro','','PASIVA','Código Interno','Auto-detecta y marca un error de DNI en 1 de cada 4 tickets tras consultar el DNI.'],
@@ -213,18 +228,18 @@ const CONFIG = {
     ['33','Doom-Seba','Épico','','ACTIVA','Voluntad de Hierro','Durante 15 segundos duplica el valor de tickets resueltos, una vez por día.'],
     ['34','Seba Rey del CEA','Épico','FDDERECHO','PASIVA','Corona Institucional','Aplica multiplicador ×1.2 a la producción de todas las cartas FDDERECHO.'],
     ['35','Seba Linterna Verde (Edición Cómic)','Épico','Lantern Team','PASIVA','Viñeta Clásica','Acelera +20% la recarga del Anillo y acompaña al equipo Lantern.'],
-    ['36','Seba Ángel Caído','Épico','','PASIVA','Redención Laboral','Convierte tropiezos en resiliencia operativa durante la jornada.'],
+    ['36','Seba Ángel Caído','Épico','','PASIVA','Redención Laboral','Cada error del día suma +6% a los aciertos siguientes (máximo 24%).'],
     ['37','Seba Linterna Verde','Épico','Lantern Team','PASIVA','Fuerza de Voluntad','Acelera +25% la recarga del Anillo de Linterna Verde.'],
-    ['38','Sebirix Galactus','Épico','','PASIVA','Devorador de Tickets','Optimiza el flujo de expedientes de baja prioridad.'],
+    ['38','Sebirix Galactus','Épico','','PASIVA','Devorador de Tickets','Cada 30 segundos resuelve bien el expediente actual si es de un alumno.'],
     ['39','Seba de Oro','Legendario','','PASIVA','Estándar Dorado','Multiplica ×1.5 la producción de los escritorios adyacentes en Oficina.'],
     ['40','Seba de Diamante','Legendario','BACKUP','PASIVA','Inquebrantable','Otorga inmunidad a advertencias formales durante la primera mitad de jornada.'],
     ['41','Seba Platinum','Legendario','BACKUP','PASIVA','Copia de Seguridad','Salva una vez por mes la racha de 7 días de El Tucu.'],
     ['42','Sebagod','Legendario','','PASIVA','Omnisciencia del CEA','Auto-rechaza tickets con DNI inválido cada 15s y aplica ×1.25 global.'],
-    ['43','Seilong','Legendario','','PASIVA','Dragón de Sistemas','Duplica la recompensa de cada acierto en Eventos de Sistemas.'],
+    ['43','Seilong','Legendario','','PASIVA','Dragón de Sistemas','Duplica la recompensa de cada acierto al anotar eventos.'],
     ['44','Seba-Slots','Legendario','Judíos','PASIVA','Jackpot del CEA','Computa fijo como 1/3 de la sinergia Judíos sin ocupar escritorio.'],
     ['45','Cangrejo Sebastián','Poco Común','Criaturas Mitológicas','PASIVA','Pinza Administrativa','Reduce 10% el costo de Comer y de consumibles de energía. Suma +0.6 ◈/s si está adyacente a otra carta de Criaturas Mitológicas.'],
-    ['46','Mario "Seba" Bros','Poco Común','','PASIVA','Fontanería de Sistemas','Acelera 15% la resolución de Tomacorrientes Sueltos y otorga +15 ◈ extra al completarlo sin errores.'],
-    ['47','Sebakong','Raro','Criaturas Mitológicas','PASIVA','Barril de Expedientes','Cada cuatro tickets APROBAR correctos consecutivos otorga +22 ◈.'],
+    ['46','Mario "Seba" Bros','Poco Común','','PASIVA','Fontanería de Sistemas','Acelera 15% la resolución de Tomacorrientes Sueltos y suma un expediente extra al completarlo sin errores.'],
+    ['47','Sebakong','Raro','Criaturas Mitológicas','PASIVA','Barril de Expedientes','Cada cuatro aprobaciones correctas seguidas suman 1,2 expedientes extra.'],
     ['48','Jodinski','Raro','Del Barrio','PASIVA','Dijo Nadie Nunca','Una vez por jornada, reduce 50% la multa de un error leve cometido en ventanilla.'],
     ['49','Ganadoski','Legendario','FDDERECHO','PASIVA','Aura de Triunfador','Multiplica ×1.20 la producción de escritorios adyacentes y aumenta 8% la recompensa de DERIVAR.'],
     ['50','Jackskolski','Común','Del Barrio','PASIVA','Brindis de Viernes','Aumenta 40% su producción base durante los últimos 25 segundos de la jornada.'],
@@ -235,10 +250,46 @@ const CONFIG = {
     ['55','Testigo de Jehovinski','Común','El Creyente y la Creencia','PASIVA','¿Tenés un minuto para hablar del SIU?','Suma 4 segundos al plazo de respuesta de los tickets de ALUMNO.'],
     ['56','Seba Síndrome','Poco Común','Villanos','PASIVA','Cuando Todos Sean Categoría 1','Aumenta 4% la producción global por cada carta Común o Poco Común asignada en Oficina.'],
     ['57','Sebash Ketchum','Épico','Poke-Sebas','PASIVA','¡Atrapalos a Todos!','Aumenta 1% la producción global por cada carta única desbloqueada, hasta un máximo de 25%.'],
-    ['58','Hood Seba','Común','Del Barrio','PASIVA','Código de Esquina','Otorga +8 ◈ extra por cada ticket RECHAZAR resuelto correctamente.'],
-    ['59','MC Talkowski','Raro','Del Barrio','PASIVA','Freestyle de Ventanilla','Cada 3 aciertos consecutivos aumenta 10% el pago del siguiente ticket correcto.']
+    ['58','Hood Seba','Común','Del Barrio','PASIVA','Código de Esquina','Cada rechazo correcto suma 35% de un expediente extra.'],
+    ['59','MC Talkowski','Raro','Del Barrio','PASIVA','Freestyle de Ventanilla','Cada 3 aciertos consecutivos aumenta 10% el pago del siguiente ticket correcto.'],
+    ['60','Seba Albino','Raro','','PASIVA','Movilidad Táctica','Silla cuesta 12% menos y suma +10% de producción a los escritorios adyacentes.'],
+    ['61','Seba Budista','Legendario','','PASIVA','Iluminación Administrativa','Habilidades activas recargan 20% más rápido y multiplica ×1.18 la producción global.'],
+    ['62','Rey Seba Balduino IV','Épico','','PASIVA','Máscara de Hierro','Anula 1 advertencia formal por semana y suma +12% a los escritorios adyacentes.'],
+    ['63','Seba Cyclops','Poco Común','','PASIVA','Rayo Óptico de Auditoría','Auto-detecta errores de DNI en 1 de cada 6 tickets.'],
+    ['64','Seba Wolverine','Raro','','PASIVA','Factor de Curación','Reduce 25% la multa de un error grave o DNI falso, una vez por día.'],
+    ['65','Seba Libertario','Épico','','PASIVA','¡Afuera la Burocracia!','Multas por error -15% y +10% en tickets de derivación.'],
+    ['66','Seba Omni-Man','Raro','','PASIVA','¡Pensá, Seba!','Cada ticket sin error vale +18%; si fallás, la multa sube 5%.'],
+    ['67','Sebacraft','Épico','','PASIVA','Picando Expedientes','Cada 3 aprobaciones correctas suma un expediente y medio extra.'],
+    ['68','Creeperski','Raro','','ACTIVA','¡Ssss... BOOM!','Una vez por día despacha el ticket actual como acierto y consume 4 s del reloj.'],
+    ['69','Skeletoski','Común','','PASIVA','Huesos de Turno Noche','En los últimos 30 s cada acierto suma 30% de un expediente extra.'],
+    ['70','Seba MAGA','Común','','PASIVA','Make CEA Great Again','+6% en tickets aprobados con racha de 3 o más.'],
+    ['71','Sebob Esponja','Poco Común','','PASIVA','¡Estoy Listo!','El Anillo (acción rápida del escritorio) recarga 10% más rápido.'],
+    ['72','Patricio Estrelloski','Poco Común','','PASIVA','No es un trámite, es Patricio','Adyacente a Sebob Esponja, ambos ganan +15% de producción.'],
+    ['73','Sebastiana','Común','','PASIVA','Prolijidad Total','Reduce 8% la multa por error leve.'],
+    ['74','Seba Gamer 777','Raro','','PASIVA','Setup RGB','Teclado, Mouse y Mousepad cuestan 10% menos en El Cuartito.'],
+    ['75','Baby Sebix','Legendario','','PASIVA','Ternura de Ventanilla','Sobres 15% más baratos y +10% de chance de Rara o mejor.'],
+    ['76','Satanáski','Legendario','','PASIVA','Pacto con la Mesa de Entradas','Los tickets resueltos pagan ×1.30, pero aprobar un DNI falso duplica la multa.'],
+    ['77','Empleado Oriental','Común','','PASIVA','Precisión de Reloj','+5% de pago en blanqueos de clave.'],
+    ['78','Samuraiski','Raro','','PASIVA','Corte Limpio','+15% de pago en rachas de 5 aciertos seguidos o más.'],
+    ['79','Seba Fumeta','Épico','','PASIVA','Todo Tranki','+5 s al plazo de los alumnos y la pantalla no tiembla al equivocarte.'],
+    ['80','Seba Tussiwarrior','Raro','','PASIVA','Aura Rosa','+22% a su producción durante la primera mitad de la jornada.'],
+    ['81','Seba Adolescencia Difícil','Común','','PASIVA','Rebeldía Sin Causa','Cada rechazo correcto suma 30% de un expediente extra.'],
+    ['82','Seba Simpsons','Poco Común','','PASIVA','Amarillo de Oficina','+5% de Sebacoins al anotar eventos y auditorías sorpresa.'],
+    ['83','Patrick Sebinski','Poco Común','','PASIVA','Tarjeta de Presentación','+8% de recompensa en tickets de AUTORIDAD y derivaciones.'],
+    ['84','Seba "El sucio" Potter','Común','','PASIVA','Expecto Clave','+6% de pago en blanqueo de clave de ALUMNO.'],
+    ['85','Voldemorski','Raro','','PASIVA','El Que No Debe Ser Nombrado','+12% en tickets de DOCENTE; 15% de chance de ver la resolución junto con el DNI.'],
+    ['86','Seba Volviendo al Futuro','Raro','','PASIVA','88 Millas por Hora','La jornada dura 6 s más.']
   ]
 };
+
+// Bonus por grado. Completa = todas las cartas del grupo colocadas; la vecindad suma aparte (+6% por vecino).
+CONFIG.economy.synergyBonus = Object.fromEntries(Object.entries(CONFIG.synergies).map(([g, ids]) => [g, ids.length >= 6 ? 0.18 : ids.length >= 4 ? 0.12 : ids.length === 3 ? 0.08 : 0.05]));
+const synergyG2Count = total => Math.max(3, Math.floor(total / 2) + 1);
+for (const [group, required] of Object.entries(CONFIG.synergies)) {
+  const total = required.length, full = Math.round(CONFIG.economy.synergyBonus[group] * 100);
+  const rule = total === 2 ? `2/2 colocadas: Completa (+${full}%).` : total === 3 ? `2 colocadas: G1 (+${full / 2}%). 3/3: Completa (+${full}%).` : `2 colocadas: G1 (+${full / 2}%). ${synergyG2Count(total)}: G2 (+${full * .75}%). ${total}/${total}: Completa (+${full}%).`;
+  CONFIG.synergyDescriptions[group] = `${rule} ${CONFIG.synergyDescriptions[group]}`;
+}
 
 const CARD_LORE = {
   "01": "Se compró un silbato de plástico en el kiosco, se acomodó la gorra y ahora custodia la ventanilla como si fuera un puesto fronterizo. Si alguien se acerca sin DNI físico, ya tiene preparada la multa moral, la mirada juzgadora y el rechazo firmado antes de que terminen de decir \"buen día\".",
@@ -297,28 +348,46 @@ const CARD_LORE = {
   "40": "Tallado bajo la presión extrema de fin de mes y diez reclamos simultáneos. Es tan inquebrantable que te protege contra las advertencias formales de legajo durante toda la primera mitad del turno.",
   "41": "La póliza de seguro definitiva para tu carrera administrativa. Si un día terrible te arruina la racha de los 7 días de prueba de El Tucu, activa su copia de seguridad mensual y salva tu legajo en el último suspiro.",
   "42": "Sentado en el Olimpo con las piernas cruzadas, piel de mármol luminosa y barba profética, levantando dos dedos mientras sostiene la estrella de David. Su omnisciencia le permite rechazar automáticamente DNIs truchos y bendecir la oficina entera con un ×1.25 global.",
-  "43": "El legendario dragón de sistemas que sobrevuela un templo japonés a la noche con su cola luminosa. No solo impone respeto en la colección: cuando llega el minijuego de Eventos de Sistemas, duplica la recompensa de cada aviso anotado correctamente.",
+  "43": "El legendario dragón de sistemas que sobrevuela un templo japonés a la noche con su cola luminosa. No solo impone respeto en la colección: cuando llega el momento de anotar eventos, duplica la recompensa de cada aviso anotado correctamente.",
   "44": "El rey dorado del casino del CEA en glorioso 3D, rodeado de billetes, jamones, correos cayendo en cascada y buena compañía. Desbloquea la tragamonedas del piso y, por respeto puro, cuenta de forma permanente como 1/3 de la sinergia Judíos sin siquiera ocupar escritorio.",
-  "49": "Mientras medio piso revisa nervioso el calendario esperando el cierre de mes, él ya sabe cómo va a salir el balance y viene ganando por goleada. Resuelve derivaciones con una precisión envidiable, potencia a todos sus vecinos y se retira puntual a las 20:00."
+  "49": "Mientras medio piso revisa nervioso el calendario esperando el cierre de mes, él ya sabe cómo va a salir el balance y viene ganando por goleada. Resuelve derivaciones con una precisión envidiable, potencia a todos sus vecinos y se retira puntual a las 20:00.",
+  "60": "Se desliza por los pasillos con precisión envidiable y optimiza todo el piso.",
+  "61": "Medita levitando sobre la silla mientras el servidor suena como turbina.",
+  "62": "Máscara plateada impenetrable y calma absoluta aunque la fila llegue a la esquina.",
+  "63": "Visor rojo incluso con fluorescentes quemados. Escanea cada DNI a distancia.",
+  "64": "Tres biromes afiladas entre los nudillos. Si te mandás una macana grave, te banca el golpe.",
+  "65": "Agarra un marcador grueso, tacha tres requisitos y grita \"no hay plata para multas\".",
+  "66": "Bigote de acero. Te pregunta qué vas a tener después de 500 jornadas laborales.",
+  "67": "Ve el mundo entero en bloques de 16x16 con un pico de diamante en el bolsillo.",
+  "68": "Siseo bajito al lado del rack y boom: expediente resuelto con susto incluido.",
+  "69": "Se quedó tanto tiempo haciendo horas extras en el subsuelo que terminó en los huesos, literalmente. Igual no suelta el arco ni la planilla de pendientes.",
+  "70": "Gorra roja impecable y el discurso de \"en mi época el SIU no se caía nunca\".",
+  "71": "Nunca pierde la sonrisa ni con doce alumnos gritando a la vez.",
+  "72": "Pregunta si el SIU es un instrumento musical, pero al lado de Sebob rinde oro.",
+  "73": "La versión más ordenada y prolija del Multiversovski. Expedientes por color y etiquetas rectas.",
+  "74": "Jura que las luces LED aumentan los FPS de la planilla del SIU.",
+  "75": "Hasta Don Sebastiani se ablanda y le deja los sobres más baratos.",
+  "76": "Riquezas infinitas con letra chica infernal.",
+  "77": "Trabaja en silencio, sin mirar el reloj ni quejarse del aire. Precisión quirúrgica.",
+  "78": "Desenvaina el sello de \"APROBADO\" en un movimiento limpio y cero borrones.",
+  "79": "\"No te hagas la cabeza, hermano, el trámite sale igual.\"",
+  "80": "Lentes espejados y energía inexplicable a las 13:00 en punto.",
+  "81": "Flequillo en los ojos y auriculares a todo volumen. Disfruta como nadie decir que NO.",
+  "82": "Piel amarilla por luces LED baratas. Ya vivió este error de Pilagá en la temporada 8.",
+  "83": "Obsesionado con el gramaje del papel y la marca de agua de las resoluciones.",
+  "84": "Lentes torcidos, túnica con manchas de café y una birome sin tinta como varita.",
+  "85": "Nadie dice su apellido en los pasillos. Detecta firmas faltantes desde las sombras.",
+  "86": "Chaleco rojo y certeza de que a las 19:59 hay que caer un rayo sobre la térmica."
 };
 
 
-const CARD_SYNERGIES = {
-  '01':['Breaking Badski','Del Barrio'], '02':['FDDERECHO','El Creyente y la Creencia','Del Barrio'],
-  '03':['FDDERECHO'], '04':['FDDERECHO','El Combo Perfecto'], '05':['El Combo Perfecto'],
-  '10':['Lantern Team'], '11':['Criaturas Mitológicas'], '12':['FDDERECHO'], '13':['DC'],
-  '14':['DC','Villanos'], '15':['Lantern Team','Criaturas Mitológicas'], '16':['Poke-Sebas','Criaturas Mitológicas'],
-  '18':['Merry Christmaski'], '20':['Breaking Badski'], '21':['S3B4stIAn'], '25':['Aristocracia'],
-  '26':['Aristocracia'], '28':['Judíos'], '29':['Judíos'], '30':['Marvel'], '31':['DC','Villanos'],
-  '32':['S3B4stIAn'], '33':['Villanos'], '34':['FDDERECHO','Aristocracia'], '35':['Lantern Team'],
-  '36':['Villanos'], '37':['Lantern Team'], '38':['Marvel','Villanos'], '40':['Back-Up','S3B4stIAn'],
-  '41':['Back-Up'], '42':['El Creyente y la Creencia'], '43':['Poke-Sebas','Criaturas Mitológicas'],
-  '44':['Judíos'], '45':['Criaturas Mitológicas'], '47':['Criaturas Mitológicas'], '48':['Del Barrio'],
-  '49':['FDDERECHO','El Combo Perfecto'], '50':['Del Barrio'], '52':['Criaturas Mitológicas','Merry Christmaski'],
-  '53':['Marvel','Villanos'], '54':['El Combo Perfecto'], '55':['El Creyente y la Creencia'],
-  '56':['Villanos'], '57':['Poke-Sebas'], '58':['Del Barrio'], '59':['Del Barrio']
+const CARD_SYNERGIES = Object.fromEntries(CONFIG.cards.map(c => [c[0], Object.keys(CONFIG.synergies).filter(g => CONFIG.synergies[g].includes(c[0]))]));
+// prodBase de cada carta (antes de productionScale). Sube suave por rareza.
+const CARD_PRODUCTION = {
+  '01':1.5,'02':1.6,'03':1.7,'04':1.5,'05':1.6,'06':1.7,'07':1.5,'08':1.6,'09':1.7,'10':2.4,'11':2.5,'12':2.6,'13':2.7,'14':2.4,'15':2.5,'16':2.6,'17':2.7,'18':8.4,'19':2.4,'20':2.5,'21':4.7,'22':4.9,'23':5.1,'24':5.3,'25':4.7,'26':4.9,'27':5.1,'28':5.3,'29':4.7,'30':4.9,'31':5.1,'32':8.6,'33':8.8,'34':8.4,'35':8.6,'36':8.8,'37':8.4,'38':8.6,'39':14.0,'40':14.4,'41':14.8,'42':14.0,'43':14.4,'44':14.8,
+  '45':2.4,'46':2.6,'47':4.8,'48':4.5,'49':14.0,'50':1.4,'51':8.5,'52':2.5,'53':5.5,'54':1.5,'55':1.5,'56':2.7,'57':8.8,'58':1.6,'59':4.9,
+  '60':4.7,'61':14.5,'62':8.9,'63':2.5,'64':5.2,'65':8.6,'66':5.4,'67':8.7,'68':4.6,'69':1.5,'70':1.6,'71':2.6,'72':2.4,'73':1.6,'74':5.0,'75':13.8,'76':15.0,'77':1.7,'78':5.1,'79':8.2,'80':4.9,'81':1.5,'82':2.7,'83':2.8,'84':1.6,'85':5.3,'86':5.0
 };
-const CARD_PRODUCTION = {'45':2.4,'46':2.6,'47':4.8,'48':4.5,'49':14.0,'50':1.4,'51':8.5,'52':2.5,'53':5.5,'54':1.5,'55':1.5,'56':2.7,'57':8.8,'58':1.6,'59':4.9};
 
 const ALE_VERSE_LORE = {
   'Ale Leto II':'El emperador gusano de la oficina; conoce todos los planes con siglos de anticipación.',
@@ -334,9 +403,9 @@ const ALE_VERSE_LORE = {
 const CARD_BY_ID = Object.fromEntries(CONFIG.cards.map(c => {
   const id = c[0], num = Number(id);
   return [id, {
-    id, num, name: c[1], rarity: c[2], synergies: CARD_SYNERGIES[id] || (c[3] ? [c[3]] : []), group: (CARD_SYNERGIES[id] || (c[3] ? [c[3]] : []))[0] || '', type: c[4], skill: c[5], ability: c[5], abilityType: c[4],
+    id, num, name: c[1], rarity: c[2], synergies: CARD_SYNERGIES[id], group: CARD_SYNERGIES[id][0] || '', type: c[4], skill: c[5], ability: c[5], abilityType: c[4],
     description: c[6], desc: CARD_LORE[id] || c[6],
-    stats: { production: Math.round((CARD_PRODUCTION[id] || CONFIG.rarityBase[c[2]] || 1) * CONFIG.economy.productionScale * 100) / 100, levelGrowth: 0.15, rarity: c[2], synergy: (CARD_SYNERGIES[id] || (c[3] ? [c[3]] : [])).join(' · ') || 'Sin sinergia' },
+    stats: { production: Math.round((CARD_PRODUCTION[id] || CONFIG.rarityBase[c[2]] || 1) * CONFIG.economy.productionScale * 100) / 100, levelGrowth: 0.15, rarity: c[2], synergy: CARD_SYNERGIES[id].join(' · ') || 'Sin sinergia' },
     rarityClass: CONFIG.rarityClass[c[2]] || 'common'
   }];
 }));
@@ -346,9 +415,9 @@ const INITIAL_STATE = {
   sebacoins: 0, totalSebacoinsThisMonth: 0, totalSebacoinsLifetime: 0, seniorityPoints: 0, category: 0,
   tucuStatus: 'LOCKED', tucuTrialDaysStreak: 0, hasPhoneCalled: false, pendingTucu: false, phonePurchasedDay: null, hasStartedDay: false,
   dailyWarnings: 0, dailyErrors: 0, dailyHits: 0, streakHits: 0, approvedStreak: 0, dailyNetSebacoins: 0, dailyPenaltyForgiven: false,
-  jodinskiUsedDay: 0, zenUsedDay: 0, zenActiveTime: 0, thanosLastUsedDay: -99, mcTalkowskiPending: false,
+  dailyPassive: 0, galactusCooldown: 0, jodinskiUsedDay: 0, zenUsedDay: 0, zenActiveTime: 0, thanosLastUsedDay: -99, mcTalkowskiPending: false,
   timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, derivedSeen: {}, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
-  gusanoUsedDay: 0, spiderArmedDay: 0, spiderUsedToday: false, electricCooldownDay: 0, autoRejectCooldown: 0, cyberCooldown: 0,
+  gusanoUsedDay: 0, creeperUsedDay: 0, wolverineUsedDay: 0, balduinoWeek: 0, packPity: 0, spiderArmedDay: 0, spiderUsedToday: false, electricCooldownDay: 0, autoRejectCooldown: 0, cyberCooldown: 0,
   foodBreakUsedDay: 0, foodBreakRemaining: 0, cerealBars: 0, cerealBarsPurchased: 0,
   setup: { silla: 0, teclado: 0, mouse: 0, mousepad: 0, monitor: 0, parlantes: 0, cafe: 0, arroz: 0, pollo: 0, arvejas: 0, telefono: 0, anillo: 0 },
   unlockedSebas: {}, officeSlots: Array(2).fill(null), officeExpansion: 0, stunnedSlot: null,
@@ -384,6 +453,7 @@ function mergeState(base, src) {
   }
   return base;
 }
+const PITY_LIMIT = 60; // sobre que garantiza Legendaria
 function migrateState(raw) {
   const s = mergeState(clone(INITIAL_STATE), raw || {});
   if (!Array.isArray(s.officeSlots)) s.officeSlots = Array(2).fill(null);
@@ -421,17 +491,22 @@ function migrateState(raw) {
   s.unlockedTabs['Sala de Servidores'] = !!(s.unlockedTabs['Sala de Servidores'] ?? (played >= 2 || day >= 3 || Object.values(s.setup || {}).some(v => Number(v) > 0)));
   s.unlockedTabs['El Kiosco'] = !!(s.unlockedTabs['El Kiosco'] ?? (played >= 3 || day >= 4 || Object.values(s.packPurchases || {}).some(v => Number(v) > 0) || Object.keys(s.unlockedSebas).length > 0));
   if (!s.pendingPackSpin || typeof s.pendingPackSpin !== 'object') s.pendingPackSpin = null;
+  // Partidas 0.1.x: la apertura pendiente era de un solo sobre.
+  if (s.pendingPackSpin && !Array.isArray(s.pendingPackSpin.items)) s.pendingPackSpin = { type: s.pendingPackSpin.type, items: [s.pendingPackSpin], startedAt: s.pendingPackSpin.startedAt, duration: s.pendingPackSpin.duration };
+  s.packPity = clamp(Math.floor(Number(s.packPity) || 0), 0, PITY_LIMIT - 1);
   s.deferredSystemEvent = !!s.deferredSystemEvent;
   if (s.currentTicket && s.currentTicket.role === 'ALUMNO') {
     const baseLimit = CONFIG.pace.studentDeadline;
-    const ownsDeadlineBonus = Array.isArray(s.officeSlots) && s.officeSlots.includes('55') && !!s.unlockedSebas?.['55'];
-    const limit = baseLimit + (ownsDeadlineBonus ? 4 : 0) + (Number(s.setup.cafe) >= 3 ? 2 : 0);
+    const limit = baseLimit + Object.entries({ '55': 4, '79': 5 }).reduce((a, [id, sec]) => a + (s.officeSlots.includes(id) && s.unlockedSebas?.[id] ? sec : 0), 0) + (Number(s.setup.cafe) >= 3 ? 2 : 0);
     if (!(Number(s.currentTicket.responseTimeLimit) > 0 && Number(s.currentTicket.responseTimeLimit) <= limit + 8)) s.currentTicket.responseTimeLimit = limit;
     if (!Number.isFinite(Number(s.currentTicket.responseTimeRemaining))) s.currentTicket.responseTimeRemaining = s.currentTicket.responseTimeLimit;
     s.currentTicket.responseTimeRemaining = clamp(Number(s.currentTicket.responseTimeRemaining), 0, Number(s.currentTicket.responseTimeLimit));
   }
   s.tutorialFlags = Object.assign(clone(INITIAL_STATE.tutorialFlags), s.tutorialFlags || {});
-  s.settings = { sound: s.settings?.sound !== false };
+  // Volumen en dos canales; una partida vieja silenciada arranca en 0.
+  const muted = s.settings?.sound === false && s.settings?.music === undefined;
+  const level = (v, def) => Number.isFinite(Number(v)) && v !== null && v !== undefined ? clamp(Number(v), 0, 1) : muted ? 0 : def;
+  s.settings = { sound: true, music: level(s.settings?.music, .45), sfx: level(s.settings?.sfx, .8) };
   s.avatarMood = 'work'; s.avatarMoodTime = 0; s.lookbackQuote = '';
   s.schemaVersion = APP_VERSION; s.saveVersion = APP_VERSION;
   // Sin farmeo offline: no se calcula ni acredita tiempo con el juego cerrado.
@@ -477,6 +552,7 @@ let prestigeCelebration = false, prestigeCelebrationTimer = null;
 let ticketStampFx = null, ticketStampTimer = null, lastHoverSfx = 0;
 let collectionFilter = 'Todas', collectionSynergyFilter = 'Todas', collectionSearch = '';
 let selectedSebId = null;
+let packQty = 1, packSummary = null, collectionOwnFilter = 'Todas';
 let activeCardModal = null, activeReveal = null, revealIsDuplicate = false, cupReveal = null;
 let eventSummaryModal = false, tucuModal = false, welcomeModal = !STATE.onboardingSeen, tutorialModal = false, saveToolsModal = false;
 let resetConfirmStage = 0, prestigeConfirmOpen = false, helpModal = STATE.pendingHelp || null;
@@ -485,8 +561,7 @@ let activeCallEvent = null, callCountdown = 72;
 let toastTimer = null, lookbackTimer = null, bubbles = [], bubbleId = 0, eventNextSpawn = 0, eventLastPaint = 0;
 let socketReturnPhase = 'IDLE_BETWEEN_DAYS', socketCountdown = 62;
 let ringLastPaint = 0, saveClock = 0, lastFrame = 0, activeWireSource = null, wirePointerState = null;
-let audioContext = null, noiseSource = null, noiseGain = null;
-let packSpinTimer = null, rouletteSoundTimer = null, rouletteAudioStartedAt = 0;
+let packSpinTimer = null, rouletteSoundTimer = null;
 let holoDelegationBound = false;
 let stageFlashClass = '', stageShakeActive = false;
 
@@ -501,7 +576,7 @@ function owns(id) { return !!(STATE.unlockedSebas[id] && (STATE.unlockedSebas[id
 function hasAssigned(id) { return STATE.officeSlots.includes(String(id)) && owns(String(id)); }
 function currentDaySerial() { return (Math.max(1, Number(STATE.month) || 1) - 1) * 31 + Math.max(1, Number(STATE.day) || 1); }
 // 10 s fijos; llamadas, cortes de luz y eventos pausan el plazo.
-function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + (hasAssigned('55') ? 4 : 0); }
+function studentTicketTimeLimit() { return CONFIG.pace.studentDeadline + deadlineCardBonus(); }
 function hasStudentDeadline(ticket) { return !!ticket && ticket.role === 'ALUMNO'; }
 function studentDeadlineProtectionHint() {
   if (hasAssigned('17') && STATE.gusanoUsedDay !== STATE.day) return 'Seba Gusano Salvador está asignado y puede rescatar este caso una vez por día.';
@@ -511,7 +586,21 @@ function studentDeadlineProtectionHint() {
 }
 function isSebaSlotsOpen() { return sebaSlotsOpen && owns(SEBA_SLOTS_ID); }
 // Las presentaciones modales (sobres y Seba-Slots) pausan reloj, llamadas y tomacorrientes.
-function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || cupReveal || isSebaSlotsOpen()); }
+function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || packSummary || cupReveal || isSebaSlotsOpen()); }
+// Tope global a los descuentos acumulados de multas, sobres y setup.
+const DISCOUNT_CAP = 0.45;
+const discounted = (amount, cuts) => amount * Math.max(1 - DISCOUNT_CAP, cuts.reduce((keep, cut) => keep * (1 - cut), 1));
+// Cartas asignadas que suman segundos al plazo de los alumnos.
+const DEADLINE_CARDS = { '55': 4, '79': 5 };
+const deadlineCardBonus = () => Object.entries(DEADLINE_CARDS).reduce((a, [id, s]) => a + (hasAssigned(id) ? s : 0), 0);
+const weekSerial = () => Math.floor((currentDaySerial() - 1) / 7) + 1;
+// Rey Balduino anula una advertencia por semana.
+function addWarning() {
+  if (hasAssigned('62') && STATE.balduinoWeek !== weekSerial()) { STATE.balduinoWeek = weekSerial(); toast('Rey Balduino IV anuló la advertencia de la semana.'); return; }
+  STATE.dailyWarnings++;
+}
+const fakeDni = t => !!t && t.type !== 'AUTORIDAD' && !t.isDeriveCase && t.type !== 'GRADUADO_MAIL_CREATE' && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero);
+
 function officeSlotPrice() {
   const bought = Math.max(0, STATE.officeSlots.length - 2);
   return Math.round(CONFIG.economy.officeSlots.baseCost * Math.pow(CONFIG.economy.officeSlots.growth, bought));
@@ -551,13 +640,13 @@ function spawnJuice(text, cls = 'good', xPct = 42, yPct = 45) {
 }
 function triggerStageJuice(ok) {
   stageFlashClass = ok ? 'stage-flash-ok' : 'stage-flash-err';
-  stageShakeActive = !ok;
+  stageShakeActive = !ok && !hasAssigned('79');
   const st = document.querySelector('.desk-stage');
   if (st) {
     st.classList.remove('stage-flash-ok', 'stage-flash-err', 'stage-shake');
     void st.offsetWidth;
     st.classList.add(stageFlashClass);
-    if (!ok) st.classList.add('stage-shake');
+    if (stageShakeActive) st.classList.add('stage-shake');
     setTimeout(() => st.classList.remove('stage-flash-ok', 'stage-flash-err', 'stage-shake'), 380);
   }
 }
@@ -583,79 +672,162 @@ function neighbors(i, len) {
   return out;
 }
 
-/* Sinergias con Grados de Activación */
+/* Sinergias: el grado depende solo de cuántas cartas únicas del grupo están colocadas
+   (Seba-Slots #44 cuenta en Judíos sin ocupar puesto). level: 0 inactiva · 1 G1 · 2 Completa · 1.5 G2 */
 function synergyInfo() {
   const slots = STATE.officeSlots, active = [], tier1 = [], activeMembers = [], details = {};
-  const bonusMap = CONFIG.economy.synergyBonus, t1Map = CONFIG.economy.synergyTier1Bonus;
+  const bonusMap = CONFIG.economy.synergyBonus;
   let bonus = 0;
   for (const [group, required] of Object.entries(CONFIG.synergies)) {
-    const presentIds = required.filter(id => id === '44' ? owns('44') : slots.includes(id));
+    const presentIds = required.filter(id => id === SEBA_SLOTS_ID ? owns(id) : slots.includes(id) && owns(id));
     const count = presentIds.length, total = required.length;
-    let level = 0;
-    if (count === total) {
-      if (group === 'Judíos') {
-        const i = slots.indexOf('28'), j = slots.indexOf('29');
-        if (i >= 0 && j >= 0 && neighbors(i, slots.length).includes(j)) { level = 2; activeMembers.push(i, j); }
-        else level = 1;
-      } else {
-        const indices = required.map(id => slots.indexOf(id)).filter(x => x >= 0);
-        const seen = new Set([indices[0]]), q = [indices[0]];
-        while (q.length) {
-          const at = q.shift();
-          for (const n of neighbors(at, slots.length)) if (indices.includes(n) && !seen.has(n)) { seen.add(n); q.push(n); }
-        }
-        level = seen.size === indices.length ? 2 : 1;
-        if (level === 2) activeMembers.push(...indices);
-      }
-    } else if (count >= 2 && total > 2) {
-      level = 1;
-    }
-    if (level === 2) { active.push(group); bonus += bonusMap[group] || 0; }
-    else if (level === 1) { tier1.push(group); bonus += t1Map[group] || 0; }
-    details[group] = { level, count, total, required, presentIds };
+    const level = count === total ? 2 : total >= 4 && count >= synergyG2Count(total) ? 1.5 : count >= 2 ? 1 : 0;
+    const value = bonusMap[group] * (level === 2 ? 1 : level === 1.5 ? .75 : level === 1 ? .5 : 0);
+    if (level === 2) { active.push(group); activeMembers.push(...presentIds.map(id => slots.indexOf(id)).filter(i => i >= 0)); }
+    else if (level) tier1.push(group);
+    bonus += value;
+    details[group] = { level, count, total, required, presentIds, value, label: level === 2 ? 'COMPLETA' : level === 1.5 ? 'G2' : level === 1 ? 'G1' : 'INACTIVA' };
   }
   return { active, tier1, activeMembers: [...new Set(activeMembers)], bonus, bonusMap, details };
 }
 
-function productionForSlot(i) {
+// Cartas que potencian a las de al lado: id -> bonus.
+const ADJ_BOOSTS = { '39': .5, '49': .2, '07': .05, '60': .10, '62': .12 };
+const PAIR_BOOST = { '71': '72', '72': '71' };
+// Potenciadores que recibe el puesto i desde sus vecinos.
+function boostsFor(i) {
+  const id = STATE.officeSlots[i];
+  if (!id) return [];
+  return neighbors(i, STATE.officeSlots.length).map(j => STATE.officeSlots[j]).filter(Boolean).flatMap(from => {
+    const out = [];
+    if (ADJ_BOOSTS[from]) out.push({ from, pct: ADJ_BOOSTS[from] });
+    if (PAIR_BOOST[id] === from) out.push({ from, pct: .15 });
+    return out;
+  });
+}
+// Por qué una carta rinde más en su puesto, en palabras. Alimenta la flechita verde de la Oficina.
+function benefitsFor(i, info) {
+  const id = STATE.officeSlots[i];
+  if (!id || STATE.stunnedSlot === i) return [];
+  const c = cardObj(id), name = x => cardObj(x).name, pct = v => `+${Math.round(v * 100)}%`, out = [];
+  const near = neighbors(i, STATE.officeSlots.length).map(j => STATE.officeSlots[j]).filter(Boolean);
+  const inShift = STATE.phase === 'DAY_ACTIVE';
+  for (const b of boostsFor(i)) out.push(`${name(b.from)} está mejorando esta carta (${pct(b.pct)})`);
+  for (const x of near) {
+    const shared = cardObj(x).synergies.filter(g => c.synergies.includes(g));
+    if (shared.length) out.push(`Sinergia ${shared[0]}: al lado de ${name(x)} (${pct(NEIGHBOR_BONUS)})`);
+  }
+  for (const [group, d] of Object.entries(info.details)) {
+    if (d.value && d.presentIds.includes(id)) out.push(`Sinergia ${group} ${d.level === 2 ? 'completa' : d.label}: ${pct(d.value)} a toda la Oficina`);
+  }
+  if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) out.push(`${name('34')} mejora a FDDERECHO (+20%)`);
+  if (hasAssigned('42')) out.push(`${name('42')} mejora toda la Oficina (+25%)`);
+  if (hasAssigned('61')) out.push(`${name('61')} mejora toda la Oficina (+18%)`);
+  if (hasAssigned('56')) out.push(`${name('56')} potencia la Oficina por cada carta común o poco común`);
+  if (hasAssigned('57')) out.push(`${name('57')} potencia la Oficina por tus cartas distintas`);
+  const own = (ok, text) => { if (ok) out.push(`Su habilidad está activa: ${text}`); };
+  own(id === '13' && near.some(x => cardObj(x).synergies.includes('DC')), 'al lado de una carta DC (×2)');
+  own(id === '15' && info.active.includes('Lantern Team'), 'Lantern Team completa (+10%)');
+  own(id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / OFFICE_COLS) === Math.floor(i / OFFICE_COLS) && j !== i), 'tiene compañía en la fila (+10%)');
+  own(id === '45' && near.some(x => cardObj(x).synergies.includes('Criaturas Mitológicas')), 'criaturas mitológicas al lado');
+  own(id === '50' && inShift && STATE.timeRemaining <= Math.min(25, durationForDay() / 3), 'final de la jornada (+40%)');
+  own(id === '80' && inShift && STATE.timeRemaining > durationForDay() / 2, 'primera mitad de la jornada (+22%)');
+  own(id === '02' && inShift && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0, 'cierre sin errores (×2)');
+  return out;
+}
+// Producción propia del puesto, sin los multiplicadores globales.
+function productionForSlot(i, info = synergyInfo()) {
   const id = STATE.officeSlots[i];
   if (!id || STATE.stunnedSlot === i) return 0;
   const c = cardObj(id), owned = STATE.unlockedSebas[id];
   if (!c || !owned) return 0;
-  let mod = 1;
-  mod *= (1 + NEIGHBOR_BONUS * affinity(i)) * (1 + (OFFICE_CELLS[i]?.bonus || 0));
+  const near = neighbors(i, STATE.officeSlots.length).map(j => STATE.officeSlots[j]).filter(Boolean);
+  const inShift = STATE.phase === 'DAY_ACTIVE';
+  let mod = (1 + NEIGHBOR_BONUS * affinity(i)) * (1 + (OFFICE_CELLS[i]?.bonus || 0));
+  for (const b of boostsFor(i)) mod *= 1 + b.pct;
   if (c.id === '11') mod *= 0.75;
   if (c.id === '21') mod *= 1.20;
-  if (c.id === '13' && neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] && cardObj(STATE.officeSlots[j])?.synergies.includes('DC'))) mod *= 2;
-  if (c.id === '15' && synergyInfo().active.includes('Lantern Team')) mod *= 1.10;
+  if (c.id === '13' && near.some(x => cardObj(x)?.synergies.includes('DC'))) mod *= 2;
+  if (c.id === '15' && info.active.includes('Lantern Team')) mod *= 1.10;
   if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) mod *= 1.20;
-  if (neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] === '49')) mod *= 1.20;
-  if (c.id === '50' && STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= Math.min(25, durationForDay() / 3)) mod *= 1.40;
+  if (c.id === '50' && inShift && STATE.timeRemaining <= Math.min(25, durationForDay() / 3)) mod *= 1.40;
+  if (c.id === '80' && inShift && STATE.timeRemaining > durationForDay() / 2) mod *= 1.22;
   if (c.id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / OFFICE_COLS) === Math.floor(i / OFFICE_COLS) && j !== i)) mod *= 1.10;
-  if (neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] === '39')) mod *= 1.50;
-  if (c.id === '07' && neighbors(i, STATE.officeSlots.length).some(j => STATE.officeSlots[j] && j !== i)) mod *= 1.05;
   if (STATE.setup.arroz > 0 && STATE.setup.pollo > 0) mod *= 1.15;
   if (STATE.setup.arvejas > 0) mod *= 1.05;
-  if (c.id === '02' && STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0) mod *= 2;
-  const mythicalAdjacency = c.id === '45' ? neighbors(i, STATE.officeSlots.length).filter(j => STATE.officeSlots[j] && cardObj(STATE.officeSlots[j])?.synergies.includes('Criaturas Mitológicas')).length * 0.6 : 0;
-  return ((c.stats?.production || CARD_PRODUCTION[c.id] || CONFIG.rarityBase[c.rarity] || 1) * (owned.level || 1) * mod) + mythicalAdjacency;
+  if (c.id === '02' && inShift && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0) mod *= 2;
+  const mythicalAdjacency = c.id === '45' ? near.filter(x => cardObj(x)?.synergies.includes('Criaturas Mitológicas')).length * 0.6 : 0;
+  return (c.stats.production * (owned.level || 1) * mod) + mythicalAdjacency;
 }
-function getProductionPerSecond() {
-  let sum = 0;
-  for (let i = 0; i < STATE.officeSlots.length; i++) sum += productionForSlot(i);
-  sum *= 1 + synergyInfo().bonus;
-  sum *= 1 + 0.05 * (STATE.seniorityPoints || 0);
-  if (hasAssigned('42')) sum *= 1.25;
-  if (hasAssigned('56')) { const low = STATE.officeSlots.filter(id => id && ['Común','Poco Común'].includes(cardObj(id)?.rarity)).length; sum *= 1 + 0.04 * low; }
-  if (hasAssigned('57')) sum *= 1 + 0.01 * Math.min(25, Object.keys(STATE.unlockedSebas).length);
-  if (STATE.callBuffTime > 0) sum *= 1.5;
-  if (STATE.callDebuffTime > 0) sum *= 0.5;
-  return sum;
+// Lo que genera la carta por sí sola: su valor de nivel 1 por el nivel (3 copias repetidas = 1 nivel).
+const COPIES_PER_LEVEL = 3;
+function cardOutput(id) { return (cardObj(id)?.stats.production || 0) * (STATE.unlockedSebas[id]?.level || 1); }
+const num = v => Number(v || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
+// La cuenta del puesto i paso a paso; el último renglón es lo que entra al saldo por segundo.
+function productionBreakdown(i, info = synergyInfo(), prod = officeProduction(info)) {
+  const id = STATE.officeSlots[i], c = cardObj(id);
+  if (!c) return [];
+  if (STATE.stunnedSlot === i) return ['Puesto stunneado: no produce.'];
+  const own = productionForSlot(i, info), out = cardOutput(id), level = STATE.unlockedSebas[id]?.level || 1, full = prod.factor ? prod.perSlot[i] / prod.factor : own * globalProductionMultiplier(info) * (1 + (careerStep()?.office || 0));
+  const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level} = ${num(out)} ◈/s`];
+  if (Math.abs(own - out) > 0.005) lines.push(`Puesto (vecinos, celda, comida, habilidades): ×${num(own / out)} = ${num(own)} ◈/s`);
+  if (own && Math.abs(full - own) > 0.005) lines.push(`Toda la Oficina (sinergias, cartas globales, categoría): ×${num(full / own)} = ${num(full)} ◈/s`);
+  lines.push(prod.factor === 1 ? `Suma al saldo: ${num(full)} ◈/s` : prod.factor ? `Fuera de jornada ×${num(prod.factor)}: suma ${num(full * prod.factor)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
+  return lines;
 }
-function categoryMultiplier() {
-  if (STATE.tucuStatus === 'TRIAL' && STATE.category === 1) return 1.15;
-  return ({ 0: 1, 7: 1.25, 6: 1.35, 5: 1.45, 4: 1.6, 3: 1.75, 2: 1.9, 1: 2.1 }[STATE.category] || 1);
+// Cada COPIES_PER_LEVEL copias repetidas la carta sube un nivel; la barra muestra cuánto falta.
+function levelProgress(id) {
+  const o = STATE.unlockedSebas[id], have = (Math.max(1, o?.copies || o?.count || 1) - 1) % COPIES_PER_LEVEL, level = o?.level || 1;
+  return { level, have, left: COPIES_PER_LEVEL - have };
 }
+function levelBar(id) {
+  const p = levelProgress(id), text = `${p.left === 1 ? 'Falta 1 copia' : `Faltan ${p.left} copias`} para el Nivel ${p.level + 1}`;
+  return `<span class="lv-bar" role="img" aria-label="Nivel ${p.level}. ${text}" title="${text}"><b>Nv ${p.level}</b><span class="lv-track">${Array.from({ length: COPIES_PER_LEVEL }, (_, i) => `<i class="${i < p.have ? 'on' : ''}"></i>`).join('')}</span><small>${p.have}/${COPIES_PER_LEVEL}</small></span>`;
+}
+function globalProductionMultiplier(info) {
+  let m = (1 + info.bonus) * (1 + 0.05 * (STATE.seniorityPoints || 0));
+  if (hasAssigned('42')) m *= 1.25;
+  if (hasAssigned('61')) m *= 1.18;
+  if (hasAssigned('56')) { const low = STATE.officeSlots.filter(id => id && ['Común','Poco Común'].includes(cardObj(id)?.rarity)).length; m *= 1 + 0.04 * low; }
+  if (hasAssigned('57')) m *= 1 + 0.01 * Math.min(25, Object.keys(STATE.unlockedSebas).length);
+  if (STATE.callBuffTime > 0) m *= 1.5;
+  if (STATE.callDebuffTime > 0) m *= 0.5;
+  return m;
+}
+// Cuánto rinde la Oficina en este momento: plena en jornada, 20% fuera de ella, nada durante un corte o en pausa.
+function productionPhaseFactor() {
+  if (gamePaused || STATE.phase === 'SOCKET_MINIGAME') return 0;
+  return isShiftOpen() ? 1 : CONFIG.economy.idleProductionRate;
+}
+/* Única fuente de verdad: lo que devuelve total es lo que tick() acredita por segundo
+   y lo que muestran la cabecera, la Oficina y cada escritorio. */
+function officeProduction(info = synergyInfo()) {
+  const k = globalProductionMultiplier(info) * (1 + (careerStep()?.office || 0)), factor = productionPhaseFactor();
+  const base = STATE.officeSlots.map((_, i) => productionForSlot(i, info) * k);
+  const full = base.reduce((a, b) => a + b, 0);
+  return { perSlot: base.map(v => v * factor), total: full * factor, full, factor };
+}
+// Ritmo pleno (de jornada): lo usan gastos y premios, que no dependen del momento.
+function getProductionPerSecond() { return officeProduction().full; }
+// Plus de sueldo por categoría: [multiplicador de ventanilla, extra sobre la producción de la Oficina].
+const CAREER = [
+  { key: 'TRIAL', short: 'Transitoria', desk: 1.15, office: 0.03 },
+  { key: 7, short: 'Cat. 7', desk: 1.25, office: 0.05 }, { key: 6, short: 'Cat. 6', desk: 1.35, office: 0.08 },
+  { key: 5, short: 'Cat. 5', desk: 1.45, office: 0.11 }, { key: 4, short: 'Cat. 4', desk: 1.6, office: 0.15 },
+  { key: 3, short: 'Cat. 3', desk: 1.75, office: 0.19 }, { key: 2, short: 'Cat. 2', desk: 1.9, office: 0.24 },
+  { key: 1, short: 'Cat. 1', desk: 2.1, office: 0.30 }
+];
+function careerStep() {
+  if (STATE.tucuStatus === 'LOCKED') return null;
+  const key = STATE.tucuStatus === 'TRIAL' ? 'TRIAL' : STATE.category;
+  return CAREER.find(c => c.key === key) || null;
+}
+const careerText = c => `+${Math.round((c.desk - 1) * 100)}% ventanilla · +${Math.round(c.office * 100)}% Oficina`;
+function renderCareerLadder() {
+  const now = careerStep(), at = CAREER.indexOf(now);
+  return `<ol class="career-ladder" aria-label="Plus de sueldo por categoría">${CAREER.map((c, i) => `<li class="${i === at ? 'on' : i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''}><b>${c.short}</b><span>+${Math.round((c.desk - 1) * 100)}%</span><small>Oficina +${Math.round(c.office * 100)}%</small></li>`).join('')}</ol>`;
+}
+function categoryMultiplier() { return careerStep()?.desk || 1; }
 function setupMultiplier() {
   const s = STATE.setup;
   return 1 + 0.03 * s.silla + 0.025 * s.teclado + 0.025 * s.mouse + 0.02 * s.mousepad + 0.03 * s.monitor + 0.02 * s.parlantes + 0.025 * s.cafe + 0.02 * s.arroz + 0.025 * s.pollo + 0.02 * (s.arvejas || 0);
@@ -663,7 +835,7 @@ function setupMultiplier() {
 // La jornada arranca en 30 s y crece con los días trabajados, la silla y el café. Tope: 3 minutos.
 function durationForDay() {
   const worked = Math.max(1, Number(STATE.telemetry?.totalDaysWorked) || 1), t = CONFIG.pace;
-  return Math.min(t.maxDay, t.firstDay + t.perDay * (worked - 1) + t.perTier * (STATE.setup.silla + STATE.setup.cafe) + (hasAssigned('08') ? 5 : 0));
+  return Math.min(t.maxDay, t.firstDay + t.perDay * (worked - 1) + t.perTier * (STATE.setup.silla + STATE.setup.cafe) + (hasAssigned('08') ? 5 : 0) + (hasAssigned('86') ? 6 : 0) + (hasAssigned('19') && STATE.setup.cafe <= 2 ? 8 : 0));
 }
 function foodBreakDuration() {
   const r = clamp(Number(STATE.setup.arroz) || 0, 0, 3), p = clamp(Number(STATE.setup.pollo) || 0, 0, 3), a = clamp(Number(STATE.setup.arvejas) || 0, 0, 3);
@@ -676,86 +848,37 @@ function costFor(key) {
   const nextTier = n + 1, isFinalJump = nextTier === u.tiers.length - 1 && u.tiers.length >= 4;
   let c = u.base * Math.pow(CONFIG.economy.serverCostGrowth, n) * Math.pow(CONFIG.economy.serverGlobalGrowth, U);
   if (isFinalJump) c *= CONFIG.economy.serverFinalTierMultiplier;
-  if (hasAssigned('24') && u.category === 'tech') c *= 0.9;
+  const cuts = [];
+  if (hasAssigned('24') && u.category === 'tech') cuts.push(.10);
   if (hasAssigned('52') && u.category === 'tech' && hasAssigned('18')) {
     const elf = STATE.officeSlots.indexOf('52'), claus = STATE.officeSlots.indexOf('18');
-    if (elf >= 0 && claus >= 0 && neighbors(elf, STATE.officeSlots.length).includes(claus)) c *= 0.9;
+    if (neighbors(elf, STATE.officeSlots.length).includes(claus)) cuts.push(.10);
   }
-  if (hasAssigned('45') && u.category === 'food') c *= 0.9;
-  return Math.max(1, Math.round(c));
+  if (hasAssigned('45') && u.category === 'food') cuts.push(.10);
+  if (hasAssigned('60') && key === 'silla') cuts.push(.12);
+  if (hasAssigned('74') && ['teclado', 'mouse', 'mousepad'].includes(key)) cuts.push(.10);
+  return Math.max(1, Math.round(discounted(c, cuts)));
 }
 
-function playRarityRevealSfx(rarity) {
-  if (STATE.settings?.sound === false) return;
-  if (rarity === 'Legendario') { playLegendaryFanfare(); return; }
-  const kind = ({ 'Común':'reveal-common', 'Poco Común':'reveal-uncommon', 'Raro':'reveal-rare', 'Épico':'reveal-epic' })[rarity] || 'reveal-common';
-  playSfx(kind);
+function packCuts() {
+  const cuts = [];
+  if (hasAssigned('29')) cuts.push(.10);
+  if (synergyInfo().active.includes('Judíos')) cuts.push(.05);
+  if (hasAssigned('75')) cuts.push(.15);
+  if (hasAssigned('18') && STATE.day >= 21) cuts.push(.15);
+  return cuts;
 }
-function playLegendaryFanfare() {
-  if (STATE.settings?.sound === false) return;
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-    if (!audioContext) audioContext = new Ctx();
-    if (audioContext.state === 'suspended') audioContext.resume();
-    const now = audioContext.currentTime;
-    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
-    notes.forEach((freq, i) => {
-      const start = now + i * 0.16;
-      [1, 2].forEach((harmonic, h) => {
-        const osc = audioContext.createOscillator(), gain = audioContext.createGain();
-        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(freq * harmonic, start);
-        osc.frequency.exponentialRampToValueAtTime(freq * harmonic * 1.015, start + 0.24);
-        gain.gain.setValueAtTime(0.0001, start);
-        gain.gain.exponentialRampToValueAtTime(h === 0 ? 0.045 : 0.012, start + 0.035);
-        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.48);
-        osc.connect(gain); gain.connect(audioContext.destination); osc.start(start); osc.stop(start + 0.5);
-      });
-    });
-    const chordStart = now + 0.82;
-    [523.25, 659.25, 783.99, 1046.5].forEach(freq => {
-      const osc = audioContext.createOscillator(), gain = audioContext.createGain();
-      osc.type = 'triangle'; osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, chordStart);
-      gain.gain.exponentialRampToValueAtTime(0.055, chordStart + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.0001, chordStart + 1.35);
-      osc.connect(gain); gain.connect(audioContext.destination); osc.start(chordStart); osc.stop(chordStart + 1.4);
-    });
-  } catch (e) {}
-}
-function startRouletteSound() {
-  stopRouletteSound();
-  if (STATE.settings?.sound === false) return;
-  let last = -1, lastAt = 0;
-  const follow = now => {
-    if (!STATE.pendingPackSpin || STATE.settings?.sound === false) return;
-    const track = document.getElementById('roulette-track'), item = track?.querySelector('.roulette-item');
-    if (item) {
-      const x = -new DOMMatrixReadOnly(getComputedStyle(track).transform).m41 + track.parentElement.clientWidth / 2;
-      const index = Math.floor(x / (item.offsetWidth + 10));
-      if (index !== last) {
-        if (last >= 0 && now - lastAt > 35) {
-          const slow = clamp((now - lastAt) / 320, 0, 1); // más grave y fuerte al frenar
-          try { if (audioContext) { sfxTone(1250 - slow * 620, 0, 0.045, 'square', 0.018 + slow * 0.03); sfxNoise(0, 0.025, 0.03 + slow * 0.03, 4200); } } catch (e) {}
-          lastAt = now;
-        }
-        last = index;
-      }
-    }
-    rouletteSoundTimer = requestAnimationFrame(follow);
-  };
-  playSfx('pack-open'); // además deja listo el contexto de audio
-  rouletteSoundTimer = requestAnimationFrame(follow);
-}
-function stopRouletteSound() { cancelAnimationFrame(rouletteSoundTimer); rouletteSoundTimer = null; }
-
-function packPrice(type) {
+// Precio de abrir qty sobres seguidos: cada uno paga el escalado que le toca; los gratis no encarecen.
+function packPrice(type, qty = 1) {
   const p = CONFIG.economy.packs[type]; if (!p) return Infinity;
-  if (STATE.freePacks?.[type] > 0) return 0;
-  const count = Math.max(0, Number(STATE.packPurchases?.[type]) || 0);
-  let price = Math.min(p.cap, Math.round(p.base * Math.pow(p.growth, count)));
-  if (hasAssigned('29')) price = Math.round(price * 0.9);
-  if (synergyInfo().active.includes('Judíos')) price = Math.round(price * 0.95);
-  return price;
+  let free = Number(STATE.freePacks?.[type]) || 0, count = Math.max(0, Number(STATE.packPurchases?.[type]) || 0), total = 0;
+  const cuts = packCuts();
+  for (let k = 0; k < qty; k++) {
+    if (free > 0) { free--; continue; }
+    total += Math.round(discounted(Math.min(p.cap, Math.round(p.base * Math.pow(p.growth, count))), cuts));
+    count++;
+  }
+  return total;
 }
 function cerealBarPrice() { const base = Math.min(360, Math.round(85 * Math.pow(1.10, STATE.cerealBarsPurchased || 0))); return hasAssigned('45') ? Math.max(1, Math.round(base * 0.9)) : base; }
 function prestigeThreshold(points = STATE.seniorityPoints) { return Math.round(8500 * Math.pow(1.55, Math.max(0, Number(points) || 0))); }
@@ -766,122 +889,6 @@ function adaptiveDocumentErrorProb() { return clamp(0.22 + (STATE.telemetry?.tot
 function adaptiveSpecialProb() { return clamp(0.12 + (STATE.telemetry?.totalDaysWorked || 1) * 0.010, 0.12, 0.34); }
 function accuracyRate() { const arr = STATE.telemetry?.recentResults || []; return arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0.7; }
 function adaptiveRewardMultiplier() { return clamp(0.95 + (accuracyRate() - 0.65) * 0.6, 0.85, 1.25); }
-
-/* Audio sintetizado mejorado */
-function startAmbient() {
-  if (STATE.settings?.sound === false || STATE.phase !== 'DAY_ACTIVE' || (STATE.setup.parlantes || 0) >= 1 || noiseSource) return;
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-    if (!audioContext) audioContext = new Ctx(); if (audioContext.state === 'suspended') audioContext.resume();
-    const len = audioContext.sampleRate * 2, buffer = audioContext.createBuffer(1, len, audioContext.sampleRate), data = buffer.getChannelData(0);
-    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.14;
-    const src = audioContext.createBufferSource(); src.buffer = buffer; src.loop = true;
-    const filter = audioContext.createBiquadFilter(); filter.type = 'lowpass'; filter.frequency.value = 900;
-    const gain = audioContext.createGain(); gain.gain.value = 0.0002;
-    src.connect(filter); filter.connect(gain); gain.connect(audioContext.destination); src.start();
-    noiseSource = src; noiseGain = gain;
-  } catch (e) {}
-}
-function stopAmbient() {
-  if (noiseSource) { try { noiseSource.stop(); noiseSource.disconnect(); } catch (e) {} noiseSource = null; }
-  if (noiseGain) { try { noiseGain.disconnect(); } catch (e) {} noiseGain = null; }
-}
-/* Efectos con cuerpo: notas con deslizamiento + ruido filtrado, todo sintetizado. */
-let sfxBus = null, sfxNoiseBuffer = null;
-function sfxOut() {
-  if (!sfxBus) { sfxBus = audioContext.createDynamicsCompressor(); sfxBus.connect(audioContext.destination); }
-  return sfxBus;
-}
-function sfxTone(freq, at = 0, dur = 0.12, type = 'square', peak = 0.04, to = 0) {
-  const t = audioContext.currentTime + at, osc = audioContext.createOscillator(), gain = audioContext.createGain();
-  osc.type = type; osc.frequency.setValueAtTime(freq, t);
-  if (to) osc.frequency.exponentialRampToValueAtTime(to, t + dur);
-  gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(peak, t + 0.008); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(gain); gain.connect(sfxOut()); osc.start(t); osc.stop(t + dur + 0.02);
-}
-function sfxNoise(at = 0, dur = 0.12, peak = 0.05, from = 2000, to = 0) {
-  if (!sfxNoiseBuffer) {
-    sfxNoiseBuffer = audioContext.createBuffer(1, audioContext.sampleRate, audioContext.sampleRate);
-    const data = sfxNoiseBuffer.getChannelData(0); for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  const t = audioContext.currentTime + at, src = audioContext.createBufferSource(), filter = audioContext.createBiquadFilter(), gain = audioContext.createGain();
-  src.buffer = sfxNoiseBuffer; filter.type = 'bandpass'; filter.Q.value = 0.9; filter.frequency.setValueAtTime(from, t);
-  if (to) filter.frequency.exponentialRampToValueAtTime(to, t + dur);
-  gain.gain.setValueAtTime(0.0001, t); gain.gain.exponentialRampToValueAtTime(peak, t + 0.01); gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(filter); filter.connect(gain); gain.connect(sfxOut()); src.start(t); src.stop(t + dur + 0.02);
-}
-const sfxArp = (notes, step, dur, type, peak, at = 0) => notes.forEach((f, i) => sfxTone(f, at + i * step, dur, type, peak));
-const sfxSparkle = (at, n = 8) => { for (let i = 0; i < n; i++) sfxTone(1800 + Math.random() * 2200, at + i * 0.045, 0.09, 'sine', 0.02); };
-const sfxBoom = (at = 0) => { sfxTone(150, at, 0.45, 'sine', 0.16, 42); sfxNoise(at, 0.25, 0.08, 400, 90); };
-const sfxCoins = (at = 0, n = 3) => { for (let i = 0; i < n; i++) { const t = at + i * 0.07; sfxTone(988, t, 0.06, 'square', 0.03); sfxTone(1319, t + 0.05, 0.16, 'square', 0.03); } };
-const JUICE_SFX = {
-  // Casos bien resueltos: monedas que suben de tono con la racha.
-  success: () => { const up = 1 + Math.min(8, STATE.streakHits || 0) * 0.05; sfxTone(523 * up, 0, 0.09, 'triangle', 0.07); sfxTone(784 * up, 0.07, 0.09, 'triangle', 0.07); sfxTone(1047 * up, 0.14, 0.22, 'square', 0.035); sfxCoins(0.18, 2); },
-  derive: () => { sfxNoise(0, 0.22, 0.05, 700, 3200); sfxArp([523, 659, 880], 0.07, 0.12, 'triangle', 0.06, 0.08); sfxCoins(0.3, 1); },
-  reject: () => { sfxBoom(); sfxArp([392, 523, 659], 0.07, 0.1, 'square', 0.03, 0.09); sfxCoins(0.3, 1); },
-  error: () => { sfxTone(196, 0, 0.18, 'sawtooth', 0.05, 110); sfxTone(147, 0.14, 0.28, 'sawtooth', 0.05, 80); },
-  stamp: () => { sfxTone(180, 0.05, 0.12, 'sine', 0.12, 55); sfxNoise(0.05, 0.07, 0.09, 900); },
-  // Sobres
-  'pack-open': () => { sfxNoise(0, 0.32, 0.12, 1200, 6000); sfxNoise(0.14, 0.18, 0.08, 3500, 800); sfxTone(220, 0.05, 0.45, 'sawtooth', 0.025, 880); sfxSparkle(0.3, 5); },
-  'roulette-stop': () => { sfxBoom(); sfxTone(1319, 0.02, 0.5, 'triangle', 0.08); sfxTone(1976, 0.05, 0.5, 'sine', 0.04); },
-  'reveal-common': () => { sfxNoise(0, 0.08, 0.06, 2500); sfxArp([523, 659], 0.09, 0.18, 'triangle', 0.07); },
-  'reveal-uncommon': () => { sfxNoise(0, 0.1, 0.07, 2500); sfxArp([523, 659, 784], 0.08, 0.2, 'triangle', 0.07); sfxSparkle(0.24, 4); },
-  'reveal-rare': () => { sfxBoom(); sfxArp([523, 659, 784, 1047], 0.08, 0.26, 'square', 0.035); sfxSparkle(0.3, 9); },
-  'reveal-epic': () => { sfxTone(110, 0, 0.5, 'sawtooth', 0.04, 440); sfxBoom(0.42); sfxArp([440, 554, 659, 880, 1109], 0.07, 0.34, 'square', 0.035, 0.45); sfxArp([880, 1109, 1319], 0, 0.7, 'triangle', 0.035, 0.82); sfxSparkle(0.6, 14); },
-  'card-new': () => { sfxArp([1047, 1319, 1568, 2093], 0.06, 0.16, 'sine', 0.05); },
-  // Premios
-  win: () => { sfxArp([659, 784, 988, 1319], 0.08, 0.18, 'square', 0.035); sfxCoins(0.32, 6); sfxSparkle(0.4, 8); },
-  'win-small': () => sfxCoins(0, 2),
-  prize: () => { sfxBoom(); sfxArp([523, 784, 1047], 0.1, 0.3, 'square', 0.035, 0.05); sfxCoins(0.35, 5); }
-};
-function playSfx(kind) {
-  if (STATE.settings?.sound === false) return;
-  try {
-    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
-    if (!audioContext) audioContext = new Ctx(); if (audioContext.state === 'suspended') audioContext.resume();
-    const patterns = {
-      success: [620, 840, 1120],
-      derive: [520, 680, 780],
-      error: [220, 160],
-      paper: [470],
-      reject: [350, 290],
-      arrival: [510, 720],
-      pack: [490, 700, 960, 1240],
-      'roulette-start': [180, 260, 340, 420, 510, 620],
-      'roulette-tick': [740, 520],
-      'reveal-common': [520],
-      'reveal-uncommon': [540, 680],
-      'reveal-rare': [620, 780, 940],
-      'reveal-epic': [440, 660, 880, 1100],
-      ring: [880, 1180, 1480],
-      call: [660, 480, 660, 480],
-      stun: [190, 120, 95],
-      food: [540, 620],
-      door: [280, 360, 520],
-      fridge: [740, 620, 480],
-      stamp: [210, 150, 820],
-      drag: [440],
-      drop: [620, 790],
-      swap: [520, 740, 920],
-      hover: [980],
-      prestige: [520, 660, 790, 1040, 1320]
-    };
-    if (JUICE_SFX[kind]) { JUICE_SFX[kind](); return; }
-    let at = audioContext.currentTime;
-    for (const freq of (patterns[kind] || [440])) {
-      const osc = audioContext.createOscillator(), gain = audioContext.createGain();
-      osc.type = kind === 'error' || kind === 'stun' ? 'sawtooth' : kind === 'ring' ? 'sine' : 'square';
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.0001, at);
-      const peak = kind === 'hover' ? 0.004 : kind === 'fridge' || kind === 'drag' ? 0.014 : 0.026;
-      gain.gain.exponentialRampToValueAtTime(peak, at + 0.012);
-      gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
-      osc.connect(gain); gain.connect(audioContext.destination); osc.start(at); osc.stop(at + 0.12);
-      at += 0.09;
-    }
-  } catch (e) {}
-}
-function toggleSound() { STATE.settings.sound = !STATE.settings.sound; save(); if (STATE.settings.sound) { playSfx('success'); startAmbient(); } else stopAmbient(); render(); toast(STATE.settings.sound ? 'Sonido activado.' : 'Sonido silenciado.'); }
 
 /* Motor Pixel-Art estilizado según sprites de Seba */
 
@@ -900,7 +907,9 @@ function sebaSvgV05(mood = 'work', hasRing = false, ringActive = false) {
   const label = { work: 'trabajando', cheer: 'festejando', lookback: 'mirando preocupado', coffee: 'tomando café', idle: 'descansando', sleep: 'dormido' }[pose];
   const ring = hasRing ? `<span class="seba-ring-pixel ${ringActive ? 'active' : ''}" aria-label="Anillo de Linterna Verde">◆</span>` : '';
   const zzz = pose === 'sleep' ? '<span class="seba-sleep-z">Zz</span>' : '';
-  return `<img class="seba-pixel-sprite state-${frame || pose}" src="${ART}seba/${stance}-${frame || pose}.png" alt="Seba ${label}">${zzz}${ring}`;
+  // Sentado se duerme de espaldas, como trabaja: la silla queda delante y no flota de frente.
+  const src = stance === 'sentado' && !frame && pose === 'sleep' ? 'ui/seba-dormido' : `seba/${stance}-${frame || pose}`;
+  return `<img class="seba-pixel-sprite state-${frame || pose}" src="${ART}${src}.png" alt="Seba ${label}">${zzz}${ring}`;
 }
 const artRange = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const CITIZEN_ART = { ALUMNO: [0, 1, 2, 3, ...artRange(8, 23)], DOCENTE: [4, 5, ...artRange(24, 31)], AUTORIDAD: [6, ...artRange(32, 35)], GRADUADO: [7, ...artRange(36, 39)] };
@@ -1057,7 +1066,9 @@ function generateTicket() {
     else t.resolucion.dni = String(Number(t.resolucion.dni) + 11);
   }
   t.expectedAction = evaluateTicket(t);
-  t.selwareHint = hasAssigned('22') && Math.random() < 0.25 && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero);
+  const badDni = fakeDni(t);
+  t.hintBy = !badDni ? '' : hasAssigned('22') && Math.random() < 0.25 ? 'Selware' : hasAssigned('63') && Math.random() < 1 / 6 ? 'Seba Cyclops' : '';
+  if (t.type === 'CORREGIR_SIU' && hasAssigned('12')) t.questions.dniAsked = true;
   t.mossadHint = hasAssigned('28') && !!t.resolucion && !t.resolucion.firmada;
   t._startedAt = Date.now();
   if (hasStudentDeadline(t)) {
@@ -1105,7 +1116,7 @@ function expireStudentTicket() {
   STATE.sebacoins = Math.max(0, STATE.sebacoins - penalty);
   STATE.dailyNetSebacoins -= penalty;
   STATE.dailyErrors++;
-  if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) STATE.dailyWarnings++;
+  if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) addWarning();
   if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
   surpriseAnswer(false);
   STATE.mcTalkowskiPending = false; STATE.alCapoArmed = false;
@@ -1131,7 +1142,10 @@ function isShiftOpen() { return STATE.phase === 'DAY_ACTIVE' || STATE.phase === 
 function askTicketQuestion(kind) {
   if (!isShiftOpen() || !STATE.currentTicket) return;
   const t = STATE.currentTicket; t.questions = t.questions || { dniAsked: false, resolutionAsked: false };
-  if (kind === 'dni' && !t.questions.dniAsked) { t.questions.dniAsked = true; playSfx('paper'); toast(t.dniFisicoPresentado ? 'El ciudadano entrega su DNI físico.' : 'No trajo DNI físico.'); }
+  if (kind === 'dni' && !t.questions.dniAsked) {
+    t.questions.dniAsked = true; playSfx('paper'); toast(t.dniFisicoPresentado ? 'El ciudadano entrega su DNI físico.' : 'No trajo DNI físico.');
+    if (hasAssigned('85') && ticketNeedsResolution(t) && Math.random() < .15) { t.questions.resolutionAsked = true; toast('Voldemorski ya tenía la resolución a la vista.'); }
+  }
   else if (kind === 'resolution' && !t.questions.resolutionAsked) { t.questions.resolutionAsked = true; playSfx('paper'); toast(t.resolucion ? 'Presenta la resolución. Revisá nombre, DNI y firma.' : 'No tiene resolución.'); }
   save(); render();
 }
@@ -1147,13 +1161,29 @@ function resolveTicket(action) {
   let delta = 0;
   if (correct) {
     delta = CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * (STATE.ringActiveTime > 0 ? 2 : 1) * (STATE.doomActiveTime > 0 ? 2 : 1) * (STATE.callBuffTime > 0 ? 1.5 : 1) * (STATE.callDebuffTime > 0 ? 0.5 : 1) * (hasAssigned('31') ? 1.4 : 1) * (STATE.alCapoArmed ? 2 : 1) * adaptiveRewardMultiplier() * comboMult * (activeBuilds.includes('Lantern Team') ? 1.06 : 1);
-    if (action === 'RECHAZAR' && hasAssigned('06')) delta += 5;
-    if (action === 'RECHAZAR' && hasAssigned('58')) delta += 8;
+    delta += CONFIG.economy.ticketProductionSeconds * getProductionPerSecond();
+    if (action === 'RECHAZAR' && hasAssigned('06')) delta += caseValue() * 0.25;
+    if (action === 'RECHAZAR' && hasAssigned('58')) delta += caseValue() * 0.35;
     if (action === 'DERIVAR' && hasAssigned('14')) delta *= 1.1;
     if (action === 'DERIVAR' && hasAssigned('49')) delta *= 1.08;
     if (t.role === 'ALUMNO' && hasAssigned('54')) delta *= 1.06;
     if (wasTalkowskiPending && hasAssigned('59')) { delta *= 1.10; STATE.mcTalkowskiPending = false; }
     if (STATE.streakHits >= 4 && hasAssigned('25')) delta *= 1.15;
+    if (STATE.streakHits >= 4 && hasAssigned('78')) delta *= 1.15;
+    if (action === 'RECHAZAR' && hasAssigned('81')) delta += caseValue() * 0.3;
+    if (hasAssigned('69') && STATE.timeRemaining <= 30) delta += caseValue() * 0.3;
+    if (action === 'APROBAR' && STATE.streakHits >= 3 && hasAssigned('70')) delta *= 1.06;
+    if (action === 'DERIVAR' && hasAssigned('65')) delta *= 1.10;
+    if ((action === 'DERIVAR' || t.role === 'AUTORIDAD') && hasAssigned('83')) delta *= 1.08;
+    if (t.type === 'BLANQUEO_CLAVE' && hasAssigned('77')) delta *= 1.05;
+    if (t.type === 'BLANQUEO_CLAVE' && t.role === 'ALUMNO' && hasAssigned('84')) delta *= 1.06;
+    if (t.role === 'DOCENTE' && hasAssigned('85')) delta *= 1.12;
+    if (hasAssigned('05') && surprise()) delta *= 1.25;
+    if (t.type === 'CORREGIR_SIU' && hasAssigned('12')) delta *= 1.12;
+    if (hasAssigned('19') && STATE.setup.cafe > 2) delta *= 1.04;
+    if (hasAssigned('36')) delta *= 1 + Math.min(0.24, 0.06 * STATE.dailyErrors);
+    if (hasAssigned('66')) delta *= 1.18;
+    if (hasAssigned('76')) delta *= 1.30;
     if (hasAssigned('03') && t.type === 'BLANQUEO_CLAVE') delta *= 1.05;
     if ((STATE.telemetry?.totalDaysWorked || 1) >= 5 && hasAssigned('16')) delta *= 1.15;
     if (activeBuilds.includes('Breaking Badski') && STATE.breakingRejectBonusPending && action === 'RECHAZAR') { delta *= 1.1; STATE.breakingRejectBonusPending = false; }
@@ -1165,7 +1195,11 @@ function resolveTicket(action) {
     STATE.dailyHits++; STATE.streakHits++;
     STATE.stats.casesCorrect = stat('casesCorrect') + 1; STATE.stats.bestStreak = Math.max(stat('bestStreak'), STATE.streakHits);
     if (STATE.dayOrder) STATE.dayOrder.best = Math.max(STATE.dayOrder.best, STATE.streakHits);
-    if (action === 'APROBAR') { STATE.approvedStreak = (STATE.approvedStreak || 0) + 1; if (hasAssigned('47') && STATE.approvedStreak % 4 === 0) { delta += 22; toast('Sebakong arroja un barril: +22 ◈ por cuatro aprobaciones consecutivas.'); } } else STATE.approvedStreak = 0;
+    if (action === 'APROBAR') {
+      STATE.stats.approvedOk = stat('approvedOk') + 1;
+      if (hasAssigned('67') && STATE.stats.approvedOk % 3 === 0) { delta += caseValue() * 1.5; toast('Sebacraft picó un expediente extra.'); }
+    }
+    if (action === 'APROBAR') { STATE.approvedStreak = (STATE.approvedStreak || 0) + 1; if (hasAssigned('47') && STATE.approvedStreak % 4 === 0) { delta += caseValue() * 1.2; toast('Sebakong arroja un barril por cuatro aprobaciones consecutivas.'); } } else STATE.approvedStreak = 0;
     if (hasAssigned('59') && STATE.streakHits % 3 === 0) STATE.mcTalkowskiPending = true;
     STATE.avatarMood = 'cheer'; STATE.avatarMoodTime = 1.4;
     stampStarted = Date.now(); for (const ms of [230, 530]) setTimeout(() => { if (activeTab === 'Escritorio') render(); }, ms);
@@ -1176,16 +1210,23 @@ function resolveTicket(action) {
     triggerStageJuice(true);
   } else {
     const severe = (action === 'APROBAR' && t.expectedAction === 'RECHAZAR') || (action === 'RECHAZAR' && t.expectedAction !== 'RECHAZAR');
-    delta = -fineFor(severe ? 3 : 1.5, Math.abs(severe ? CONFIG.ticketBase.major : CONFIG.ticketBase.minor));
+    delta = -fineFor(severe ? 2 : 1, Math.abs(severe ? CONFIG.ticketBase.major : CONFIG.ticketBase.minor));
     var chairSave = useChairForgiveness();
-    if (hasAssigned('04') && !severe) delta *= 0.9;
-    if (!severe && hasAssigned('48') && STATE.jodinskiUsedDay !== currentDaySerial()) { delta *= 0.5; STATE.jodinskiUsedDay = currentDaySerial(); toast('Jodinski interviene: la multa leve se reduce a la mitad.'); }
+    const cuts = [];
+    if (!severe && hasAssigned('04')) cuts.push(.10);
+    if (!severe && hasAssigned('73')) cuts.push(.08);
+    if (!severe && hasAssigned('48') && STATE.jodinskiUsedDay !== currentDaySerial()) { cuts.push(.50); STATE.jodinskiUsedDay = currentDaySerial(); toast('Jodinski interviene: multa leve reducida.'); }
+    if (hasAssigned('65')) cuts.push(.15);
+    if ((severe || fakeDni(t)) && hasAssigned('64') && STATE.wolverineUsedDay !== currentDaySerial()) { cuts.push(.25); STATE.wolverineUsedDay = currentDaySerial(); toast('Seba Wolverine banca parte del golpe.'); }
+    delta = discounted(delta, cuts);
     if (surprise()?.penalty) delta *= surprise().penalty;
+    if (hasAssigned('66')) delta *= 1.05;
+    if (action === 'APROBAR' && fakeDni(t) && hasAssigned('76')) delta *= 2;
     if (chairSave) { delta = 0; toast('El sillón te cubre: el primer error del día no cuenta.'); }
     else if (STATE.foodShield) { STATE.foodShield = false; delta = 0; toast('La panza llena te tranquiliza: este error no se cobra.'); }
     else if (activeBuilds.includes('Back-Up') && severe && STATE.backupGuardUsedDay !== STATE.day) { STATE.backupGuardUsedDay = STATE.day; delta = 0; toast('BACKUP amortiguó la penalización severa.'); }
     else if (activeBuilds.includes('Breaking Badski') && STATE.breakingForgivenDay !== STATE.day) { STATE.breakingForgivenDay = STATE.day; STATE.breakingRejectBonusPending = true; delta = 0; toast('Breaking Badski archivó la primera sanción del día.'); }
-    if (!chairSave) { if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) STATE.dailyWarnings++; STATE.dailyErrors++; }
+    if (!chairSave) { if (!(hasAssigned('40') && STATE.timeRemaining > durationForDay() / 2)) addWarning(); STATE.dailyErrors++; }
     if (!roll('mousepad', 'racha')) { STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.comboCharge = 0; }
     STATE.mcTalkowskiPending = false; STATE.avatarMood = 'sad'; STATE.avatarMoodTime = 1.8;
     STATE.lookbackQuote = ['¿En serio aprobaste eso, hermano?','Después me preguntan por qué hay auditoría…','Decime que fue sin querer.','Ale va a pedir explicaciones por este expediente.'][Math.floor(Math.random() * 4)];
@@ -1212,7 +1253,7 @@ function startDay() {
   if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME'].includes(STATE.phase) || tucuModal) return;
   if (STATE.hasStartedDay && STATE.stats.daysPlayed > 0) { STATE.day++; if (STATE.day > 30) { STATE.day = 1; STATE.month++; STATE.monthlyBackupUsed = false; } }
   STATE.hasStartedDay = true; STATE.phase = 'DAY_ACTIVE'; STATE.avatarMood = 'work'; STATE.avatarMoodTime = 0; STATE.lookbackQuote = '';
-  STATE.timeRemaining = durationForDay(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = 0; STATE.dailyPenaltyForgiven = false;
+  STATE.timeRemaining = durationForDay(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = 0; STATE.dailyPassive = 0; STATE.galactusCooldown = 0; STATE.dailyPenaltyForgiven = false;
   beginDayOrder();
   STATE.surprise = null; STATE.energyHits = 0; STATE.foodShield = false;
   STATE.surpriseAt = (Number(STATE.stats.daysPlayed) || 0) >= 2 && Math.random() < 0.55 ? Math.round(STATE.timeRemaining * (0.4 + Math.random() * 0.35)) : 0;
@@ -1236,7 +1277,7 @@ function closeDay() {
   const earned = STATE.dailyNetSebacoins || 0;
   if (earned > 0) earns(earned); else if (earned < 0) STATE.sebacoins = Math.max(0, STATE.sebacoins + earned);
   if (STATE.tucuStatus === 'TRIAL') {
-    if (STATE.dailyErrors === 0) { STATE.tucuTrialDaysStreak++; if (STATE.tucuTrialDaysStreak >= 7) { STATE.tucuStatus = 'PERMANENT'; STATE.category = 7; toast('¡Planta Permanente! Categoría 7 habilitada.'); } }
+    if (STATE.dailyErrors === 0) { STATE.tucuTrialDaysStreak++; if (STATE.tucuTrialDaysStreak >= 7) { STATE.tucuStatus = 'PERMANENT'; STATE.category = 7; toast(`¡Planta Permanente! Categoría 7: ${careerText(careerStep())}.`); } }
     else if (hasAssigned('41') && !STATE.monthlyBackupUsed) { STATE.monthlyBackupUsed = true; toast('Seba Platinum salvó la racha de El Tucu.'); }
     else { STATE.tucuTrialDaysStreak = 0; toast('La racha de El Tucu volvió a cero.'); }
   }
@@ -1255,7 +1296,7 @@ function maybeTucu() {
     tucuModal = true; save(); render();
   }
 }
-function acceptTucu() { const ev = STATE.day % 3 === 0; tucuModal = false; STATE.tucuStatus = 'TRIAL'; STATE.category = 1; STATE.tucuTrialDaysStreak = 0; STATE.hasPhoneCalled = true; STATE.pendingTucu = false; save(); toast('El Tucu te incorporó a Planta Transitoria.'); if (ev && STATE.phase === 'IDLE_BETWEEN_DAYS') startEvents(); else render(); }
+function acceptTucu() { const ev = STATE.day % 3 === 0; tucuModal = false; STATE.tucuStatus = 'TRIAL'; STATE.category = 1; STATE.tucuTrialDaysStreak = 0; STATE.hasPhoneCalled = true; STATE.pendingTucu = false; save(); toast(`El Tucu te incorporó a Planta Transitoria: ${careerText(careerStep())}.`); if (ev && STATE.phase === 'IDLE_BETWEEN_DAYS') startEvents(); else render(); }
 function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el Anillo.'); return; } if (STATE.ringCooldown > 0) { toast('El Anillo sigue recargando.'); return; } STATE.ringActiveTime = 15; STATE.ringCooldown = 120; playSfx('ring'); spawnJuice('¡ANILLO ×2!', 'good', 48, 38); toast('¡Frenesí Green Lantern ×2 por 15s!'); save(); render(); }
 
 /* Comer: solo pausa el reloj de la jornada sin bloquear el juego ni la Oficina */
@@ -1304,7 +1345,7 @@ function answerCallEvent(idx) {
     playSfx('error');
     spawnJuice(`−${pen} ◈`, 'bad', 50, 32);
     toast(`${caller}: ${opt.msg} (−${pen} ◈)`);
-    if (Math.random() < (opt.endChance ?? 0.5)) {
+    if (!inGrace() && Math.random() < CALL_END_CHANCE) {
       toast('¡La llamada terminó la jornada abruptamente!');
       closeDay();
       return;
@@ -1323,6 +1364,7 @@ function canUseOfficeSkill(id) {
   if (id === '33') return STATE.doomUsedDay !== STATE.day;
   if (id === '51') return STATE.zenUsedDay !== currentDaySerial() && STATE.zenActiveTime <= 0;
   if (id === '53') return !!STATE.currentTicket && currentDaySerial() - (Number(STATE.thanosLastUsedDay) || -99) >= 2;
+  if (id === '68') return !!STATE.currentTicket && STATE.creeperUsedDay !== currentDaySerial();
   return false;
 }
 function activateOfficeSkill(id) {
@@ -1334,7 +1376,8 @@ function activateOfficeSkill(id) {
   else if (id === '30') { STATE.spiderArmedDay = STATE.day; msg = 'Colgado del Techo: próxima falla eléctrica auto-reparada.'; }
   else if (id === '33') { STATE.doomUsedDay = STATE.day; STATE.doomActiveTime = 15; msg = 'Voluntad de Hierro: ×2 a tickets durante 15s.'; }
   else if (id === '51') { STATE.zenUsedDay = currentDaySerial(); STATE.zenActiveTime = 10; msg = 'Pausa Zen: reloj laboral y plazo del alumno congelados durante 10 segundos.'; }
-  else if (id === '53') { const action = STATE.currentTicket?.expectedAction; if (!action) { toast('No hay un expediente activo para el Chasquido.'); return; } STATE.thanosLastUsedDay = currentDaySerial(); STATE.timeRemaining = Math.max(0, STATE.timeRemaining - 5); if (STATE.currentTicket) STATE.currentTicket.questions = { dniAsked: true, resolutionAsked: true }; msg = 'Chasquido de Balance: trámite resuelto perfectamente. −5 s de jornada.'; resolveTicket(action); if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay(); } 
+  else if (id === '53') { const action = STATE.currentTicket?.expectedAction; if (!action) { toast('No hay un expediente activo para el Chasquido.'); return; } STATE.thanosLastUsedDay = currentDaySerial(); STATE.timeRemaining = Math.max(0, STATE.timeRemaining - 5); if (STATE.currentTicket) STATE.currentTicket.questions = { dniAsked: true, resolutionAsked: true }; msg = 'Chasquido de Balance: trámite resuelto perfectamente. −5 s de jornada.'; resolveTicket(action); if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay(); }
+  else if (id === '68') { const t = STATE.currentTicket; if (!t?.expectedAction) return; STATE.creeperUsedDay = currentDaySerial(); STATE.timeRemaining = Math.max(0, STATE.timeRemaining - 4); t.questions = { dniAsked: true, resolutionAsked: true }; msg = '¡Ssss... BOOM! Expediente resuelto. −4 s de jornada.'; resolveTicket(t.expectedAction); if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay(); }
   STATE.skillFeedback = { id, title: c?.skill || 'Habilidad', message: msg, mode: ['33','51'].includes(id) ? 'timed' : 'uses', remaining: id === '33' ? 15 : id === '51' ? 10 : 0, ttl: 6 };
   saveActiveTab('Escritorio'); save(); render(); playSfx('ring'); toast(msg);
 }
@@ -1346,7 +1389,7 @@ function buyUpgrade(key) {
   if (key === 'telefono' && n === 0) { STATE.phonePurchasedDay = STATE.day; STATE.hasPhoneCalled = false; toast('Teléfono instalado. El Tucu y el evento LLAMADA ya están habilitados.'); }
   else if (key === 'parlantes' && n === 0) { stopAmbient(); toast('Parlantes mejorados: desapareció la estática de fondo.'); }
   else toast(`${u.label}: ${u.tiers[n + 1]}.`);
-  playSfx('success'); save(); render({ preserveServerDrawer: activeTab === 'Sala de Servidores' && serverDrawerOpen });
+  playSfx('success'); save(); render();
 }
 function buyOfficeSlot() { if (STATE.officeSlots.length >= CONFIG.economy.officeSlots.max) { toast('La Oficina llegó al máximo de 10 puestos.'); return; } const c = officeSlotPrice(); if (!spend(c)) { toast('No alcanzan los Sebacoins.'); return; } STATE.officeSlots.push(null); STATE.officeExpansion = STATE.officeSlots.length - 2; save(); render(); toast(`Nuevo puesto habilitado: ${STATE.officeSlots.length}/10.`); }
 function moveOfficeSlot(from, to) {
@@ -1377,7 +1420,7 @@ function placeTrayCardInSlot(id, index) {
     if (free < 0) { toast('No hay un puesto libre para reubicar la carta desplazada.'); return false; }
     STATE.officeSlots[free] = occupant;
   }
-  STATE.officeSlots[index] = id; if (id === '55') adjustCurrentStudentDeadline(4); selectedSebId = null; officeCardContext = null; save(); playSfx('drop'); render(); return true;
+  STATE.officeSlots[index] = id; if (DEADLINE_CARDS[id]) adjustCurrentStudentDeadline(DEADLINE_CARDS[id]); selectedSebId = null; officeCardContext = null; save(); playSfx('drop'); render(); return true;
 }
 function assignToSlot(index) {
   if (index < 0 || index >= STATE.officeSlots.length) return;
@@ -1400,31 +1443,50 @@ function assignCardFromOfficeModal(id) {
 function removeCardFromOfficeModal(slot) {
   slot = Number(slot); if (STATE.stunnedSlot === slot) { toast('El puesto stunneado no se puede modificar.'); return; }
   if (!STATE.officeSlots[slot]) return;
-  const removedId = STATE.officeSlots[slot]; STATE.officeSlots[slot] = null; if (removedId === '55') adjustCurrentStudentDeadline(-4); activeCardModal = null; officeCardContext = null; save(); playSfx('drop'); render();
+  const removedId = STATE.officeSlots[slot]; STATE.officeSlots[slot] = null; if (DEADLINE_CARDS[removedId]) adjustCurrentStudentDeadline(-DEADLINE_CARDS[removedId]); activeCardModal = null; officeCardContext = null; save(); playSfx('drop'); render();
 }
 function moveCardFromOfficeModal(from) {
   const sel = document.getElementById('office-modal-destination');
   if (!sel || sel.value === '') { toast('Elegí el puesto de destino.'); return; }
   moveOfficeSlot(Number(from), Number(sel.value)); activeCardModal = null; officeCardContext = null; render();
 }
-function promote() { if (STATE.tucuStatus !== 'PERMANENT' || STATE.category <= 1) return; const c = categoryCost(); if (!spend(c)) { toast('No alcanzan los Sebacoins.'); return; } STATE.category--; save(); render(); toast(`¡Promoción! Categoría ${STATE.category}.`); }
+function promote() { if (STATE.tucuStatus !== 'PERMANENT' || STATE.category <= 1) return; const c = categoryCost(); if (!spend(c)) { toast('No alcanzan los Sebacoins.'); return; } STATE.category--; save(); render(); toast(`¡Promoción! Categoría ${STATE.category}: ${careerText(careerStep())}.`); }
 function completePrestige() {
   if (STATE.totalSebacoinsThisMonth < prestigeThreshold()) { prestigeConfirmOpen = false; render(); return; }
   const nextPoints = (STATE.seniorityPoints || 0) + 1, nextCount = (STATE.v05PrestigeCount || 0) + 1;
-  stopAmbient(); STATE = migrateState(clone(INITIAL_STATE)); activeCallEvent = null; STATE.seniorityPoints = nextPoints; STATE.v05PrestigeCount = nextCount; STATE.onboardingSeen = true; STATE.tutorialMode = false;
+  stopAmbient(); const volume = STATE.settings; STATE = migrateState(clone(INITIAL_STATE)); STATE.settings = volume; activeCallEvent = null; STATE.seniorityPoints = nextPoints; STATE.v05PrestigeCount = nextCount; STATE.onboardingSeen = true; STATE.tutorialMode = false;
   prestigeConfirmOpen = false; activeReveal = null; activeCardModal = null; selectedSebId = null; officeCardContext = null; saveActiveTab('Escritorio'); save();
   prestigeCelebration = true; clearTimeout(prestigeCelebrationTimer); render(); playSfx('prestige');
   prestigeCelebrationTimer = setTimeout(() => { prestigeCelebration = false; render(); toast(`Cierre de Mes: +1 Antigüedad (${nextPoints} pts).`); }, 2500);
 }
 
+const RARE_PLUS = ['Raro', 'Épico', 'Legendario'];
+// Probabilidades vigentes: Baby Sebix sube 10% las de Raro o mejor y lo resta de la más común.
+function packOdds(type) {
+  let base = type === 'special' ? CONFIG.specialOdds : CONFIG.regularOdds;
+  if (type !== 'special' && hasAssigned('09')) base = base.map(([r, p]) => [r, r === 'Común' ? p - 2 : r === 'Poco Común' ? p + 2 : p]);
+  if (!hasAssigned('75') || type === 'special') return base;
+  const extra = base.reduce((a, [r, p]) => a + (RARE_PLUS.includes(r) ? p * .1 : 0), 0);
+  return base.map(([r, p], i) => [r, +(i === 0 ? p - extra : RARE_PLUS.includes(r) ? p * 1.1 : p).toFixed(2)]);
+}
 function drawWeighted(odds) { const n = Math.random() * 100; let s = 0; for (const [r, p] of odds) { s += p; if (n <= s) return r; } return odds[odds.length - 1][0]; }
 function buildPackReel(type, winningId, winIndex = 23) {
-  const length = 33;
-  const eligibleCards = type === 'special' ? CONFIG.cards.filter(c => ['Raro', 'Épico', 'Legendario'].includes(c[2])) : CONFIG.cards;
+  const eligibleCards = type === 'special' ? CONFIG.cards.filter(c => RARE_PLUS.includes(c[2])) : CONFIG.cards;
   const ids = type === 'coffee' ? CONFIG.cups.slice() : eligibleCards.map(c => String(c[0]));
-  const reel = Array.from({ length }, () => ids[Math.floor(Math.random() * ids.length)]);
+  const reel = Array.from({ length: 33 }, () => ids[Math.floor(Math.random() * ids.length)]);
   reel[winIndex] = String(winningId);
-  return { reel, winIndex };
+  return reel;
+}
+// Sortea una carta y actualiza el pity: el sobre número 60 sin Legendaria la garantiza.
+function drawPackCard(type, pending) {
+  const guaranteed = STATE.packPity >= PITY_LIMIT - 1;
+  const rarity = guaranteed ? 'Legendario' : drawWeighted(packOdds(type));
+  STATE.packPity = rarity === 'Legendario' ? 0 : STATE.packPity + 1;
+  const pool = CONFIG.cards.filter(c => c[2] === rarity);
+  const id = String(pool[Math.floor(Math.random() * pool.length)][0]);
+  const before = (Number(STATE.unlockedSebas[id]?.count) || 0) + (pending[id] || 0);
+  pending[id] = (pending[id] || 0) + 1;
+  return { resultId: id, rarity, duplicate: before > 0, copiesBefore: before, pity: guaranteed };
 }
 function openPack(type) {
   // Evitar que ruleta/revelación se superponga con eventos, llamadas o minijuegos.
@@ -1433,30 +1495,24 @@ function openPack(type) {
     toast('Primero resolvé el evento o la llamada pendiente.'); return;
   }
   // El resultado se determina y persiste en este mismo click, antes de animar la ruleta.
-  const price = packPrice(type);
+  const qty = type === 'coffee' ? 1 : packQty, price = packPrice(type, qty);
   if (!Number.isFinite(price) || !spend(price)) { toast('No alcanzan los Sebacoins.'); return; }
-  if (STATE.freePacks[type] > 0) STATE.freePacks[type]--; // un sobre ganado no encarece el siguiente
-  else STATE.packPurchases[type] = (STATE.packPurchases[type] || 0) + 1;
-  let result = {};
-  if (type === 'coffee') {
-    const locked = CONFIG.cups.filter(c => !STATE.coffeeMugsUnlocked.includes(c));
-    const cup = locked.length ? locked[Math.floor(Math.random() * locked.length)] : CONFIG.cups[Math.floor(Math.random() * CONFIG.cups.length)];
-    result = { resultCup: cup, rarity: 'Cosmético', duplicate: STATE.coffeeMugsUnlocked.includes(cup) };
-  } else {
-    const rarity = drawWeighted(type === 'special' ? CONFIG.specialOdds : CONFIG.regularOdds);
-    const pool = CONFIG.cards.filter(c => c[2] === rarity);
-    const row = pool[Math.floor(Math.random() * pool.length)];
-    const id = String(row[0]);
-    const prior = STATE.unlockedSebas[id];
-    const duplicate = !!(prior && (Number(prior.count ?? prior.copies) || 0) > 0);
-    result = { resultId: id, rarity, duplicate, copiesBefore: duplicate ? Math.max(1, Number(prior.count ?? prior.copies) || 1) : 0 };
+  const pending = {}, items = [];
+  const base = type === 'special' ? 7400 : type === 'regular' ? 6700 : 5600;
+  for (let k = 0; k < qty; k++) {
+    if (STATE.freePacks[type] > 0) STATE.freePacks[type]--; // un sobre ganado no encarece el siguiente
+    else STATE.packPurchases[type] = (STATE.packPurchases[type] || 0) + 1;
+    let result;
+    if (type === 'coffee') {
+      const locked = CONFIG.cups.filter(c => !STATE.coffeeMugsUnlocked.includes(c)), from = locked.length ? locked : CONFIG.cups;
+      const cup = from[Math.floor(Math.random() * from.length)];
+      result = { resultCup: cup, rarity: 'Cosmético', duplicate: STATE.coffeeMugsUnlocked.includes(cup) };
+    } else result = drawPackCard(type, pending);
+    // Con varias ruletas, cada una frena un poco después que la anterior.
+    items.push({ ...result, reel: buildPackReel(type, result.resultId || result.resultCup), winningIndex: 23, duration: qty > 1 ? base - 1600 + k * 450 : base });
   }
-  const wheel = buildPackReel(type, result.resultId || result.resultCup, 23);
-  const duration = type === 'special' ? 7400 : type === 'regular' ? 6700 : 5600;
-  STATE.pendingPackSpin = {
-    type, ...result, reel: wheel.reel, winningIndex: wheel.winIndex,
-    startedAt: Date.now(), duration
-  };
+  STATE.pendingPackSpin = { type, items, startedAt: Date.now(), duration: Math.max(...items.map(i => i.duration)) };
+  AudioEngine.duck(true);
   save(); render(); startPackSpinAnimation(); startRouletteSound();
 }
 function rouletteCupSprite(cupName) {
@@ -1468,60 +1524,68 @@ function rouletteTileMarkup(spin, id, index) {
     return `<div class="roulette-item" data-roulette-index="${index}"><div class="roulette-card-portrait">${rouletteCupSprite(cup)}</div><b>${escapeHTML(cup)}</b></div>`;
   }
   const c = cardObj(id); if (!c) return '<div class="roulette-item">?</div>';
-  return `<div class="roulette-item" data-r="${escapeHTML(c.rarity)}" data-roulette-index="${index}"><div class="roulette-card-portrait"><img data-card-art="${escapeHTML(c.id)}" alt="" src="${CARD_ART_DIR}${c.num}.png"></div><b>${escapeHTML(c.name)}</b></div>`;
+  return `<div class="roulette-item" data-r="${escapeHTML(c.rarity)}" data-roulette-index="${index}"><div class="roulette-card-portrait"><img data-card-art="${escapeHTML(c.id)}" alt="" src="${cardArtSrc(c)}"></div><b>${escapeHTML(c.name)}</b></div>`;
 }
 function renderPackSpinModal(spin) {
-  const items = (spin.reel || []).map((id,i) => rouletteTileMarkup(spin,id,i)).join('');
   const pack = spin.type === 'special' ? 'sobre-special' : spin.type === 'coffee' ? 'sobre-coffee' : 'sobre-regular';
-  return `<div class="roulette-overlay" role="dialog" aria-modal="true" aria-label="Apertura de sobre"><section class="pk"><img class="pk-pack" src="${ART}kiosco/${pack}.png" alt=""><div class="pk-window"><div class="roulette-viewport" id="roulette-viewport"><div class="roulette-track" id="roulette-track">${items}</div></div><i class="pk-frame" aria-hidden="true"></i></div><button class="roulette-skip-btn" data-action="pack-skip">${pxIcon('skip')}<span>OMITIR</span></button></section></div>`;
+  const rows = spin.items.map((item, k) => `<div class="pk-window"><div class="roulette-viewport"><div class="roulette-track" data-row="${k}">${item.reel.map((id, i) => rouletteTileMarkup(spin, id, i)).join('')}</div></div><i class="pk-frame" aria-hidden="true"></i></div>`).join('');
+  return `<div class="roulette-overlay" role="dialog" aria-modal="true" aria-label="Apertura de sobre"><section class="pk pk-x${spin.items.length}">${spin.items.length === 1 ? `<img class="pk-pack" src="${ART}kiosco/${pack}.png" alt="">` : ''}${rows}<button class="roulette-skip-btn" data-action="pack-skip">${pxIcon('skip')}<span>OMITIR</span></button></section></div>`;
 }
 function startPackSpinAnimation() {
   const spin = STATE.pendingPackSpin; if (!spin) return;
   clearTimeout(packSpinTimer);
   const elapsed = Math.max(0, Date.now() - Number(spin.startedAt || Date.now()));
-  const remaining = Math.max(120, Number(spin.duration || 6500) - elapsed);
-  const viewport = document.getElementById('roulette-viewport');
-  const track = document.getElementById('roulette-track');
-  if (viewport && track && !track.dataset.started) {
+  root.querySelectorAll('.roulette-track').forEach(track => {
+    const item = spin.items[Number(track.dataset.row)];
+    if (!item || track.dataset.started) return;
     track.dataset.started = '1';
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      const winner = track.querySelector(`[data-roulette-index="${Number(spin.winningIndex) || 0}"]`);
+      const winner = track.querySelector(`[data-roulette-index="${item.winningIndex}"]`);
       if (!winner) return;
-      const center = winner.offsetLeft + winner.offsetWidth / 2;
-      const offset = Math.max(0, center - viewport.clientWidth / 2);
-      track.style.transitionDuration = `${remaining}ms`;
+      const offset = Math.max(0, winner.offsetLeft + winner.offsetWidth / 2 - track.parentElement.clientWidth / 2);
+      track.style.transitionDuration = `${Math.max(120, item.duration - elapsed)}ms`;
       track.style.transform = `translate3d(${-offset}px,0,0)`;
     }));
-  }
-  packSpinTimer = setTimeout(finalizePackSpin, remaining + 360);
+  });
+  packSpinTimer = setTimeout(finalizePackSpin, Math.max(120, spin.duration - elapsed) + 360);
+}
+function grantCard(item) {
+  const id = String(item.resultId), prior = STATE.unlockedSebas[id];
+  const copies = (Number(prior?.count) || 0) + 1;
+  STATE.unlockedSebas[id] = { count: copies, copies, level: 1 + Math.floor((copies - 1) / COPIES_PER_LEVEL) };
+  if (id === SEBA_SLOTS_ID) STATE.sebaSlotsUnlocked = true;
+  return { id, rarity: item.rarity, duplicate: copies > 1, copies, pity: !!item.pity };
 }
 function finalizePackSpin() {
   const spin = STATE.pendingPackSpin; if (!spin) return;
   clearTimeout(packSpinTimer); packSpinTimer = null; stopRouletteSound();
   STATE.pendingPackSpin = null;
-  playSfx('roulette-stop');
-  if (!spin.duplicate) setTimeout(() => playSfx('card-new'), 1100);
   if (spin.type === 'coffee') {
-    const cup = String(spin.resultCup || CONFIG.cups[0]);
+    const item = spin.items[0], cup = String(item.resultCup || CONFIG.cups[0]);
     if (!STATE.coffeeMugsUnlocked.includes(cup)) STATE.coffeeMugsUnlocked.push(cup);
-    cupReveal = cup; activeReveal = null; revealIsDuplicate = !!spin.duplicate;
-    setTimeout(() => playSfx('prize'), 180);
+    cupReveal = cup; activeReveal = null; revealIsDuplicate = !!item.duplicate;
+    playSfx('roulette-stop'); playSfx('prize');
+    toast(item.duplicate ? `Skin repetida: ${cup}.` : `¡Nueva taza desbloqueada: ${cup}!`);
   } else {
-    const id = String(spin.resultId), prior = STATE.unlockedSebas[id];
-    const wasOwned = !!spin.duplicate;
-    if (!wasOwned) STATE.unlockedSebas[id] = { count: 1, copies: 1, level: 1 };
-    else {
-      const copies = Math.max(1, Number(prior?.count ?? prior?.copies) || Number(spin.copiesBefore) || 1) + 1;
-      STATE.unlockedSebas[id] = { count: copies, copies, level: 1 + Math.floor((copies - 1) / 3) };
-    }
-    if (id === '44') STATE.sebaSlotsUnlocked = true;
-    activeReveal = id; revealIsDuplicate = wasOwned; cupReveal = null;
-    STATE.v05PackResult = { type: spin.type, id, rarity: spin.rarity, duplicate: wasOwned, copies: STATE.unlockedSebas[id].count };
-    playRarityRevealSfx(spin.rarity);
+    const results = spin.items.map(grantCard);
+    cupReveal = null;
+    if (results.length === 1) { activeReveal = results[0].id; revealIsDuplicate = results[0].duplicate; }
+    else packSummary = results;
+    const best = results.reduce((a, b) => CONFIG.rarityOrder.indexOf(b.rarity) > CONFIG.rarityOrder.indexOf(a.rarity) ? b : a);
+    playRarityRevealSfx(best.rarity);
+    const fresh = results.filter(r => !r.duplicate).length;
+    toast(results.some(r => r.pity) ? '¡Pity! Legendaria garantizada.' : results.length === 1 ? (best.duplicate ? `REPETIDA (+1 copia): ${cardObj(best.id).name}` : `¡Nuevo descubrimiento: ${cardObj(best.id).name}!`) : `${results.length} sobres abiertos · ${fresh} nuevas.`);
   }
   save(); render();
-  if (spin.type === 'coffee') toast(spin.duplicate ? `Skin repetida: ${spin.resultCup}.` : `¡Nueva taza desbloqueada: ${spin.resultCup}!`);
-  else toast(spin.duplicate ? `REPETIDA (+1 copia): ${cardObj(spin.resultId)?.name || spin.resultId}` : `¡Nuevo descubrimiento: ${cardObj(spin.resultId)?.name || spin.resultId}!`);
+}
+function renderPackSummary() {
+  const top = packSummary.reduce((a, b) => CONFIG.rarityOrder.indexOf(b.rarity) > CONFIG.rarityOrder.indexOf(a.rarity) ? b : a);
+  return `<div class="modal-overlay"><section class="pk-summary fx-${rarityKey(top.rarity)}" role="dialog" aria-modal="true" aria-label="Cartas obtenidas">${rarityBurst(top.rarity)}<h2>Cartas obtenidas</h2><div class="pk-summary-grid">${packSummary.map((r, i) => `<figure class="pk-hit fx-${rarityKey(r.rarity)}" style="--i:${i}">${artMarkup(r.id, 'gallery')}<figcaption class="${r.duplicate ? 'dup' : ''}">${r.duplicate ? `Repetida ×${r.copies}` : '¡Nueva!'}</figcaption></figure>`).join('')}</div><button class="btn primary" data-action="card-close">Continuar</button></section></div>`;
+}
+// Destello y partículas según la rareza.
+function rarityBurst(rarity) {
+  const n = { 'Raro': 14, 'Épico': 22, 'Legendario': 48 }[rarity] || 0;
+  return `<i class="fx-flash" aria-hidden="true"></i><div class="fx-bits" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<b style="--x:${(i * 37) % 100}%;--d:${(i % 12) * .09}s;--a:${i * 360 / n}deg"></b>`).join('')}</div>`;
 }
 
 /* TOMA-CORRIENTES: tiempo muy reducido, 1 solo error = fallo inmediato (multa + 1 Seba stunneado el resto de la jornada) */
@@ -1556,13 +1620,13 @@ function resolveSocket(success, instant = false) {
   if (success) {
     STATE.stunnedSlot = null;
     toast(instant ? 'Seba Señor Eléctrico reinició la térmica.' : '¡Circuito estable!');
-    if (!instant && hasAssigned('46')) { STATE.dailyNetSebacoins += 15; toast('Mario “Seba” Bros premia la reparación perfecta: +15 ◈.'); }
+    if (!instant && hasAssigned('46')) { STATE.dailyNetSebacoins += Math.round(caseValue()); toast(`Mario “Seba” Bros premia la reparación perfecta: +${money(Math.round(caseValue()))}.`); }
     playSfx('success');
   } else {
     const fine = socketFine();
     STATE.sebacoins = Math.max(0, STATE.sebacoins - fine);
     STATE.dailyNetSebacoins -= fine;
-    STATE.dailyWarnings++; STATE.dailyErrors++; STATE.streakHits = 0;
+    addWarning(); STATE.dailyErrors++; STATE.streakHits = 0;
     playSfx('stun');
     toast(`¡Fallo eléctrico! Multa de −${fine} ◈ y Puesto ${(STATE.stunnedSlot ?? 0) + 1} stunneado el resto de la jornada.`);
   }
@@ -1613,16 +1677,18 @@ function renderBubbles() {
   const shown = new Set([...f.children].map(n => n.dataset.id));
   for (const b of bubbles) if (!shown.has(String(b.id))) f.insertAdjacentHTML('beforeend', bubbleMarkup(b));
 }
-// Cada falla anotada vale un expediente y medio más 15 s de producción de la Oficina.
+// Cada evento anotado vale un expediente y medio más 15 s de producción de la Oficina.
 function eventUnitValue() {
   const ticket = CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier();
-  return Math.round(Math.max(25, ticket * 1.5 + getProductionPerSecond() * 15) * (hasAssigned('43') ? 2 : 1));
+  return Math.round(Math.max(25, ticket * 1.5 + getProductionPerSecond() * 15) * (hasAssigned('43') ? 2 : 1) * (hasAssigned('82') ? 1.05 : 1));
 }
 function renderEventsIntro(d) {
   const good = [['plug', 'Enchufe'], ['laptop', 'Notebook'], ['wifi', 'Wifi']];
-  return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Evento de Sistemas</h2><p>Anotá las fallas: tocá <b>solo</b> estos símbolos.</p><div class="ev-targets">${good.map(([icon, name]) => `<figure>${pxIcon(icon)}<figcaption>${name}</figcaption></figure>`).join('')}</div><p class="ev-ignore">Ignorá impresoras, carpetas, teléfonos, tazas, sillas y cajas.</p><p class="ev-pay">Cada falla anotada: <b>${money(d.unit || eventUnitValue())}</b> · sin errores y con 5 o más: <b>×1,5</b>. Tocar otra cosa resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div></section></div>`;
+  return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Anotar eventos</h2><p>Anotá los eventos que van llegando: tocá <b>solo</b> estos símbolos.</p><div class="ev-targets">${good.map(([icon, name]) => `<figure>${pxIcon(icon)}<figcaption>${name}</figcaption></figure>`).join('')}</div><p class="ev-ignore">Ignorá impresoras, carpetas, teléfonos, tazas, sillas y cajas.</p><p class="ev-pay">Cada evento anotado: <b>${money(d.unit || eventUnitValue())}</b> · sin errores y con 5 o más: <b>×1,5</b>. Tocar otra cosa resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
 }
 function finishEvents() { const d = STATE.eventSummary; if (!d) return; d.perfect = d.incorrect === 0 && d.hits >= 5; if (d.perfect) d.reward = Math.round(d.reward * 1.5); earns(d.reward); d.remaining = 0; STATE.phase = 'IDLE_BETWEEN_DAYS'; bubbles = []; eventSummaryModal = true; save(); render(); }
+// Omitir cierra sin resumen; lo que ya se había anotado se cobra.
+function skipEvents() { const d = STATE.eventSummary; if (STATE.phase !== 'EVENTS_MINIGAME' || !d) return; if (d.reward > 0) earns(d.reward); STATE.phase = 'IDLE_BETWEEN_DAYS'; STATE.eventSummary = null; bubbles = []; save(); render(); }
 function showGuidanceOnce(key, title, body) { if (STATE.tutorialFlags?.[key]) return false; STATE.tutorialFlags[key] = true; STATE.pendingHelp = { key, title, body }; helpModal = STATE.pendingHelp; save(); render(); return true; }
 function dismissGuidance() { helpModal = null; STATE.pendingHelp = null; save(); render(); }
 function exportSave() {
@@ -1642,11 +1708,28 @@ function importSave(file) {
   };
   r.readAsText(file);
 }
-function resetSaveFinal() { stopAmbient(); STATE = migrateState(clone(INITIAL_STATE)); activeCallEvent = null; welcomeModal = true; resetConfirmStage = 0; saveActiveTab('Escritorio'); save(); render(); toast('Partida reiniciada.'); }
+function resetSaveFinal() { stopAmbient(); const volume = STATE.settings; STATE = migrateState(clone(INITIAL_STATE)); STATE.settings = volume; activeCallEvent = null; welcomeModal = true; resetConfirmStage = 0; saveActiveTab('Escritorio'); save(); render(); toast('Partida reiniciada.'); }
 
 /* Cartas TCG */
 function getCardArtCandidates(card) { const n = Number(card?.num ?? card?.id); if (!Number.isFinite(n) || n < 1) return []; const p = String(n).padStart(3, '0'); return [`${n}.png`,`${n}.jpg`,`${p}.png`,`${p}.jpg`].map(f => CARD_ART_DIR + f); }
-function attachCardArtLoader(img, card) { if (!img || img.dataset.artLoaded === '1') return; img.dataset.artLoaded = '1'; const list = getCardArtCandidates(card); let i = 0; const fb = () => { const ph = img.parentElement?.querySelector('.tcg-art-fallback'); if (ph) ph.hidden = false; img.hidden = true; }; const next = () => { if (i >= list.length) { fb(); return; } img.src = list[i++]; }; img.onerror = next; img.onload = () => { img.hidden = false; const ph = img.parentElement?.querySelector('.tcg-art-fallback'); if (ph) ph.hidden = true; }; next(); }
+// Cartas sin ilustración todavía: se recuerda para no volver a pedir archivos que no están.
+const CARD_ART_MISSING = new Set();
+function cardPlaceholder(card) {
+  const color = CONFIG.rarityColors[card.rarityClass] || '#a8b4bc';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" shape-rendering="crispEdges"><rect width="100" height="100" fill="#1d1b2b"/><path fill="${color}" opacity=".35" d="M36 22h28v30H36zM24 58h52v42H24z"/><text x="50" y="45" font-family="monospace" font-size="20" font-weight="700" text-anchor="middle" fill="#f7ead0">${card.num}</text><text x="50" y="82" font-family="monospace" font-size="8" text-anchor="middle" fill="#f7ead0">ARTE PENDIENTE</text></svg>`;
+  return 'data:image/svg+xml,' + encodeURIComponent(svg);
+}
+const cardArtSrc = card => CARD_ART_MISSING.has(card.id) ? cardPlaceholder(card) : `${CARD_ART_DIR}${card.num}.png`;
+function attachCardArtLoader(img, card) {
+  if (!img || img.dataset.artLoaded === '1') return; img.dataset.artLoaded = '1';
+  if (CARD_ART_MISSING.has(card.id)) return;
+  const list = getCardArtCandidates(card); let i = 0;
+  const next = () => {
+    if (i >= list.length) { CARD_ART_MISSING.add(card.id); img.onerror = null; img.src = cardPlaceholder(card); return; }
+    img.src = list[i++];
+  };
+  img.onerror = next; next();
+}
 function bindCardArtImages() { root.querySelectorAll('img[data-card-art]').forEach(img => { const c = cardObj(img.dataset.cardArt); if (c) attachCardArtLoader(img, c); }); }
 function compareCards(a, b) { return CONFIG.rarityOrder.indexOf(a.rarity) - CONFIG.rarityOrder.indexOf(b.rarity) || a.num - b.num; }
 function artMarkup(id, mode = 'gallery', locked = false) {
@@ -1655,11 +1738,11 @@ function artMarkup(id, mode = 'gallery', locked = false) {
   if (locked) return `<div class="tcg-card ${mode} locked rarity-${rk}"><img class="tc-back" src="${ART}dorso.png" alt="Carta bloqueada"><div class="tc-locked"><b>${number}</b><span>${escapeHTML(c.rarity)}</span></div></div>`;
   const syns = (c.synergies?.length ? c.synergies : ['Sin sinergia']).map(s => `<i>${escapeHTML(s)}</i>`).join('');
   return `<div class="tcg-card ${mode} rarity-${rk} ${selectedSebId === id && mode === 'compact' ? 'selected' : ''}" data-holo-card>
-    <div class="tc-head"><span class="tc-type">${escapeHTML(c.type)}</span><b class="tc-name">${escapeHTML(c.name)}</b><span class="tc-pps">${c.stats.production}<small>◈/s</small></span></div>
-    <div class="tc-art"><img data-card-art="${escapeHTML(c.id)}" alt="Ilustración de ${escapeHTML(c.name)}" src="${CARD_ART_DIR}${c.num}.png"><div class="tcg-art-fallback" hidden>?</div></div>
+    <div class="tc-head"><span class="tc-type">${escapeHTML(c.type)}</span><b class="tc-name">${escapeHTML(c.name)}</b><span class="tc-pps">${num(cardOutput(id))}<small>◈/s</small></span></div>
+    <div class="tc-art"><img data-card-art="${escapeHTML(c.id)}" alt="Ilustración de ${escapeHTML(c.name)}" src="${cardArtSrc(c)}"></div>
     <div class="tc-syns">${syns}</div>
     <div class="tc-ability"><b>${escapeHTML(c.skill)}</b><p>${escapeHTML(c.description)}</p></div>
-    <div class="tc-foot"><span>${number}</span><span>${owned ? `Nv ${owned.level} · ×${owned.count}` : ''}</span></div>
+    <div class="tc-foot"><span>${number}</span>${owned ? levelBar(id) : ''}</div>
     <div class="tc-sheen"></div></div>`;
 }
 
@@ -1675,12 +1758,12 @@ function renderHeader() {
   const tool = (action, icon, label) => `<button class="hud-btn" data-action="${action}" title="${label}" aria-label="${label}">${pxIcon(icon)}</button>`;
   return `<header class="topline">
     <h1 class="brand">Seba: <span>The Office</span> <small>v${APP_VERSION}</small></h1>
-    <nav class="nav">${tabs.map(([t, icon, short, un]) => `<button data-action="tab" data-tab="${t}" title="${t}" class="${activeTab === t ? 'active' : ''} ${un ? '' : 'locked'}" ${un ? '' : 'disabled'}>${pxIcon(un ? icon : 'lock')}<span>${short}</span><kbd class="key">${keyOf(t)}</kbd></button>`).join('')}</nav>
+    <nav class="nav">${tabs.map(([t, icon, short, un]) => `<button data-action="tab" data-tab="${t}" title="${t}" class="${activeTab === t ? 'active' : ''} ${un ? '' : 'locked'}" ${un ? '' : 'disabled'}>${un ? `<img class="tab-art" src="${ART}ui/tab-${TAB_ART[t]}.png" alt="">` : pxIcon('lock')}<span>${short}</span><kbd class="key">${keyOf(t)}</kbd></button>`).join('')}</nav>
     <div class="top-stats">
-      <div class="hud-pill" title="Sebacoins y producción por segundo">${pxIcon('coin')}<strong class="coin" id="wallet">${money(STATE.sebacoins)}</strong><small id="header-pps">${fmt(getProductionPerSecond(), 1)} ◈</small></div>
+      <div class="hud-pill" title="Sebacoins y producción por segundo">${pxIcon('coin')}<strong class="coin" id="wallet">${money(STATE.sebacoins)}</strong><small id="header-pps">${fmt(officeProduction().total, 1)} ◈</small></div>
       <div class="hud-pill" title="Día y mes · Legajo">${pxIcon('calendar')}<strong>Día ${STATE.day}<i> · M${STATE.month}</i></strong><small>${legajo}</small></div>
       ${STATE.seniorityPoints > 0 ? `<div class="hud-pill" title="Antigüedad permanente: +${STATE.seniorityPoints * 5}%">${pxIcon('star')}<strong>${STATE.seniorityPoints}</strong></div>` : ''}
-      ${tool('sound-toggle', STATE.settings.sound ? 'sound' : 'mute', 'Sonido')}${goalsButton()}${tool('open-tutorial', 'help', 'Ayuda')}${tool('save-menu', 'save', 'Partida')}${tool('dev-open', 'dev', 'Modo desarrollador')}
+      ${tool('sound-toggle', STATE.settings.music || STATE.settings.sfx ? 'sound' : 'mute', 'Volumen')}${goalsButton()}${tool('open-tutorial', 'help', 'Ayuda')}${tool('save-menu', 'save', 'Partida')}${tool('dev-open', 'dev', 'Modo desarrollador')}
     </div>
   </header>`;
 }
@@ -1739,8 +1822,11 @@ function deskPad(tier) {
 function deskMouse(tier) {
   return tier ? deskImg(`escritorio/${tier}/raton`, ...MOUSE_AT[tier], 3, 'dk-set') : deskImg('escritorio/0/mouse', 1282, 888, 70, 3, 'dk-set');
 }
-// En la ventanilla va solo el respaldo: [borde izquierdo, borde inferior, ancho] por silla.
-const CHAIR_BACK = [null, [647, 1111, 518], [685, 1153, 303], [659, 1113, 333], [681, 1146, 288], [660, 1166, 344], [670, 1157, 360]];
+// Silla completa delante de Seba, a su escala: [borde izquierdo, borde inferior, ancho] por nivel.
+// El borde inferior queda por debajo de la escena a propósito: las patas salen de cuadro y la silla no flota.
+const CHAIR_BACK = [null, [648, 1336, 485], [653, 1417, 470], [650, 1320, 440], [650, 1348, 440], [648, 1346, 500], [646, 1371, 450]];
+// Teléfono en la esquina inferior derecha del escritorio, apoyado sobre la madera.
+const PHONE_AT = [1650, 978, 140];
 function renderDeskProps() {
   const speakers = deskTier('parlantes');
   const out = [
@@ -1754,17 +1840,22 @@ function renderDeskProps() {
   const cup = Math.max(0, CONFIG.cups.indexOf(STATE.activeCoffeeMug));
   out.push(deskGroup(['cafe'], deskSetImg(sheet, name)));
   out.push(`<span data-tip="${escapeHTML(cupTip())}">${deskImg(`taza/${cup}`, x + w - 22, 848, 60, 4)}</span>`);
-  if (deskTier('telefono')) out.push(deskGroup(['telefono'], deskSetImg(2, 'telefono', activeCallEvent || STATE.pendingTucu ? 'dk-set dk-ringing' : 'dk-set')));
+  if (deskTier('telefono')) out.push(deskGroup(['telefono'], deskImg('escritorio/2/telefono', ...PHONE_AT, 4, activeCallEvent || STATE.pendingTucu ? 'dk-set dk-ringing' : 'dk-set')));
   out.push(deskImg('escritorio/bandeja', 170, 945, 270, 4, 'dk-set'));
   for (const food of FOODS) {
     const tier = deskTier(food), [cx, y, widths] = DESK_DISHES[food];
     out.push(deskGroup([food], deskImg(dishArt(food, tier), cx - widths[tier] / 2, y, widths[tier], food === 'pollo' ? 6 : 5, 'dk-set')));
   }
   const chair = deskTier('silla');
-  if (chair && STATE.avatarMood !== 'cheer') out.push(deskGroup(['silla'], deskImg(`silla/respaldo-${chair}`, ...CHAIR_BACK[chair], ['sad', 'sleep'].includes(STATE.avatarMood) ? 4 : 6)));
+  if (chair && STATE.avatarMood !== 'cheer') {
+    // Cuando mira atrás la silla pasa detrás y sube para asomar por los hombros.
+    const [x, y, w] = CHAIR_BACK[chair], behind = STATE.avatarMood === 'sad';
+    out.push(deskGroup(['silla'], deskImg(`silla/${chair}`, x, behind ? y - 190 : y, w, behind ? 4 : 6)));
+  }
   return out.join('');
 }
 
+const TAB_ART = { 'Escritorio': 'escritorio', 'Oficina': 'oficina', 'Sala de Servidores': 'servidores', 'El Kiosco': 'kiosco', 'Colección': 'coleccion' };
 const slotSymbol = id => SEBA_SLOTS.symbols.find(s => s.id === id) || SEBA_SLOTS.symbols[0];
 const slotImg = id => `<img src="${ART}slots/${id}.png" alt="${slotSymbol(id).name}" draggable="false">`;
 function slotBetValid(bet = sebaSlotsBet) { return Number.isInteger(bet) && bet >= SEBA_SLOTS.minBet && bet <= STATE.sebacoins; }
@@ -1853,7 +1944,7 @@ function finishSebaSlots(bet, prize, triple) {
   sebaSlotsMessage = triple ? `${jackpot ? '¡JACKPOT! ' : ''}Tres ${triple.name}: ganaste ${money(prize)}.` : prize ? `Par: recuperás ${money(prize)}.` : `Perdiste ${money(bet)}.`;
   save(); render(); updateLiveUI();
   if (jackpot) STATE.stats.jackpots = stat('jackpots') + 1;
-  if (jackpot) playLegendaryFanfare(); else playSfx(triple ? 'win' : prize ? 'win-small' : 'error');
+  if (jackpot) { AudioEngine.duckFor(3200); playSfx('jackpot'); } else playSfx(triple ? 'win' : prize ? 'win-small' : 'error');
   const modal = root.querySelector('.sl-modal');
   if (modal && triple) {
     modal.classList.add('win', ...(jackpot ? ['jackpot'] : []));
@@ -1879,7 +1970,7 @@ function renderTicketDossier(t) {
   if (ticketNeedsResolution(t) && !q.resolutionAsked) qs.push(`<button class="q-btn" data-action="ask-resolution" ${isShiftOpen()?'':'disabled'}>${pxIcon('doc')}<span>¿Tiene resolución firmada?</span><kbd class="key">W</kbd></button>`);
   if (qs.length === 2 && ticketRoll(t, 'teclado', 'doble')) qs.unshift(`<button class="q-btn" data-action="ask-all" ${isShiftOpen()?'':'disabled'}>${pxIcon('id')}<span>Pedir todo</span><kbd class="key">E</kbd></button>`);
   const deadlineMarkup = hasStudentDeadline(t) && Number.isFinite(Number(t.responseTimeRemaining)) ? `<div class="ticket-deadline ${Number(t.responseTimeRemaining)<=3?'urgent':''}" id="ticket-deadline"><div class="ticket-deadline-head" title="Si vence, el expediente se pierde y genera una sanción. ${escapeHTML(studentDeadlineProtectionHint())}"><b>${pxIcon('clock')} PLAZO</b><strong id="ticket-deadline-seconds">${fmt(t.responseTimeRemaining,1)} s</strong></div><div class="ticket-deadline-track"><i id="ticket-deadline-bar" style="width:${clamp(Number(t.responseTimeRemaining)/Math.max(1,Number(t.responseTimeLimit)||30)*100,0,100)}%"></i></div></div>` : '';
-  return `<div class="case-dossier"><div class="dossier-person"><b>${escapeHTML(t.name)}</b><span>${role} · ${escapeHTML(ticketTypeLabel(t))}</span></div>${deadlineMarkup}<div class="dossier-grid">${fields.join('')}</div>${t.isDeriveCase&&t.explain?`<div class="dossier-note derive">↗ Este caso no es del CEA: usá DERIVAR. No te lo vamos a volver a avisar; la lista está en el botón ?.</div>`:''}${t.mossadHint&&!q.resolutionAsked?`<div class="dossier-note warn">🕵️ Mossadski: esta resolución carece de firma válida.</div>`:''}${t.selwareHint&&q.dniAsked?`<div class="dossier-note warn">🤖 Selware: discrepancia detectada en el DNI.</div>`:''}${renderMonitorHelp(t)}<div class="dossier-questions"><div class="q-title">PREGUNTAR</div>${qs.length?qs.join(''):`<div style="font-size:13px;font-weight:800;color:#1d543a">✓ Listo para decidir.</div>`}</div></div>`;
+  return `<div class="case-dossier"><div class="dossier-person"><b>${escapeHTML(t.name)}</b><span>${role} · ${escapeHTML(ticketTypeLabel(t))}</span></div>${deadlineMarkup}<div class="dossier-grid">${fields.join('')}</div>${t.isDeriveCase&&t.explain?`<div class="dossier-note derive">↗ Este caso no es del CEA: usá DERIVAR. No te lo vamos a volver a avisar; la lista está en el botón ?.</div>`:''}${t.mossadHint&&!q.resolutionAsked?`<div class="dossier-note warn">🕵️ Mossadski: esta resolución carece de firma válida.</div>`:''}${t.hintBy&&q.dniAsked?`<div class="dossier-note warn">🤖 ${t.hintBy}: discrepancia detectada en el DNI.</div>`:''}${renderMonitorHelp(t)}<div class="dossier-questions"><div class="q-title">PREGUNTAR</div>${qs.length?qs.join(''):`<div style="font-size:13px;font-weight:800;color:#1d543a">✓ Listo para decidir.</div>`}</div></div>`;
 }
 
 function getDeskLightingState() {
@@ -1939,7 +2030,7 @@ function renderDesk() {
     <aside class="case-panel">
       <div class="case-head"><div><div class="label">EXPEDIENTE ENTRANTE</div><h2>${t?escapeHTML(ticketTypeLabel(t)):'Mesa de Entradas CEA'}</h2></div><span class="pill ${active?'green':eating?'amber':'amber'}">${active?'● ACTIVO':eating?'🍱 PAUSA':'EN PAUSA'}</span></div>
       ${renderTicketDossier(t)}
-      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)}"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('check')}<span>APROBAR</span><kbd class="key">1</kbd></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('derive')}<span>DERIVAR</span><kbd class="key">2</kbd></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('cross')}<span>RECHAZAR</span><kbd class="key">3</kbd></button></div>
+      <div class="case-actions" title="Base: +${CONFIG.ticketBase.hit} × ${fmt(categoryMultiplier()*setupMultiplier(),2)} · más ${CONFIG.economy.ticketProductionSeconds} s de Oficina por acierto"><button class="btn action-approve" data-action="ticket" data-choice="APROBAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('check')}<span>APROBAR</span><kbd class="key">1</kbd></button><button class="btn action-derive" data-action="ticket" data-choice="DERIVAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('derive')}<span>DERIVAR</span><kbd class="key">2</kbd></button><button class="btn action-reject" data-action="ticket" data-choice="RECHAZAR" ${!isShiftOpen()||!ready?'disabled':''}>${pxIcon('cross')}<span>RECHAZAR</span><kbd class="key">3</kbd></button></div>
       ${ticketStampFx?`<div class="ticket-stamp-fx ${ticketStampFx.kind}" aria-live="polite"><span>${ticketStampFx.label}</span></div>`:''}
     </aside>
   </main>`;
@@ -1975,40 +2066,42 @@ function renderOfficeSynergies(info) {
   // Cartas propias que todavía no están en un puesto (Seba-Slots aporta sin ocuparlo).
   const waiting = g => CONFIG.synergies[g].filter(id => id !== SEBA_SLOTS_ID && owns(id) && !STATE.officeSlots.includes(id));
   const items = Object.keys(CONFIG.synergies).filter(g => info.details[g].presentIds.some(id => STATE.officeSlots.includes(id))).sort((a, b) => info.details[b].count - info.details[a].count).map(g => {
-    const d = info.details[g], spare = waiting(g), isReady = d.level < 2 && spare.length > 0, cls = (d.level === 2 ? 'full' : d.level === 1 ? 'partial' : '') + (isReady ? ' ready' : '');
+    const d = info.details[g], spare = waiting(g), isReady = d.level < 2 && spare.length > 0, cls = (d.level === 2 ? 'full' : d.level ? 'partial' : '') + (isReady ? ' ready' : '');
     const members = d.required.map(id => { const on = d.presentIds.includes(id), have = spare.includes(id); return `<li class="${on ? 'present' : have ? 'owned' : ''}">${on ? '✓' : have ? '★' : '○'} #${id} ${escapeHTML(cardObj(id)?.name || '')}${have ? ' · sin colocar' : ''}</li>`; }).join('');
-    return `<div class="of-synergy ${cls}" tabindex="0"><b>${escapeHTML(g)}</b><small>${d.count}/${d.total} · ${d.level === 2 ? 'COMPLETA' : d.level === 1 ? 'PARCIAL' : isReady ? 'DISPONIBLE' : 'INACTIVA'}</small><strong>+${Math.round((info.bonusMap[g] || 0) * 100)}%</strong><div class="of-tooltip"><b>${escapeHTML(g)} · Grado ${d.level}/2</b><p>${escapeHTML(CONFIG.synergyDescriptions[g] || 'Sinergia de oficina.')}</p><ul>${members}</ul></div></div>`;
+    return `<div class="of-synergy ${cls}" tabindex="0" style="--syn:${synergyColor(g)}"><b>${escapeHTML(g)}</b><small>${d.count}/${d.total} · ${d.level ? d.label : isReady ? 'DISPONIBLE' : d.label}</small><strong>+${Math.round(d.value * 100)}%</strong><div class="of-tooltip"><b>${escapeHTML(g)} · ${d.label}</b><p>${escapeHTML(CONFIG.synergyDescriptions[g] || 'Sinergia de oficina.')}</p><ul>${members}</ul></div></div>`;
   }).join('');
   return items || '<p class="of-synergy-empty">Colocá una carta en un puesto para ver sus sinergias.</p>';
 }
-// Escritorio visto desde arriba, en pixel art.
-function deskTopSvg(state) {
-  const screen = state === 'stun' ? '#e74c3c' : state === 'lit' ? '#7cf7b0' : state === 'on' ? '#38bdf8' : '#2a3140';
-  const r = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
-  return `<svg class="of-top" viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">
-    ${r(1, 2, 30, 24, '#14111f')}${r(2, 3, 28, 22, '#a86f42')}${r(2, 3, 28, 2, '#c89a67')}${r(2, 23, 28, 2, '#7a5438')}
-    ${r(9, 4, 14, 5, '#14111f')}${r(10, 5, 12, 2, screen)}${r(14, 9, 4, 1, '#14111f')}
-    ${r(3, 14, 4, 6, '#f2eadc')}${r(4, 15, 2, 1, '#9aa4b5')}${r(4, 17, 2, 1, '#9aa4b5')}
-    ${r(25, 15, 4, 4, '#14111f')}${r(26, 16, 2, 2, '#6d3f22')}
-    ${r(10, 26, 12, 6, '#14111f')}${r(11, 27, 10, 4, state === 'empty' ? '#3b4458' : '#2b6b51')}
-  </svg>`;
+const synergyColor = g => `hsl(${(Object.keys(CONFIG.synergies).indexOf(g) * 137) % 360} 85% 66%)`;
+// Enlaces luminosos hacia el vecino de la derecha y el de abajo que comparten sinergia.
+function officeWires(i) {
+  const c = cardObj(STATE.officeSlots[i]);
+  if (!c) return '';
+  return neighbors(i, STATE.officeSlots.length).filter(j => j > i).map(j => {
+    const shared = c.synergies.filter(g => cardObj(STATE.officeSlots[j])?.synergies.includes(g));
+    return shared.length ? `<i class="of-wire ${j === i + 1 ? 'right' : 'down'}" style="--syn:${synergyColor(shared[0])}" title="${escapeHTML(shared.join(' · '))}"></i>` : '';
+  }).join('');
 }
+const productionNote = prod => prod.factor === 1 ? 'en jornada' : prod.factor ? `sin jornada: ${Math.round(prod.factor * 100)}%` : 'detenida';
+// Puesto ilustrado: con expedientes y teclado si hay carta, con cartel en blanco si está libre.
+const deskTopImg = id => `<img class="of-top" src="${ART}ui/${id ? 'puesto' : 'puesto-vacio'}.png" alt="" draggable="false">`;
 function cellTag(i) {
   const cell = OFFICE_CELLS[i];
   return cell ? `<span class="of-cell-tag" title="${cell.name}: +${Math.round(cell.bonus * 100)}% de producción">${pxIcon(cell.icon)}+${Math.round(cell.bonus * 100)}%</span>` : '';
 }
-function renderOfficeDesk(id, i, info) {
+function renderOfficeDesk(id, i, info, prod) {
   const c = cardObj(id), stun = STATE.stunnedSlot === i, near = affinity(i);
   const lit = !!(c && c.synergies.some(g => info.active.includes(g)) && info.activeMembers.includes(i));
-  const label = `<i>PUESTO </i>${String(i + 1).padStart(2, '0')}`;
-  return `<article class="of-desk ${id ? 'occupied' : ''} ${stun ? 'stunned' : ''} ${lit ? 'lit' : ''} ${near ? 'linked' : ''}" data-office-index="${i}">
-    <div class="of-label"><b>${label}</b><span>${id ? `${fmt(productionForSlot(i), 1)} ◈/s` : 'LIBRE'}</span></div>
+  const label = `<i>PUESTO </i>${String(i + 1).padStart(2, '0')}`, boosts = stun ? [] : boostsFor(i), why = benefitsFor(i, info);
+  return `<article class="of-desk ${id ? 'occupied' : ''} ${stun ? 'stunned' : ''} ${lit ? 'lit' : ''} ${near ? 'linked' : ''} ${boosts.length ? 'boosted' : ''}" data-office-index="${i}">
+    <div class="of-label"><b>${label}</b><span ${id ? `data-slot-pps="${i}" tabindex="0" data-tip="${escapeHTML(productionBreakdown(i, info, prod).join('\n'))}"` : ''}>${id ? `${fmt(prod.perSlot[i], 1)} ◈/s` : 'LIBRE'}</span></div>
     <div class="of-drop" data-action="office-slot" data-index="${i}" ${id ? `data-id="${id}" draggable="true"` : ''} tabindex="0" role="button" aria-label="${id ? `Ver carta ${escapeHTML(c.name)} del puesto ${i + 1}` : `Asignar carta al puesto ${i + 1}`}" title="${stun ? 'Puesto stunneado' : id ? 'Clic: ficha · Arrastrar: mover o intercambiar' : 'Soltá una carta aquí'}">
-      ${deskTopSvg(stun ? 'stun' : lit ? 'lit' : id ? 'on' : 'empty')}
+      ${deskTopImg(id)}
       ${id ? `<div class="of-card">${artMarkup(id, 'tiny')}</div>` : `<div class="of-empty">${stun ? 'BLOQUEADO' : 'SOLTAR CARTA'}</div>`}
       ${stun ? '<span class="of-stun">⚡ STUNNEADO</span>' : ''}
-      ${near ? `<span class="of-link" title="Vecinos con la misma sinergia">⛓ +${Math.round(near * NEIGHBOR_BONUS * 100)}%</span>` : ''}
+      ${why.length ? `<span class="of-up" data-tip="${escapeHTML([`${c.name} recibe un beneficio`, ...why].join('\n'))}" title="" aria-label="${escapeHTML(why.join('. '))}">▲</span>` : ''}
     </div>
+    ${officeWires(i)}
     ${cellTag(i)}
     ${id ? `<button class="of-remove" data-action="office-quick-remove" data-slot="${i}" aria-label="Quitar ${escapeHTML(c.name)} del puesto ${i + 1}" title="Quitar carta" ${stun ? 'disabled' : ''}>✕</button>` : ''}
     ${c?.type === 'ACTIVA' ? `<button class="btn small of-skill" data-action="skill-use" data-id="${id}" title="${escapeHTML(c.skill)}" ${canUseOfficeSkill(id) ? '' : 'disabled'}>⚡ ACTIVAR</button>` : ''}
@@ -2016,7 +2109,7 @@ function renderOfficeDesk(id, i, info) {
 }
 // Puestos todavía bloqueados: se ven en el tablero para planificar.
 function renderOfficeLocked(i) {
-  return `<article class="of-desk of-locked"><div class="of-label"><b><i>PUESTO </i>${String(i + 1).padStart(2, '0')}</b><span></span></div><div class="of-lock">${pxIcon('lock')}</div>${cellTag(i)}</article>`;
+  return `<article class="of-desk of-locked"><div class="of-label"><b><i>PUESTO </i>${String(i + 1).padStart(2, '0')}</b><span></span></div><div class="of-lock"><img src="${ART}ui/puesto-bloqueado.png" alt="Puesto bloqueado" draggable="false">${pxIcon('lock')}</div>${cellTag(i)}</article>`;
 }
 function officeBuyNote(price) {
   return STATE.sebacoins < price ? `Te faltan ${money(Math.ceil(price - STATE.sebacoins))}` : 'Comprar';
@@ -2032,18 +2125,18 @@ function renderOfficeBuy() {
   </article>`;
 }
 function renderOffice() {
-  const ids = assignedIds(), info = synergyInfo(), inv = Object.keys(STATE.unlockedSebas).sort((a, b) => compareCards(cardObj(a), cardObj(b)));
+  const ids = assignedIds(), info = synergyInfo(), prod = officeProduction(info), inv = Object.keys(STATE.unlockedSebas).sort((a, b) => compareCards(cardObj(a), cardObj(b)));
   const max = CONFIG.economy.officeSlots.max, full = STATE.officeSlots.length >= max;
   const locked = Array.from({ length: Math.max(0, max - STATE.officeSlots.length - 1) }, (_, k) => renderOfficeLocked(STATE.officeSlots.length + 1 + k)).join('');
   return `<main class="of-main">
-    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2><p>Arrastrá las cartas por el tablero. Vecinos con la misma sinergia suman +6% y algunas casillas tienen premio.</p></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(getProductionPerSecond(), 2)} ◈/s</strong></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
+    <div class="of-head"><div><div class="eyebrow">PISO ADMINISTRATIVO · CEA</div><h2>Oficina de Sebas</h2></div><div class="of-metrics"><div class="metric"><small>Producción</small><strong id="office-pps">${fmt(prod.total, 2)} ◈/s</strong><small id="office-pps-note">${productionNote(prod)}</small></div><div class="metric"><small>Puestos ocupados</small><strong>${ids.length}/${STATE.officeSlots.length} · máx. ${max}</strong></div><div class="metric"><small>Sinergias</small><strong>+${fmt(info.bonus * 100)}%</strong></div></div></div>
     <div class="of-layout">
       <section class="of-floor">
-        <div class="of-desks" style="--cols:${OFFICE_COLS};--rows:2" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info)).join('')}${full ? '' : renderOfficeBuy()}${locked}</div>
+        <div class="of-desks" style="--cols:${OFFICE_COLS};--rows:2" data-preserve-scroll>${STATE.officeSlots.map((id, i) => renderOfficeDesk(id, i, info, prod)).join('')}${full ? '' : renderOfficeBuy()}${locked}</div>
         <div class="of-synergies">${renderOfficeSynergies(info)}</div>
       </section>
       <aside class="of-rail">
-        <div class="of-rail-head"><div><div class="eyebrow">COLECCIÓN DISPONIBLE</div><h3>Mesa de contratación Multiversovski</h3></div><span class="pill">${inv.length}/59</span></div>
+        <div class="of-rail-head"><div><div class="eyebrow">COLECCIÓN DISPONIBLE</div><h3>Mesa de contratación Multiversovski</h3></div><span class="pill">${inv.length}/${CONFIG.cards.length}</span></div>
         ${inv.length ? `<div class="of-tray" data-preserve-scroll>${inv.map(id => `<button class="of-tray-card ${ids.includes(id) ? 'working' : ''}" data-action="office-card-open" data-source="tray" data-id="${id}" draggable="true" title="${escapeHTML(cardObj(id).name)}" aria-label="Ficha de ${escapeHTML(cardObj(id).name)}">${artMarkup(id, 'tiny')}${ids.includes(id) ? `<span class="of-working">${pxIcon('hammer')}<b>TRABAJANDO</b></span>` : ''}</button>`).join('')}</div>` : '<div class="hint">Todavía no tenés cartas. Abrí sobres en El Kiosco.</div>'}
       </aside>
     </div>
@@ -2055,22 +2148,28 @@ function renderServer() {
   const target = prestigeThreshold(), current = Math.max(0, Number(STATE.totalSebacoinsThisMonth) || 0), progress = clamp(current / target * 100, 0, 100), canP = current >= target, canProm = STATE.tucuStatus === 'PERMANENT' && STATE.category > 1;
   const catLabel = STATE.tucuStatus === 'LOCKED' ? 'Contratado' : STATE.tucuStatus === 'TRIAL' ? `Planta Trans. (${STATE.tucuTrialDaysStreak}/7)` : `Categoría ${STATE.category}`;
   const opened = serverDrawerOpen;
-  const machinePanel = opened ? `<div class="server-machine-panel ${serverSubView==='fridge'?'fridge-panel-open':'tech-panel-open'} ${serverPanelAnimateOnce?'animate-in':''}">
-      <div class="machine-panel-top"><div><b>${serverSubView==='fridge'?'HELADERA · PROVISIONES':'INVENTARIADO · EL CUARTITO'}</b><small>${serverSubView==='fridge'?'Mejoras de comida y energía':'Hardware, periféricos y equipamiento'}</small></div><div class="machine-panel-actions"><button class="machine-tab ${serverSubView==='tech'?'active':''}" data-action="server-drawer-tab" data-sub="tech">SETUP TECH</button><button class="machine-tab ${serverSubView==='fridge'?'active':''}" data-action="server-drawer-tab" data-sub="fridge">HELADERA</button><button class="btn small" data-action="server-drawer-close">✕</button></div></div>
-      <div class="machine-shelf-area"><div class="machine-upgrade-track" data-preserve-scroll>${renderServerMachineItems(serverSubView==='fridge'?'food':'tech')}</div></div>
-    </div>` : '';
   const fridgeOpen = opened && serverSubView === 'fridge', doorOpen = opened && serverSubView === 'tech';
-  const unit = (sub, cls, art, isOpen, name, key) => `<button class="srv-unit ${cls} ${isOpen ? 'is-open' : ''}" data-action="server-sub" data-sub="${sub}" aria-label="${isOpen ? 'Cerrar' : 'Abrir'} ${name}"><img src="${ART}servidores/${art}-${isOpen ? 1 : 0}.png" alt=""><span>${name} <kbd>${key}</kbd></span></button>`;
+  const unit = (sub, cls, art, isOpen, name, key) => `<button class="srv-unit ${cls} ${isOpen ? 'is-open' : ''}" data-action="server-sub" data-sub="${sub}" aria-pressed="${isOpen}" aria-label="${isOpen ? 'Cerrar' : 'Abrir'} ${name}"><img src="${ART}servidores/${art}-${isOpen ? 1 : 0}.png" alt=""><span>${name} <kbd>${key}</kbd></span></button>`;
+  const rack = n => `<div class="srv-rack" aria-hidden="true">${'<i></i>'.repeat(8)}<b>SRV-0${n}</b></div>`;
+  // Los racks parpadean más rápido cuanto más produce la Oficina; SRV-03 avisa en rojo si hay un imprevisto.
+  const beat = clamp(1.9 - Math.log10(1 + officeProduction().total) * 0.6, 0.35, 1.9).toFixed(2);
+  const alarm = STATE.surprise || Number.isInteger(STATE.stunnedSlot);
+  const drawer = opened ? `<div class="srv-drawer ${serverPanelAnimateOnce ? 'animate-in' : ''}">
+      <div class="machine-panel-top"><div class="seg"><button class="${serverSubView === 'tech' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="tech">El Cuartito</button><button class="${serverSubView === 'fridge' ? 'on' : ''}" data-action="server-drawer-tab" data-sub="fridge">Heladera</button></div><button class="btn small" data-action="server-drawer-close" aria-label="Cerrar">✕</button></div>
+      <div class="machine-upgrade-track" data-preserve-scroll data-scroll-key="srv-${serverSubView}">${renderServerMachineItems(serverSubView === 'fridge' ? 'food' : 'tech')}</div>
+    </div>` : '';
   return `<main class="srv-main">
-    <div class="room-head"><div><div class="eyebrow">INFRAESTRUCTURA · CEA</div><h2>Sala de Servidores</h2><p>H: Heladera · C: El Cuartito. También podés abrir cada módulo haciendo clic.</p></div><div class="room-metrics"><div class="metric"><small>Antigüedad</small><strong>★ ${STATE.seniorityPoints} · +${STATE.seniorityPoints*5}% global</strong></div><div class="metric"><small>Legajo</small><strong>${catLabel}</strong></div></div></div>
-    <section class="server-scene" style="background-image:url('${ART}servidores/fondo.jpg')">
-      ${[1,2,3,4].map(n => `<div class="srv-rack srv-rack-${n}" aria-hidden="true"><b>SRV-0${n}</b><i></i><i></i><i></i></div>`).join('')}
-      ${unit('fridge', 'srv-fridge', 'heladera', fridgeOpen, 'HELADERA', 'H')}
-      ${unit('tech', 'srv-door', 'puerta', doorOpen, 'EL CUARTITO', 'C')}
-      ${machinePanel}
+    <div class="room-head"><h2>Sala de Servidores</h2><div class="room-metrics"><div class="metric"><small>Antigüedad</small><strong>★ ${STATE.seniorityPoints} · +${STATE.seniorityPoints*5}% global</strong></div><div class="metric"><small>Legajo</small><strong>${catLabel}</strong></div></div></div>
+    <section class="srv-console ${opened ? 'open' : ''}">
+      <div class="srv-cabinet">
+        ${unit('fridge', 'srv-fridge', 'heladera', fridgeOpen, 'Heladera', 'H')}
+        <div class="srv-racks ${alarm ? 'alarm' : ''}" style="--beat:${beat}s">${[1, 2, 3, 4].map(rack).join('')}</div>
+        ${unit('tech', 'srv-door', 'puerta', doorOpen, 'El Cuartito', 'C')}
+      </div>
+      ${drawer}
     </section>
-    <section class="panel panel-pad tucu-career"><div class="status-line" style="flex-wrap:wrap"><div><h3 style="margin:0;font-size:19px">Carrera · El Tucu</h3><p class="micro" style="margin:4px 0 0">${STATE.tucuStatus==='LOCKED'?'Comprá el Teléfono y superá 500 ◈ totales.':STATE.tucuStatus==='TRIAL'?`Prueba: ${STATE.tucuTrialDaysStreak}/7 jornadas sin errores.`:`Planta Permanente · Categoría ${STATE.category} (×${fmt(categoryMultiplier(),2)})`}</p></div>${STATE.tucuStatus==='PERMANENT'?`<button class="btn primary" data-action="promote" ${!canProm||STATE.sebacoins<categoryCost()?'disabled':''}>${STATE.category===1?'SEBA, THE BOSS (Máx.)':`Ascender a Cat. ${STATE.category-1} · ${money(categoryCost())}`}</button>`:''}</div></section>
-    <section class="prestige-box prestige-box-v053"><div><div class="eyebrow">PRESTIGIO EXPONENCIAL · CIERRE DE MES</div><div class="prestige-rank-row"><h3>Próximo punto de Antigüedad</h3><span class="prestige-rank-badge">★ RANGO ${STATE.seniorityPoints+1}</span></div><p>Meta: <b>${money(target)}</b> generados este mes · bonus permanente actual: <b>+${STATE.seniorityPoints*5}% global</b>.</p><div class="prestige-meter"><i style="width:${progress}%"></i></div><div class="status-line"><span>${money(current)} / ${money(target)}</span><b>${fmt(progress,1)}%</b></div><div class="prestige-next-hint">Faltan ${money(Math.max(0,target-current))} para el siguiente punto.</div><button class="btn warn" style="margin-top:12px" data-action="prestige" ${canP?'':'disabled'}>✦ Cerrar Mes · +1 Antigüedad</button></div><aside class="prestige-warn"><b>⚠ REINICIO TOTAL</b><p>Al confirmar se borra TODO, incluidas las 59 cartas coleccionadas, tazas, setup, Oficina, consumibles, Sebacoins, estadísticas de la partida y calendario. Solo se conservan los puntos de Antigüedad y su bonus global.</p></aside></section>
+    <section class="panel panel-pad tucu-career"><div class="status-line" style="flex-wrap:wrap"><div><h3 style="margin:0;font-size:19px">Carrera · El Tucu</h3><p class="micro" style="margin:4px 0 0">${STATE.tucuStatus==='LOCKED'?'Comprá el Teléfono y superá 500 ◈ totales.':STATE.tucuStatus==='TRIAL'?`Prueba: ${STATE.tucuTrialDaysStreak}/7 jornadas sin errores.`:`Planta Permanente · Categoría ${STATE.category} · ${careerText(careerStep())}`}</p></div>${STATE.tucuStatus==='PERMANENT'?`<button class="btn primary" data-action="promote" ${!canProm||STATE.sebacoins<categoryCost()?'disabled':''}>${STATE.category===1?'SEBA, THE BOSS (Máx.)':`Ascender a Cat. ${STATE.category-1} · ${money(categoryCost())}`}</button>`:''}</div>${renderCareerLadder()}</section>
+    <section class="prestige-box prestige-box-v053"><div><div class="eyebrow">PRESTIGIO EXPONENCIAL · CIERRE DE MES</div><div class="prestige-rank-row"><h3>Próximo punto de Antigüedad</h3><span class="prestige-rank-badge">★ RANGO ${STATE.seniorityPoints+1}</span></div><p>Meta: <b>${money(target)}</b> generados este mes · bonus permanente actual: <b>+${STATE.seniorityPoints*5}% global</b>.</p><div class="prestige-meter"><i style="width:${progress}%"></i></div><div class="status-line"><span>${money(current)} / ${money(target)}</span><b>${fmt(progress,1)}%</b></div><div class="prestige-next-hint">Faltan ${money(Math.max(0,target-current))} para el siguiente punto.</div><button class="btn warn" style="margin-top:12px" data-action="prestige" ${canP?'':'disabled'}>✦ Cerrar Mes · +1 Antigüedad</button></div><aside class="prestige-warn"><b>⚠ REINICIO TOTAL</b><p>Al confirmar se borra TODO, incluidas las cartas coleccionadas, tazas, setup, Oficina, consumibles, Sebacoins, estadísticas de la partida y calendario. Solo se conservan los puntos de Antigüedad y su bonus global.</p></aside></section>
   </main>`;
 }
 
@@ -2080,21 +2179,21 @@ function kioskRates(odds) {
 }
 function kioskProduct(it) {
   const short = it.price - STATE.sebacoins, locked = short > 0;
-  return `<button class="ks-product ks-${it.id}" data-action="${it.action}" data-type="${it.id}" data-price="${it.price}" data-meta="${it.meta}" ${locked ? 'disabled' : ''} aria-label="${it.name}, ${money(it.price)}">
+  return `<button class="ks-product ks-${it.id}" data-action="${it.action}" data-type="${it.id}" data-price="${it.price}" data-meta="${it.meta}" ${locked ? 'disabled' : ''} aria-label="${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}, ${money(it.price)}">
     <img src="${ART}${it.img}" alt="" draggable="false">
-    <span class="ks-tag"><b>${it.name}</b><strong>${it.price === 0 ? `GRATIS ×${STATE.freePacks[it.id]}` : money(it.price)}</strong><small>${locked ? `Te faltan ${money(Math.ceil(short))}` : it.meta}</small></span>
+    <span class="ks-tag"><b>${it.name}${it.qty > 1 ? ' ×' + it.qty : ''}</b><strong>${it.price === 0 ? `GRATIS ×${it.qty || STATE.freePacks[it.id]}` : money(it.price)}</strong><small>${locked ? `Te faltan ${money(Math.ceil(short))}` : it.meta}</small></span>
     ${it.odds ? kioskRates(it.odds) : `<span class="ks-desc">${it.desc}</span>`}
   </button>`;
 }
 function renderKiosk() {
   const items = [
-    { id: 'regular', img: 'kiosco/sobre-regular.png', name: 'Sobre Regular', price: packPrice('regular'), odds: CONFIG.regularOdds, meta: 'Clic para abrir', action: 'pack' },
-    { id: 'special', img: 'kiosco/sobre-special.png', name: 'Sobre Especial', price: packPrice('special'), odds: CONFIG.specialOdds, meta: 'Raro o mejor', action: 'pack' },
+    { id: 'regular', img: 'kiosco/sobre-regular.png', name: 'Sobre Regular', price: packPrice('regular', packQty), qty: packQty, odds: packOdds('regular'), meta: STATE.freePacks.regular > 0 ? `Gratis: ${STATE.freePacks.regular}` : 'Clic para abrir', action: 'pack' },
+    { id: 'special', img: 'kiosco/sobre-special.png', name: 'Sobre Especial', price: packPrice('special', packQty), qty: packQty, odds: packOdds('special'), meta: STATE.freePacks.special > 0 ? `Gratis: ${STATE.freePacks.special}` : 'Raro o mejor', action: 'pack' },
     { id: 'coffee', img: 'kiosco/sobre-coffee.png', name: 'Sobre de Taza', price: packPrice('coffee'), desc: 'Skin para tu taza', meta: `Tazas ${STATE.coffeeMugsUnlocked.length}/${CONFIG.cups.length}`, action: 'pack' },
     { id: 'cereal', img: 'acc/2.png', name: 'Barra de Cereal', price: cerealBarPrice(), desc: '+15 s de jornada', meta: `Stock: ${STATE.cerealBars}`, action: 'cereal-buy' }
   ];
   return `<main class="ks-main">
-    <div class="room-head"><div><div class="eyebrow">TIENDA DEL PASILLO · CEA</div><h2>El Kiosco de Don Sebastiani</h2><p>Tocá un sobre para comprarlo y abrirlo.</p></div><div class="room-metrics"><div class="metric"><small>Colección</small><strong>${Object.keys(STATE.unlockedSebas).length}/59</strong></div><div class="metric"><small>Saldo</small><strong class="coin" id="ks-wallet">${money(STATE.sebacoins)}</strong></div></div></div>
+    <div class="room-head"><div><div class="eyebrow">TIENDA DEL PASILLO · CEA</div><h2>El Kiosco de Don Sebastiani</h2></div><div class="room-metrics"><div class="seg" role="group" aria-label="Sobres por compra">${[1, 3, 5].map(n => `<button class="${packQty === n ? 'on' : ''}" data-action="pack-qty" data-qty="${n}">×${n}</button>`).join('')}</div><div class="metric" title="Si abrís ${PITY_LIMIT} sobres sin Legendaria, el último la garantiza"><small>Pity</small><strong>${STATE.packPity}/${PITY_LIMIT}</strong></div><div class="metric"><small>Colección</small><strong>${Object.keys(STATE.unlockedSebas).length}/${CONFIG.cards.length}</strong></div><div class="metric"><small>Saldo</small><strong class="coin" id="ks-wallet">${money(STATE.sebacoins)}</strong></div></div></div>
     <section class="kiosk-scene" style="background-image:url('${ART}kiosco/fondo.jpg')">
       <div class="ks-vendor"><p>Zzz… dejá las monedas en el mostrador, Seba…</p><img class="asleep" src="${ART}kiosco/vendedor-0.png" alt="Don Sebastiani durmiendo"><img class="awake" src="${ART}kiosco/vendedor-1.png" alt=""></div>
       <div class="kiosk-counter">${items.map(kioskProduct).join('')}</div>
@@ -2114,12 +2213,16 @@ function applyCollectionSearch() {
   });
   const counter = document.getElementById('collection-count'); if (counter) counter.textContent = `${visible} cartas`;
 }
+// Los tres filtros de la grilla (rareza, sinergia, obtenidas); la búsqueda se aplica aparte.
+function matchesCollection(c) {
+  return (collectionFilter === 'Todas' || c.rarity === collectionFilter)
+    && (collectionSynergyFilter === 'Todas' || c.synergies.includes(collectionSynergyFilter) || (!c.synergies.length && collectionSynergyFilter === 'Sin sinergia'))
+    && (collectionOwnFilter === 'Todas' || owns(c.id) === (collectionOwnFilter === 'Obtenidas'));
+}
 // Cartas que se pueden recorrer desde la ficha: las desbloqueadas que pasan los filtros, en el orden de la grilla.
 function collectionNavIds() {
   const q = collectionSearch.trim().toLowerCase();
-  return CONFIG.cards.map(r => cardObj(r[0])).sort(compareCards).filter(c => owns(c.id)
-    && (collectionFilter === 'Todas' || c.rarity === collectionFilter)
-    && (collectionSynergyFilter === 'Todas' || c.synergies?.includes(collectionSynergyFilter) || (!c.synergies?.length && collectionSynergyFilter === 'Sin sinergia'))
+  return CONFIG.cards.map(r => cardObj(r[0])).sort(compareCards).filter(c => owns(c.id) && matchesCollection(c)
     && (!q || `#${String(c.num).padStart(2, '0')} ${String(c.num).padStart(3, '0')} ${c.name} ${c.skill}`.toLowerCase().includes(q))).map(c => c.id);
 }
 function stepCollectionCard(step) {
@@ -2137,7 +2240,7 @@ function renderCardNav(id) {
 }
 function renderCollection() {
   const all = CONFIG.cards.map(r => cardObj(r[0])).sort(compareCards), synergies = ['Todas', ...Object.keys(CONFIG.synergies), 'Sin sinergia'];
-  const filtered = all.filter(c => (collectionFilter === 'Todas' || c.rarity === collectionFilter) && (collectionSynergyFilter === 'Todas' || (c.synergies?.includes(collectionSynergyFilter) || (!c.synergies?.length && collectionSynergyFilter === 'Sin sinergia'))));
+  const filtered = all.filter(matchesCollection);
   const ownedCount = Object.keys(STATE.unlockedSebas).length;
   // Las bloqueadas solo se encuentran por número: el nombre sigue oculto.
   const tile = c => { const has = owns(c.id), num = `#${String(c.num).padStart(2, '0')} ${String(c.num).padStart(3, '0')}`; return `<button class="collection-tile" data-action="collection-card" data-id="${c.id}" data-search="${escapeHTML((has ? `${num} ${c.name} ${c.skill}` : num).toLowerCase())}" ${has ? '' : 'disabled'}>${artMarkup(c.id, 'gallery', !has)}</button>`; };
@@ -2147,8 +2250,8 @@ function renderCollection() {
     return `<section class="collection-group rarity-${rarityKey(r)}"><h3>${escapeHTML(r)}<span>${total.filter(c => owns(c.id)).length}/${total.length}</span></h3><div class="collection-grid">${list.map(tile).join('')}</div></section>`;
   }).join('');
   return `<main>
-    <div class="room-head"><div><div class="eyebrow">ARCHIVO TCG · SEBA-VERSE</div><h2>Colección de Sebas (${ownedCount}/59)</h2><p>Hacé clic sobre cualquier carta desbloqueada para abrir su ficha técnica.</p></div><div class="room-metrics"><div class="metric"><small>Progreso</small><strong>${Math.round(ownedCount/59*100)}%</strong></div></div></div>
-    <div class="collection-filters"><label>Rareza <select id="filter-rarity"><option value="Todas">Todas</option>${CONFIG.rarityOrder.map(r=>`<option value="${r}" ${collectionFilter===r?'selected':''}>${r}</option>`).join('')}</select></label><label>Sinergia <select id="filter-synergy">${synergies.map(s=>`<option value="${escapeHTML(s)}" ${collectionSynergyFilter===s?'selected':''}>${escapeHTML(s)}</option>`).join('')}</select></label><label>Buscar <input id="filter-search" type="search" placeholder="Nombre o número" value="${escapeHTML(collectionSearch)}" autocomplete="off"></label><span class="pill" id="collection-count">${filtered.length} cartas</span></div>
+    <div class="room-head"><div><div class="eyebrow">ARCHIVO TCG · SEBA-VERSE</div><h2>Colección de Sebas (${ownedCount}/${all.length})</h2></div><div class="room-metrics"><div class="metric"><small>Progreso</small><strong>${Math.round(ownedCount/all.length*100)}%</strong></div></div></div>
+    <div class="collection-filters"><div class="seg" role="group" aria-label="Obtenidas">${['Todas', 'Obtenidas', 'No obtenidas'].map(v => `<button class="${collectionOwnFilter === v ? 'on' : ''}" data-action="collection-own" data-own="${v}">${v}</button>`).join('')}</div><label>Rareza <select id="filter-rarity"><option value="Todas">Todas</option>${CONFIG.rarityOrder.map(r=>`<option value="${r}" ${collectionFilter===r?'selected':''}>${r}</option>`).join('')}</select></label><label>Sinergia <select id="filter-synergy">${synergies.map(s=>`<option value="${escapeHTML(s)}" ${collectionSynergyFilter===s?'selected':''}>${escapeHTML(s)}</option>`).join('')}</select></label><label>Buscar <input id="filter-search" type="search" placeholder="Nombre o número" value="${escapeHTML(collectionSearch)}" autocomplete="off"></label><span class="pill" id="collection-count">${filtered.length} cartas</span></div>
     ${groups || '<div class="hint">No hay cartas con esos filtros.</div>'}
     <section class="panel panel-pad" style="margin-top:18px"><h3 style="margin:0 0 10px;font-size:19px">Estadísticas Permanentes</h3><div class="grid-4"><div class="metric"><small>Tiempo jugado</small><strong>${fmt(STATE.stats.playTimeSeconds/3600,1)} h</strong></div><div class="metric"><small>Dinero gastado</small><strong>${money(STATE.stats.moneySpent)}</strong></div><div class="metric"><small>Casos</small><strong>${fmt(STATE.stats.casesAnswered)}</strong></div><div class="metric"><small>Días</small><strong>${fmt(STATE.stats.daysPlayed)}</strong></div></div></section>
     <section class="panel panel-pad" style="margin-top:14px"><div class="status-line"><h3 style="margin:0;font-size:18px">Archivo Especial · Ale-Verse</h3><span class="pill amber">LORE EXTRA · FUERA DEL CATÁLOGO PRINCIPAL</span></div><div class="ale-grid">${Object.entries(ALE_VERSE_LORE).map(([n,d])=>`<article class="ale-card"><b>${escapeHTML(n)}</b><p>${escapeHTML(d)}</p></article>`).join('')}</div></section>
@@ -2160,7 +2263,7 @@ function renderCardDetailModal(id, isReveal = false) {
   const c = cardObj(id), o = STATE.unlockedSebas[id]; if (!c || !o) return '';
   const banner = isReveal ? `<div class="reveal-banner ${revealIsDuplicate?'dup':'new'}">${revealIsDuplicate?`REPETIDA (+1 COPIA) · TOTAL: ${o.count}`:'¡NUEVO DESCUBRIMIENTO!'}</div>` : '';
   let officeActions = '';
-  if (isReveal) return `<div class="modal-overlay" data-action="card-close-backdrop"><section class="pk-reveal" data-r="${escapeHTML(c.rarity)}" role="dialog" aria-modal="true"><div class="pk-rays" aria-hidden="true"></div><h2>${escapeHTML(c.rarity)}</h2><div class="pk-card">${artMarkup(id,'large',false)}</div><p class="pk-note ${revealIsDuplicate?'dup':''}">${revealIsDuplicate?`Repetida · ya tenés ${o.count}`:'¡Nueva!'}</p><button class="btn primary" data-action="card-close">Continuar</button></section></div>`;
+  if (isReveal) return `<div class="modal-overlay" data-action="card-close-backdrop"><section class="pk-reveal fx-${rarityKey(c.rarity)}" data-r="${escapeHTML(c.rarity)}" role="dialog" aria-modal="true"><div class="pk-rays" aria-hidden="true"></div>${rarityBurst(c.rarity)}<h2>${escapeHTML(c.rarity)}</h2><div class="pk-card">${artMarkup(id,'large',false)}</div><p class="pk-note ${revealIsDuplicate?'dup':''}">${revealIsDuplicate?`Repetida · ya tenés ${o.count}`:'¡Nueva!'}</p><button class="btn primary" data-action="card-close">Continuar</button></section></div>`;
   if (!isReveal && activeTab === 'Oficina' && officeCardContext?.id === id) {
     if (officeCardContext.source === 'slot') {
       const from = Number(officeCardContext.slotIndex);
@@ -2175,8 +2278,8 @@ function renderCardDetailModal(id, isReveal = false) {
   }
   const groups = c.synergies?.length ? c.synergies : [];
   const details = synergyInfo().details;
-  const synergies = groups.map(n => `<p><b>${escapeHTML(n)}</b> · grado ${details[n]?.level || 0}/2 (${details[n]?.count || 0}/${details[n]?.total || 0})<br>${escapeHTML(CONFIG.synergyDescriptions[n] || 'Sinergia de oficina.')}</p>`).join('');
-  return `<div class="modal-overlay" data-action="card-close-backdrop">${renderCardNav(id)}<section class="reveal-modal" role="dialog" aria-modal="true"><button class="btn small rv-close" data-action="card-close" aria-label="Cerrar">${pxIcon('cross')}</button><div class="reveal-columns"><div class="reveal-card-stage">${artMarkup(id,'large',false)}</div><div class="reveal-sheet"><h2>${escapeHTML(c.name)}</h2><div class="rv-stats"><span title="Producción base">${pxIcon('coin')}${c.stats.production}/s</span><span title="Nivel">${pxIcon('star')}Nivel ${o.level}</span><span title="Copias">${pxIcon('cards')}×${o.count}</span></div><div class="sheet-block"><small>${escapeHTML(c.type)} · ${escapeHTML(c.skill)}</small><p>${escapeHTML(c.description)}</p></div>${synergies?`<div class="sheet-block"><small>SINERGIAS</small>${synergies}</div>`:''}<div class="sheet-block lore-box"><small>LORE</small><p>${escapeHTML(c.desc)}</p></div>${officeActions}</div></div></section></div>`;
+  const synergies = groups.map(n => `<p><b>${escapeHTML(n)}</b> · ${details[n]?.label || 'INACTIVA'} (${details[n]?.count || 0}/${details[n]?.total || 0})<br>${escapeHTML(CONFIG.synergyDescriptions[n] || 'Sinergia de oficina.')}</p>`).join('');
+  return `<div class="modal-overlay" data-action="card-close-backdrop">${renderCardNav(id)}<section class="reveal-modal" role="dialog" aria-modal="true"><button class="btn small rv-close" data-action="card-close" aria-label="Cerrar">${pxIcon('cross')}</button><div class="reveal-columns"><div class="reveal-card-stage">${artMarkup(id,'large',false)}</div><div class="reveal-sheet"><h2>${escapeHTML(c.name)}</h2><div class="rv-stats"><span title="Producción de la carta: ${num(c.stats.production)} × Nivel ${o.level}">${pxIcon('coin')}${num(cardOutput(id))}/s</span><span title="Nivel">${pxIcon('star')}Nivel ${o.level}</span><span title="Copias">${pxIcon('cards')}×${o.count}</span></div><div class="sheet-block"><small>${escapeHTML(c.type)} · ${escapeHTML(c.skill)}</small><p>${escapeHTML(c.description)}</p></div><div class="sheet-block lv-block"><small>NIVEL DE LA CARTA</small>${levelBar(id)}<p>${levelProgress(id).left === 1 ? 'Con 1 copia más' : `Con ${levelProgress(id).left} copias más`} sube al Nivel ${o.level + 1} y genera ${num(c.stats.production * (o.level + 1))} ◈/s (ahora ${num(cardOutput(id))}).</p></div>${STATE.officeSlots.includes(id)?`<div class="sheet-block"><small>CÓMO SUMA EN LA OFICINA</small>${productionBreakdown(STATE.officeSlots.indexOf(id)).map(t => `<p>${escapeHTML(t)}</p>`).join('')}</div>`:''}${synergies?`<div class="sheet-block"><small>SINERGIAS</small>${synergies}</div>`:''}<div class="sheet-block lore-box"><small>LORE</small><p>${escapeHTML(c.desc)}</p></div>${officeActions}</div></div></section></div>`;
 }
 
 function mgHead(icon, title, hint, timeId, remaining, total) {
@@ -2202,7 +2305,7 @@ function renderCallModal() {
 const PERKS = {
   monitor: { marca: [3, .35, .15, 'marca en rojo el dato que no coincide'], freno: [4, .12, .08, 'frena un veredicto equivocado antes de enviarlo'], sugiere: [5, .75, 0, 'una vez por día sugiere un veredicto y acierta'] },
   teclado: { doble: [3, .4, .15, 'deja hacer las dos preguntas juntas (tecla E)'], atajo: [4, .15, .1, 'un acierto suma 2 s a la jornada'] },
-  mouse: { burbuja: [3, .4, .15, 'agranda cada burbuja en el Evento de Sistemas'], oro: [4, .08, .06, 'un acierto paga doble'] },
+  mouse: { burbuja: [3, .4, .15, 'agranda cada burbuja al anotar eventos'], oro: [4, .08, .06, 'un acierto paga doble'] },
   parlantes: { aviso: [3, .5, .15, 'avisa 3 s antes de que suene el teléfono'], musica: [5, 1, 0, 'suma +5% desde la segunda respuesta seguida'] },
   cafe: { plazo: [4, .35, .15, '+3 s de plazo para un alumno'] },
   silla: { perdon: [4, .3, .1, 'perdona el primer error del día'] },
@@ -2301,7 +2404,7 @@ function endSurprise(won) {
   const e = surprise(); if (!e) return;
   STATE.surprise = null;
   if (won) STATE.stats.surprisesWon = stat('surprisesWon') + 1;
-  if (won && e.coins) { const c = Math.round(caseValue() * e.coins); earns(c); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
+  if (won && e.coins) { const c = Math.round(caseValue() * e.coins * (hasAssigned('82') ? 1.05 : 1)); earns(c); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
   else if (won && e.pack) { STATE.freePacks[e.pack] = (STATE.freePacks[e.pack] || 0) + 1; toast(`${e.title}: ganaste un sobre gratis en El Kiosco.`); playSfx('success'); }
   else if (!won && e.fine) { const f = fineFor(e.fine, 30); STATE.sebacoins = Math.max(0, STATE.sebacoins - f); STATE.dailyNetSebacoins -= f; toast(`${e.title} no superada: −${money(f)}.`); playSfx('error'); }
   else if (!won && e.pack) toast(`${e.title}: esta vez no hubo premio.`);
@@ -2327,18 +2430,28 @@ function renderSurprise() {
 /* Economía: gastos al cerrar el día y multas que crecen con el progreso.
    Un "expediente" es lo que paga hoy un acierto con el equipo y la categoría actuales. */
 const GRACE_DAYS = 5;
+const CALL_END_CHANCE = 0.15;
 function caseValue() { return CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier(); }
 function inGrace() { return (Number(STATE.stats.daysPlayed) || 0) < GRACE_DAYS; }
 // Multa positiva: en los primeros días es la fija de siempre; después, varios expedientes.
 function fineFor(cases, early) { return inGrace() ? early : Math.max(early, Math.round(caseValue() * cases)); }
-function dayBills(duration = durationForDay()) {
+/* Fijos (viáticos y luz): como mucho 6 expedientes. Expensas: parte de lo que la Oficina produjo de verdad.
+   El total nunca supera la mitad de lo que entró en el día. `estimate` proyecta una jornada normal. */
+const BILLS = { fixedCases: 8, officeShare: 0.2, incomeCap: 0.5, lateFee: 1.25 };
+// Aciertos que pide el día para no pagar recargo (se prorratea si la jornada se corta).
+function dayQuota(played = 1, duration = durationForDay()) { return Math.max(2, Math.min(10, Math.round(duration * played / 16))); }
+function dayBills({ estimate = false } = {}) {
   if (inGrace()) return { grace: true, items: [], total: 0 };
-  const unit = caseValue();
-  // Viáticos y luz nunca superan el 60% de lo que deja un día normal de ventanilla.
-  let food = 2 * unit, power = 0.25 * unit * totalSetupUpgrades();
-  const normal = unit * Math.max(2, Math.round(duration / 8)), k = Math.min(1, normal * 0.6 / (food + power));
-  const items = [['Viáticos', Math.round(food * k)], ['Luz e internet', Math.round(power * k)], ['Expensas de la Oficina', Math.round(getProductionPerSecond() * duration * 0.25)]].filter(i => i[1] > 0);
-  return { grace: false, items, total: items.reduce((sum, i) => sum + i[1], 0) };
+  const duration = durationForDay(), unit = caseValue();
+  const played = estimate ? 1 : clamp(1 - (Number(STATE.timeRemaining) || 0) / Math.max(1, duration), 0, 1);
+  const passive = estimate ? getProductionPerSecond() * duration : Number(STATE.dailyPassive) || 0;
+  const tickets = estimate ? unit * duration / 8 : Math.max(0, Number(STATE.dailyNetSebacoins) || 0);
+  const quota = dayQuota(played, duration), late = !estimate && STATE.dailyHits < quota;
+  const upgrades = totalSetupUpgrades(), cases = Math.min(BILLS.fixedCases, 2 + 0.25 * upgrades) * played * (late ? BILLS.lateFee : 1);
+  const raw = [['Viáticos', unit * cases * 2 / (2 + 0.25 * upgrades)], ['Luz e internet', unit * cases * 0.25 * upgrades / (2 + 0.25 * upgrades)], ['Expensas de la Oficina', passive * BILLS.officeShare]];
+  const sum = raw.reduce((t, i) => t + i[1], 0), k = sum ? Math.min(1, (passive + tickets) * BILLS.incomeCap / sum) : 0;
+  const items = raw.map(([name, v]) => [name, Math.floor(v * k)]).filter(i => i[1] > 0);
+  return { grace: false, items, total: items.reduce((t, i) => t + i[1], 0), quota, late, passive: Math.round(passive) };
 }
 // Sin deuda: nunca se cobra más del 30% del saldo.
 function payDayBills(bills) {
@@ -2349,8 +2462,9 @@ function payDayBills(bills) {
 function renderBills(audit) {
   const b = audit.bills; if (!b) return '';
   if (b.grace) return `<div class="bills"><p>Los primeros ${GRACE_DAYS} días no se pagan gastos.</p></div>`;
-  const net = audit.earned - b.paid;
-  return `<div class="bills">${b.items.map(([name, v]) => `<p><span>${name}</span><b>−${money(v)}</b></p>`).join('')}${b.paid < b.total ? `<p><span>Tope 30% del saldo</span><b>+${money(b.total - b.paid)}</b></p>` : ''}<p class="bills-net ${net < 0 ? 'neg' : ''}"><span>Neto del día</span><b>${net < 0 ? '−' : '+'}${money(Math.abs(net))}</b></p></div>`;
+  const net = audit.earned + b.passive - b.paid, sign = v => v < 0 ? '−' : '+';
+  const line = (name, v) => `<p><span>${name}</span><b>${sign(v)}${money(Math.abs(v))}</b></p>`;
+  return `<div class="bills">${line('Ventanilla', audit.earned)}${line('Oficina (en la jornada)', b.passive)}${b.items.map(([name, v]) => line(name, -v)).join('')}${b.paid < b.total ? line('Tope 30% del saldo', b.total - b.paid) : ''}${b.late ? `<p><span>No llegaste a ${b.quota} aciertos: fijos con 25% de recargo</span></p>` : ''}<p class="bills-net ${net < 0 ? 'neg' : ''}"><span>Neto del día</span><b>${sign(net)}${money(Math.abs(net))}</b></p></div>`;
 }
 
 /* Objetivos: metas de largo plazo con premio que se cobra a mano. */
@@ -2362,7 +2476,8 @@ const GOALS = [
   { id: 'legendario', title: 'Primer Seba Legendario', target: 1, value: () => ownedOf('Legendario'), cases: 25 },
   { id: 'cartas10', title: 'Juntá 10 cartas distintas', target: 10, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'regular' },
   { id: 'cartas25', title: 'Juntá 25 cartas distintas', target: 25, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'special' },
-  { id: 'cartas59', title: 'Completá el Multiverso (59 cartas)', target: 59, value: () => Object.keys(STATE.unlockedSebas).length, cases: 200 },
+  { id: 'cartas86', title: `Completá el Multiverso (${CONFIG.cards.length} cartas)`, target: CONFIG.cards.length, value: () => Object.keys(STATE.unlockedSebas).length, cases: 200 },
+  { id: 'marveldc', title: '¿Team Marvel o DC?', target: 1, value: () => ['Marvel', 'DC'].some(g => CONFIG.synergies[g].every(owns)) ? 1 : 0, pack: 'special', cases: 40, badge: () => ['Marvel', 'DC'].map(g => `${g} ${CONFIG.synergies[g].filter(owns).length}/${CONFIG.synergies[g].length}`).join(' · ') },
   { id: 'sinergia', title: 'Completá una sinergia en la Oficina', target: 1, value: () => Object.values(synergyInfo().details).some(d => d.level >= 2) ? 1 : 0, pack: 'special' },
   { id: 'piso', title: 'Desbloqueá los 10 puestos', target: 10, value: () => STATE.officeSlots.length, pack: 'special' },
   { id: 'casos50', title: 'Resolvé bien 50 expedientes', target: 50, value: () => stat('casesCorrect'), pack: 'regular' },
@@ -2383,19 +2498,19 @@ function goalList() {
     return { ...g, value: done ? g.target : value, done, claimed: !!STATE.claimed[g.id] };
   });
 }
-function goalPrize(g) { return g.pack ? `Sobre ${g.pack === 'special' ? 'Especial' : 'Regular'}` : money(Math.round(caseValue() * g.cases)); }
+function goalPrize(g) { return [g.pack && `Sobre ${g.pack === 'special' ? 'Especial' : 'Regular'}`, g.cases && money(Math.round(caseValue() * g.cases))].filter(Boolean).join(' + '); }
 function claimGoal(id) {
   const g = goalList().find(x => x.id === id);
   if (!g || !g.done || g.claimed) return;
   STATE.claimed[id] = true;
   if (g.pack) STATE.freePacks[g.pack] = (STATE.freePacks[g.pack] || 0) + 1;
-  else earns(Math.round(caseValue() * g.cases));
-  playSfx('success'); toast(`Objetivo cumplido: ${goalPrize(g)}${g.pack ? ' gratis en El Kiosco' : ''}.`); save(); render();
+  if (g.cases) earns(Math.round(caseValue() * g.cases));
+  playSfx('success'); toast(`Objetivo cumplido: ${goalPrize(g)}${g.pack ? ' (sobre gratis en El Kiosco)' : ''}.`); save(); render();
 }
 function renderGoals() {
   const rank = g => g.claimed ? 2 : g.done ? 0 : 1;
   const list = goalList().sort((a, b) => rank(a) - rank(b) || b.value / b.target - a.value / a.target);
-  const rows = list.map(g => `<li class="goal ${g.claimed ? 'claimed' : g.done ? 'done' : ''}"><div><b>${g.title}</b><span>${goalPrize(g)}</span></div><div class="goal-bar"><i style="width:${Math.round(g.value / g.target * 100)}%"></i></div>${g.claimed ? '<em>✓ Cobrado</em>' : g.done ? `<button class="btn small primary" data-action="goal-claim" data-id="${g.id}">Cobrar</button>` : `<em>${g.value}/${g.target}</em>`}</li>`).join('');
+  const rows = list.map(g => `<li class="goal ${g.claimed ? 'claimed' : g.done ? 'done' : ''} ${g.badge ? 'versus' : ''}"><div><b>${g.badge ? `<i class="goal-badge" aria-hidden="true">${g.done ? '★' : 'VS'}</i> ` : ''}${g.title}</b><span>${goalPrize(g)}${g.badge ? ` · ${g.badge()}` : ''}</span></div><div class="goal-bar"><i style="width:${Math.round(g.value / g.target * 100)}%"></i></div>${g.claimed ? '<em>✓ Cobrado</em>' : g.done ? `<button class="btn small primary" data-action="goal-claim" data-id="${g.id}">Cobrar</button>` : `<em>${g.value}/${g.target}</em>`}</li>`).join('');
   return `<div class="modal-overlay"><section class="modal goals-modal" role="dialog" aria-modal="true" aria-label="Objetivos"><div class="eyebrow">TU LEGAJO</div><h2>Objetivos ${list.filter(g => g.done).length}/${list.length}</h2><p>Las monedas compran mejoras; estos logros dan sobres y cartas raras.</p><ul class="goal-list" data-preserve-scroll>${rows}</ul><div class="modal-actions"><button class="btn primary" data-action="goals-close">¡A trabajar!</button></div></section></div>`;
 }
 
@@ -2471,16 +2586,16 @@ function renderOrderModal() {
     const o = DAY_ORDERS[id], locked = !!o.needs && !perk(...o.needs);
     return `<button class="order-card" data-action="order-pick" data-id="${id}" ${locked ? 'disabled' : ''}><b>${escapeHTML(o.title)}</b><span>${escapeHTML(orderText(o, orderGoal(o)))}</span><strong>${escapeHTML(orderPrize(o))}</strong>${o.needs ? `<em>${locked ? 'Te falta' : 'Requiere'}: ${escapeHTML(CONFIG.upgrades[o.needs[0]].label)} nivel ${o.needs[1]}</em>` : ''}</button>`;
   }).join('');
-  return `<div class="modal-overlay"><section class="modal order-modal" role="dialog" aria-modal="true"><h2>Pedido del día</h2><p>Elegí un desafío antes de abrir la ventanilla. Si no lo cumplís, no perdés nada.</p><div class="order-list">${cards}</div>${inGrace() ? '' : `<p class="order-bills">Gastos al cerrar hoy: cerca de <b>${money(dayBills().total)}</b></p>`}<button class="btn" data-action="order-pick" data-id="">Abrir sin pedido</button></section></div>`;
+  return `<div class="modal-overlay"><section class="modal order-modal" role="dialog" aria-modal="true"><h2>Pedido del día</h2><p>Elegí un desafío antes de abrir la ventanilla. Si no lo cumplís, no perdés nada.</p><div class="order-list">${cards}</div>${inGrace() ? '' : `<p class="order-bills">Gastos al cerrar hoy: cerca de <b>${money(dayBills({ estimate: true }).total)}</b> · cuota: <b>${dayQuota()}</b> aciertos</p>`}<button class="btn" data-action="order-pick" data-id="">Abrir sin pedido</button></section></div>`;
 }
 
 const HELP_TABS = [
   ['Ventanilla', [['Preguntá antes', 'DNI y resolución son obligatorios antes de decidir.'], ['✓ Aprobar', 'DNI físico coincidente y resolución firmada cuando hace falta.'], ['↗ Derivar', 'Algunos pedidos no son del CEA. La lista está en la pestaña Derivar.'], ['✕ Rechazar', 'Sin DNI, DNI ajeno o distinto, olvido de SIU o alta de graduado.'], ['Plazo', 'Los alumnos tienen un reloj: si vence, hay sanción.']]],
   ['Derivar', [['Pedido de título (graduado)', 'Se deriva a Títulos.'], ['Reclamo de sueldo (docente)', 'Se deriva a Naty (Salarios).'], ['Problema con UBA-WIFI (alumno)', 'Se deriva al Centro de Estudiantes.'], ['Ojo', 'Se avisa solo la primera vez: después se ven como cualquier expediente.']]],
-  ['Botones', [['Arriba', 'Sonido, Ayuda, Partida (exportar e importar) y Modo desarrollador.'], ['Teclado', 'Z X V B N cambian de pantalla. Q W E preguntan; 1 2 3 deciden; C cereal, F comer, R anillo; H y C abren heladera y cuartito.'], ['Objetivos', 'La estrella de arriba: metas con sobres y monedas de premio.'], ['Barra de abajo', 'Reloj, aciertos, racha, errores, avisos y multiplicador.'], ['Cereal', '+15 s de jornada. Se compra en El Kiosco.'], ['Comer', 'Pausa el reloj una vez por día; según la comida puede dar un premio extra.'], ['Anillo', 'Ingresos ×2 durante 15 s; después recarga.'], ['Slots', 'Se abre con el símbolo de la esquina cuando tenés la carta #44.']]],
-  ['Eventos', [['Llamada', 'Tenés 10 s para elegir. Responder mal cuesta caro y frena tus ingresos.'], ['Corte de luz', 'Uní los cables de cada color: un error y falla.'], ['Evento de Sistemas', 'Tocá solo los tres símbolos que se muestran antes de empezar.'], ['Auditorías sorpresa', 'Aparecen en plena jornada con su propia regla y reloj: mirá el cartel de arriba a la derecha.'], ['Pedido del día', 'Desafío opcional antes de abrir; si no lo cumplís no perdés nada.']]],
+  ['Botones', [['Arriba', 'Volumen (música y efectos por separado), Ayuda, Partida (exportar e importar) y Modo desarrollador.'], ['Teclado', 'Z X V B N cambian de pantalla. Q W E preguntan; 1 2 3 deciden; C cereal, F comer, R anillo; H y C abren heladera y cuartito.'], ['Objetivos', 'La estrella de arriba: metas con sobres y monedas de premio.'], ['Barra de abajo', 'Reloj, aciertos, racha, errores, avisos y multiplicador.'], ['Cereal', '+15 s de jornada. Se compra en El Kiosco.'], ['Comer', 'Pausa el reloj una vez por día; según la comida puede dar un premio extra.'], ['Anillo', 'Ingresos ×2 durante 15 s; después recarga.'], ['Slots', 'Se abre con el símbolo de la esquina cuando tenés la carta #44.']]],
+  ['Eventos', [['Llamada', 'Tenés 10 s para elegir. Responder mal cuesta caro y frena tus ingresos.'], ['Corte de luz', 'Uní los cables de cada color: un error y falla.'], ['Anotar eventos', 'Tocá solo los tres símbolos que se muestran antes de empezar.'], ['Auditorías sorpresa', 'Aparecen en plena jornada con su propia regla y reloj: mirá el cartel de arriba a la derecha.'], ['Pedido del día', 'Desafío opcional antes de abrir; si no lo cumplís no perdés nada.']]],
   ['Oficina y cartas', [['Puestos', 'Arrastrá cartas a los escritorios: producen solas. La X las quita.'], ['Tablero', 'Cada vecino con la misma sinergia suma +6%. Ventana +10%, cafetera +15% y router +20%.'], ['Sinergias', 'Aparecen al colocar una carta del grupo y suman bonus al juntar más.'], ['Kiosco', 'Sobres de cartas, sobre de taza y barras de cereal.'], ['Colección', 'Flechas o teclado para pasar de carta.']]],
-  ['Servidores y gastos', [['Heladera (H)', 'Comida: ingresos y premios al comer.'], ['Cuartito (C)', 'Equipo del escritorio: ingresos y efectos con probabilidad que suben por nivel.'], ['Gastos', 'Desde el sexto día, al cerrar se pagan viáticos, luz y expensas (máximo 30% del saldo).'], ['Multas', 'Crecen junto con lo que ganás.']]]
+  ['Servidores y gastos', [['Heladera (H)', 'Comida: ingresos y premios al comer.'], ['Cuartito (C)', 'Equipo del escritorio: ingresos y efectos con probabilidad que suben por nivel.'], ['Gastos', 'Desde el sexto día se pagan viáticos, luz y expensas: nunca más de la mitad de lo que entró ese día. Si no llegás a la cuota de aciertos, los fijos suben 25%.'], ['Multas', 'Crecen junto con lo que ganás.']]]
 ];
 let tutorialTab = 0;
 function renderTutorial() {
@@ -2495,6 +2610,7 @@ function renderOverlay() {
   else if (prestigeCelebration) out = `<div class="prestige-celebration" role="status"><div class="prestige-seal">CEA</div><div class="prestige-celebration-kicker">CIERRE DE MES COMPLETADO</div><div class="prestige-counter">+1</div><h2>ANTIGÜEDAD</h2><p>Tu trayectoria institucional creció un nivel.</p><div class="prestige-particles">${Array.from({length:22},(_,i)=>`<i style="--i:${i};--angle:${i*16.36}deg"></i>`).join('')}</div></div>`;
   else if (activeCallEvent) out = renderCallModal();
   else if (activeReveal) out = renderCardDetailModal(activeReveal, true);
+  else if (packSummary) out = renderPackSummary();
   else if (activeCardModal) out = renderCardDetailModal(activeCardModal, false);
   else if (isSebaSlotsOpen()) out = renderSebaSlotsModal();
   else if (cupReveal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">EL KIOSCO · SKIN DE TAZA</div><h2>☕ ${revealIsDuplicate?'TAZA REPETIDA':'¡NUEVA TAZA DESBLOQUEADA!'}</h2><p>${revealIsDuplicate?'Ya tenías esta skin en la colección.':'Se agregó una nueva skin a tu colección.'} <b>${escapeHTML(cupReveal)}</b>.</p><div style="width:96px;height:78px;margin:14px auto">${rouletteCupSprite(cupReveal)}</div><div class="modal-actions"><button class="btn primary" data-action="cup-equip" data-name="${escapeHTML(cupReveal)}">Equipar taza</button><button class="btn" data-action="card-close">Cerrar</button></div></section></div>`;
@@ -2507,12 +2623,12 @@ function renderOverlay() {
   else if (tutorialModal) out = renderTutorial();
   else if (goalsModal) out = renderGoals();
   else if (tucuModal) out = `<div class="modal-overlay"><section class="modal"><div class="eyebrow">LLAMADA ENTRANTE · EL TUCU</div><h2>☎️ Planta Transitoria</h2><p>7 jornadas seguidas sin errores te ascienden a Planta Permanente (Categoría 7).</p><div class="modal-actions"><button class="btn primary" data-action="accept-tucu">Aceptar desafío</button></div></section></div>`;
-  else if (STATE.phase === 'AUDIT_MODAL' && STATE.audit) out = `<div class="audit-overlay"><section class="modal mg summary-modal"><h2>Día ${STATE.audit.day} cerrado</h2><div class="mg-tiles"><span>${pxIcon('check','ok')}<b>${STATE.audit.hits}</b><small>Aciertos</small></span><span>${pxIcon('cross','bad')}<b>${STATE.audit.errors}</b><small>Errores</small></span><span>${pxIcon('warn')}<b>${STATE.audit.warnings}</b><small>Avisos</small></span><span>${pxIcon('coin')}<b>${money(STATE.audit.earned)}</b><small>Ganado</small></span></div>${renderBills(STATE.audit)}${STATE.audit.order?`<div class="order-result ${STATE.audit.order.ok?'ok':''}">${escapeHTML(STATE.audit.order.text)}</div>`:''}${STATE.newUnlockMessage?`<div class="hint">${escapeHTML(STATE.newUnlockMessage)}</div>`:''}<button class="btn primary" data-action="audit-next">${STATE.day%3===0?'Eventos de Sistemas →':'Volver al escritorio'}</button></section></div>`;
+  else if (STATE.phase === 'AUDIT_MODAL' && STATE.audit) out = `<div class="audit-overlay"><section class="modal mg summary-modal"><h2>Día ${STATE.audit.day} cerrado</h2><div class="mg-tiles"><span>${pxIcon('check','ok')}<b>${STATE.audit.hits}</b><small>Aciertos</small></span><span>${pxIcon('cross','bad')}<b>${STATE.audit.errors}</b><small>Errores</small></span><span>${pxIcon('warn')}<b>${STATE.audit.warnings}</b><small>Avisos</small></span><span>${pxIcon('coin')}<b>${money(STATE.audit.earned)}</b><small>Ganado</small></span></div>${renderBills(STATE.audit)}${STATE.audit.order?`<div class="order-result ${STATE.audit.order.ok?'ok':''}">${escapeHTML(STATE.audit.order.text)}</div>`:''}${STATE.newUnlockMessage?`<div class="hint">${escapeHTML(STATE.newUnlockMessage)}</div>`:''}<button class="btn primary" data-action="audit-next">${STATE.day%3===0?'Anotar eventos →':'Volver al escritorio'}</button></section></div>`;
   else if (STATE.phase === 'SOCKET_MINIGAME') out = renderWireModal();
   else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary?.countdown > 0) out = renderEventsIntro(STATE.eventSummary);
-  else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary) out = `<div class="modal-overlay"><section class="modal mg event-modal">${mgHead('bolt', 'Fallas activas', 'Tocá solo ' + pxIcon('plug') + pxIcon('laptop') + pxIcon('wifi') + ' · Premio <b id="event-reward">' + money(STATE.eventSummary.reward) + '</b>', 'event-time', STATE.eventSummary.remaining, 15)}<div class="event-field" id="event-field">${bubbles.map(bubbleMarkup).join('')}</div></section></div>`;
-  else if (eventSummaryModal && STATE.eventSummary) out = `<div class="modal-overlay"><section class="modal mg summary-modal"><h2>Fallas resueltas</h2>${STATE.eventSummary.perfect ? '<div class="order-result ok">¡Sin errores! Premio ×1,5</div>' : ''}<div class="mg-tiles"><span title="Aciertos">${pxIcon('check','ok')}<b>${STATE.eventSummary.hits}</b></span><span title="Incorrectos">${pxIcon('cross','bad')}<b>${STATE.eventSummary.incorrect}</b></span><span title="Premio">${pxIcon('coin')}<b>${money(STATE.eventSummary.reward)}</b></span></div><button class="btn primary" data-action="event-close">Continuar</button></section></div>`;
-  if (devPanelOpen && devModeUnlocked) out += `<aside class="dev-panel"><div class="status-line"><b>♛ DEV MODE</b><button class="btn small" data-action="dev-close">✕</button></div><div class="dev-grid"><div class="dev-box"><div class="dev-row"><input id="dev-coins" type="number" value="5000"><button class="btn small primary" data-action="dev-add-coins">+ Sebacoins</button><button class="btn small" data-action="dev-add-all">59 cartas</button><button class="btn small" data-action="dev-unlock-tabs">Desbloquear todo</button></div></div><div class="dev-box"><div class="dev-row"><button class="btn small warn" data-action="dev-trigger-socket">Tomacorrientes</button><button class="btn small warn" data-action="dev-trigger-call">Forzar Llamada</button><button class="btn small" data-action="dev-trigger-events">Eventos</button><button class="btn small danger" data-action="dev-end-day">Cerrar Día</button></div></div></div></aside>`;
+  else if (STATE.phase === 'EVENTS_MINIGAME' && STATE.eventSummary) out = `<div class="modal-overlay"><section class="modal mg event-modal">${mgHead('bolt', 'Anotando eventos', 'Tocá solo ' + pxIcon('plug') + pxIcon('laptop') + pxIcon('wifi') + ' · Premio <b id="event-reward">' + money(STATE.eventSummary.reward) + '</b>', 'event-time', STATE.eventSummary.remaining, 15)}<div class="event-field" id="event-field">${bubbles.map(bubbleMarkup).join('')}</div><button class="btn event-skip" data-action="event-skip">Omitir</button></section></div>`;
+  else if (eventSummaryModal && STATE.eventSummary) out = `<div class="modal-overlay"><section class="modal mg summary-modal"><h2>Eventos anotados</h2>${STATE.eventSummary.perfect ? '<div class="order-result ok">¡Sin errores! Premio ×1,5</div>' : ''}<div class="mg-tiles"><span title="Aciertos">${pxIcon('check','ok')}<b>${STATE.eventSummary.hits}</b></span><span title="Incorrectos">${pxIcon('cross','bad')}<b>${STATE.eventSummary.incorrect}</b></span><span title="Premio">${pxIcon('coin')}<b>${money(STATE.eventSummary.reward)}</b></span></div><button class="btn primary" data-action="event-close">Continuar</button></section></div>`;
+  if (devPanelOpen && devModeUnlocked) out += `<aside class="dev-panel"><div class="status-line"><b>♛ DEV MODE</b><button class="btn small" data-action="dev-close">✕</button></div><div class="dev-grid"><div class="dev-box"><div class="dev-row"><input id="dev-coins" type="number" value="5000"><button class="btn small primary" data-action="dev-add-coins">+ Sebacoins</button><button class="btn small" data-action="dev-add-all">${CONFIG.cards.length} cartas</button><button class="btn small" data-action="dev-unlock-tabs">Desbloquear todo</button></div></div><div class="dev-box"><div class="dev-row"><button class="btn small warn" data-action="dev-trigger-socket">Tomacorrientes</button><button class="btn small warn" data-action="dev-trigger-call">Forzar Llamada</button><button class="btn small" data-action="dev-trigger-events">Eventos</button><button class="btn small danger" data-action="dev-end-day">Cerrar Día</button></div></div></div></aside>`;
   return out;
 }
 
@@ -2544,13 +2660,12 @@ function bindHoloCards() {
   root.addEventListener('pointerup', () => root.querySelectorAll('[data-holo-card].is-pressed').forEach(c=>c.classList.remove('is-pressed')));
 }
 
-function render(options = {}) {
+function render() {
   const winY = window.scrollY || 0;
   const prevMain = root.querySelector(':scope > main');
   const mainScroll = prevMain && prevMain.dataset.tab === activeTab ? prevMain.scrollTop : 0;
   const scrollState = [...root.querySelectorAll('[data-preserve-scroll]')].map((el, i) => ({ key: el.dataset.scrollKey || String(i), top: el.scrollTop, left: el.scrollLeft }));
   const oldDeskStage = activeTab === 'Escritorio' ? root.querySelector('.desk-stage') : null;
-  const oldServerScene = activeTab === 'Sala de Servidores' ? root.querySelector('.server-scene') : null;
   const oldKioskMain = activeTab === 'El Kiosco' ? (root.querySelector('.kiosk-scene')?.closest('main') || null) : null;
   document.body.classList.toggle('desktop-active', activeTab === 'Escritorio');
   document.body.classList.toggle('office-active', activeTab === 'Oficina' && window.innerWidth > 900);
@@ -2566,11 +2681,6 @@ function render(options = {}) {
     enforceSingleDeskCharacters(oldDeskStage);
   } else if (freshStage && activeTab === 'Escritorio') {
     enforceSingleDeskCharacters(freshStage);
-  }
-  const freshServerScene = root.querySelector('.server-scene');
-  if (oldServerScene && freshServerScene && activeTab === 'Sala de Servidores') {
-    patchServerScene(oldServerScene, freshServerScene, !!options.preserveServerDrawer);
-    freshServerScene.replaceWith(oldServerScene);
   }
   if (oldKioskMain && activeTab === 'El Kiosco') {
     const freshMain = root.querySelector('main');
@@ -2603,14 +2713,14 @@ function animateArrival() {
 }
 
 // Cada redibujado reinicia las animaciones CSS. Las de una sola vez retoman desde donde iban.
-const ONE_SHOT = ['.ticket-stamp-fx', '.desk-stage.stage-shake', '.seba-pixel-sprite.state-cheer', '.srv-unit.is-open img', '.server-machine-panel.animate-in'];
+const ONE_SHOT = ['.ticket-stamp-fx', '.desk-stage.stage-shake', '.seba-pixel-sprite.state-cheer', '.srv-unit.is-open img', '.srv-drawer.animate-in'];
 const oneShotStarts = new Map();
 function keepOneShots() {
   const now = performance.now(), seen = new Set();
   for (const selector of ONE_SHOT) {
     root.querySelectorAll(selector).forEach((el, i) => {
       // El número de casos distingue un sello nuevo del anterior.
-      const key = selector + '|' + i + '|' + (selector.startsWith('.srv') || selector.startsWith('.server') ? '' : STATE.stats.casesAnswered);
+      const key = selector + '|' + i + '|' + (selector.startsWith('.srv') ? '' : STATE.stats.casesAnswered);
       seen.add(key);
       el.style.animationDelay = '';
       if (!oneShotStarts.has(key)) { oneShotStarts.set(key, now); return; }
@@ -2620,13 +2730,25 @@ function keepOneShots() {
   for (const key of oneShotStarts.keys()) if (!seen.has(key)) oneShotStarts.delete(key);
 }
 
-// Achica el nombre de cada carta hasta que entre entero.
+// Achica el nombre y las sinergias de cada carta hasta que entren enteros.
 function fitCardNames() {
+  fitCardSynergies();
   for (const name of root.querySelectorAll('.tcg-card .tc-name')) {
     name.style.fontSize = '';
     if (!name.clientWidth || name.scrollWidth <= name.clientWidth) continue;
     const card = name.closest('.tcg-card'), px = parseFloat(getComputedStyle(name).fontSize);
     name.style.fontSize = `${px * (name.clientWidth - 2) / name.scrollWidth / card.clientWidth * 100}cqw`;
+  }
+}
+function fitCardSynergies() {
+  for (const row of root.querySelectorAll('.tcg-card .tc-syns')) {
+    row.removeAttribute('style'); row.classList.remove('tight');
+    if (!row.clientWidth) continue;
+    // Primero se achica la letra; si no alcanza, también el relleno y la separación.
+    for (let size = 4.1; size >= 2 && row.scrollWidth > row.clientWidth; size -= 0.2) {
+      row.style.setProperty('--syn-size', `${size.toFixed(1)}cqw`);
+      if (size < 3.4) row.classList.add('tight');
+    }
   }
 }
 document.fonts?.ready.then(fitCardNames);
@@ -2713,23 +2835,6 @@ function syncDeskStage(oldStage, freshStage) {
   // The stable actor and desk equipment stay mounted while top-level HUD counters update.
 }
 
-function patchServerScene(oldScene, freshScene, preserveDrawer = false) {
-  if (!oldScene || !freshScene) return;
-  if (!preserveDrawer) {
-    oldScene.style.cssText = freshScene.style.cssText;
-    // Both nodes are detached while render() composes the new root. Mutate the
-    // stable old scene directly; replaceWith() here would silently do nothing.
-    oldScene.className = freshScene.className;
-    oldScene.innerHTML = freshScene.innerHTML;
-    return;
-  }
-  const oldTrack = oldScene.querySelector('.machine-upgrade-track');
-  const freshTrack = freshScene.querySelector('.machine-upgrade-track');
-  const scrollLeft = oldTrack?.scrollLeft || 0;
-  if (oldTrack && freshTrack) { oldTrack.innerHTML = freshTrack.innerHTML; oldTrack.scrollLeft = scrollLeft; }
-  // Keep the open door, racks, drawer root and its transition in place.
-}
-
 function patchKioskScene(oldMain, freshMain) {
   if (!oldMain || !freshMain) return;
   const oldHead = oldMain.querySelector('.room-head'), freshHead = freshMain.querySelector('.room-head');
@@ -2748,8 +2853,14 @@ function patchKioskScene(oldMain, freshMain) {
 function updateLiveUI() {
   updateDeskDaylight();
   const w = document.getElementById('wallet'); if (w) w.textContent = money(STATE.sebacoins);
-  const p = document.getElementById('header-pps'); if (p) p.textContent = fmt(getProductionPerSecond(), 1) + ' ◈';
-  const op = document.getElementById('office-pps'); if (op) op.textContent = fmt(getProductionPerSecond(), 2) + ' ◈/s';
+  const p = document.getElementById('header-pps'); if (p) p.textContent = fmt(officeProduction().total, 1) + ' ◈';
+  const op = document.getElementById('office-pps');
+  if (op) {
+    const prod = officeProduction();
+    op.textContent = fmt(prod.total, 2) + ' ◈/s';
+    const note = document.getElementById('office-pps-note'); if (note) note.textContent = productionNote(prod);
+    document.querySelectorAll('[data-slot-pps]').forEach(el => { const i = Number(el.dataset.slotPps); el.textContent = fmt(prod.perSlot[i] || 0, 1) + ' ◈/s'; el.dataset.tip = productionBreakdown(i, synergyInfo(), prod).join('\n'); });
+  }
   // El Kiosco no se vuelve a renderizar con cada ingreso: habilita los productos en vivo.
   document.querySelectorAll('.ks-product').forEach(b => {
     const short = Number(b.dataset.price) - STATE.sebacoins, note = b.querySelector('.ks-tag small');
@@ -2799,7 +2910,7 @@ function updateLiveUI() {
 root.addEventListener('click', e => {
   const el = e.target.closest('[data-action]'); if (!el) return; const a = el.dataset.action;
   if (a === 'tab') { saveActiveTab(el.dataset.tab); render(); }
-  else if (a === 'sound-toggle') toggleSound();
+  else if (a === 'sound-toggle') AudioEngine.togglePopover(el);
   else if (a === 'open-tutorial') { tutorialModal = true; render(); }
   else if (a === 'close-tutorial') { tutorialModal = false; render(); }
   else if (a === 'goals-open') { goalsModal = true; render(); }
@@ -2831,7 +2942,6 @@ root.addEventListener('click', e => {
   else if (a === 'server-sub') toggleServerMachine(el.dataset.sub || 'tech');
   else if (a === 'server-drawer-tab') { serverSubView = el.dataset.sub === 'fridge' ? 'fridge' : 'tech'; serverPanelAnimateOnce = true; playSfx('paper'); render(); }
   else if (a === 'server-drawer-close') { serverDrawerOpen = false; serverPanelAnimateOnce = false; render(); }
-  else if (a === 'server-slide') { const track = root.querySelector('.machine-upgrade-track'); if (track) track.scrollBy({ left: el.dataset.dir === 'next' ? 310 : -310, behavior: 'smooth' }); playSfx('paper'); }
   else if (a === 'slots-open') openSebaSlots();
   else if (a === 'slots-spin') spinSebaSlots();
   else if (a === 'slots-close') closeSebaSlots();
@@ -2849,12 +2959,14 @@ root.addEventListener('click', e => {
   else if (a === 'prestige-cancel') { prestigeConfirmOpen = false; render(); }
   else if (a === 'prestige-confirm') completePrestige();
   else if (a === 'pack') openPack(el.dataset.type);
+  else if (a === 'pack-qty') { packQty = [1, 3, 5].includes(Number(el.dataset.qty)) ? Number(el.dataset.qty) : 1; render(); }
+  else if (a === 'collection-own') { collectionOwnFilter = el.dataset.own; render(); }
   else if (a === 'pack-skip' && STATE.pendingPackSpin) finalizePackSpin();
   else if (a === 'cup-select' && STATE.coffeeMugsUnlocked.includes(el.dataset.name)) { STATE.activeCoffeeMug = el.dataset.name; save(); render(); }
-  else if (a === 'cup-equip') { STATE.activeCoffeeMug = el.dataset.name; cupReveal = null; save(); if (!flushDeferredSystemEvent()) render(); }
+  else if (a === 'cup-equip') { AudioEngine.duck(false); STATE.activeCoffeeMug = el.dataset.name; cupReveal = null; save(); if (!flushDeferredSystemEvent()) render(); }
   else if (a === 'collection-card' && owns(el.dataset.id)) { activeCardModal = el.dataset.id; render(); }
   else if (a === 'card-nav') stepCollectionCard(Number(el.dataset.step));
-  else if (a === 'card-close' || (a === 'card-close-backdrop' && e.target === el)) { activeReveal = null; activeCardModal = null; officeCardContext = null; cupReveal = null; if (!flushDeferredSystemEvent()) render(); }
+  else if (a === 'card-close' || (a === 'card-close-backdrop' && e.target === el)) { if (activeReveal || packSummary || cupReveal) { AudioEngine.stopReveal(); AudioEngine.duck(false); } packSummary = null; activeReveal = null; activeCardModal = null; officeCardContext = null; cupReveal = null; if (!flushDeferredSystemEvent()) render(); }
   else if (a === 'accept-tucu') acceptTucu();
   else if (a === 'audit-next') nextAfterAudit();
   else if (a === 'socket-start') openSocketFromStun();
@@ -2862,6 +2974,7 @@ root.addEventListener('click', e => {
   else if (a === 'wire-pick-src' && STATE.phase === 'SOCKET_MINIGAME') { activeWireSource = el.dataset.wireSource; render(); }
   else if (a === 'wire-pick-dst' && STATE.phase === 'SOCKET_MINIGAME' && activeWireSource) { const s = activeWireSource; activeWireSource = null; attemptWireConnect(s, el.dataset.wireTarget); }
   else if (a === 'event-bubble') clickBubble(Number(el.dataset.id));
+  else if (a === 'event-skip') skipEvents();
   else if (a === 'event-close') { eventSummaryModal = false; render(); }
   else if (a === 'dev-open') { if (devModeUnlocked) { devPanelOpen = true; render(); } else { devLoginOpen = true; devLoginError = ''; render(); } }
   else if (a === 'dev-close-login') { devLoginOpen = false; render(); }
@@ -2876,7 +2989,6 @@ root.addEventListener('click', e => {
   else if (a === 'dev-end-day') closeDay();
 });
 
-root.addEventListener('click', e => { if (e.target.classList?.contains('server-drawer-backdrop')) { serverDrawerOpen = false; serverPanelAnimateOnce = false; render(); } });
 
 root.addEventListener('input', e => { if (e.target.id === 'filter-search') { collectionSearch = e.target.value; applyCollectionSearch(); } });
 root.addEventListener('change', e => {
@@ -2914,7 +3026,7 @@ window.addEventListener('pointermove', wirePointerMove);
 window.addEventListener('pointerup', wirePointerUp);
 
 root.addEventListener('pointerover', e => {
-  const hot = e.target.closest('button[data-action], .office-desk-unit, .server-fridge, .server-door');
+  const hot = e.target.closest('button[data-action]');
   if (!hot || hot.disabled || Date.now() - lastHoverSfx < 180) return;
   lastHoverSfx = Date.now(); playSfx('hover');
 });
@@ -2974,14 +3086,13 @@ window.addEventListener('pagehide', () => save());
 function tick(now) {
   if (!lastFrame) lastFrame = now;
   if (gamePaused) { lastFrame = now; requestAnimationFrame(tick); return; }
-  const dt = Math.min(0.15, Math.max(0, (now - lastFrame) / 1000)); lastFrame = now;
+  // La producción usa el tiempo real del cuadro (hasta 1 s); el resto del juego sigue en pasos cortos.
+  const elapsed = Math.min(1, Math.max(0, (now - lastFrame) / 1000)), dt = Math.min(0.15, elapsed); lastFrame = now;
   const zenWasActiveThisFrame = STATE.zenActiveTime > 0;
   STATE.stats.playTimeSeconds += dt;
   // Producción pasiva de la Oficina (sigue activa durante FOOD_BREAK)
-  if (!['SOCKET_MINIGAME'].includes(STATE.phase)) {
-    const pps = getProductionPerSecond() * (isShiftOpen() ? 1 : CONFIG.economy.idleProductionRate); if (pps > 0) earns(pps * dt);
-  }
-  if (STATE.ringCooldown > 0) { const red = (hasAssigned('37') ? 0.25 : 0) + (hasAssigned('35') ? 0.20 : 0) + (hasAssigned('10') ? 0.08 : 0); STATE.ringCooldown = Math.max(0, STATE.ringCooldown - dt * (1 + red)); }
+  const pps = officeProduction().total; if (pps > 0) { earns(pps * elapsed); if (isShiftOpen()) STATE.dailyPassive = (Number(STATE.dailyPassive) || 0) + pps * elapsed; }
+  if (STATE.ringCooldown > 0) { const red = (hasAssigned('37') ? 0.25 : 0) + (hasAssigned('35') ? 0.20 : 0) + (hasAssigned('10') ? 0.08 : 0); const cut = (hasAssigned('61') ? .20 : 0) + (hasAssigned('71') ? .10 : 0); STATE.ringCooldown = Math.max(0, STATE.ringCooldown - dt * (1 + red) / (1 - cut)); }
   if (STATE.ringActiveTime > 0) STATE.ringActiveTime = Math.max(0, STATE.ringActiveTime - dt);
   if (STATE.doomActiveTime > 0) STATE.doomActiveTime = Math.max(0, STATE.doomActiveTime - dt);
   if (STATE.zenActiveTime > 0) STATE.zenActiveTime = Math.max(0, STATE.zenActiveTime - dt);
@@ -2998,7 +3109,7 @@ function tick(now) {
       STATE.sebacoins = Math.max(0, STATE.sebacoins - pen);
       STATE.dailyNetSebacoins -= pen;
       toast(`No atendiste la llamada a tiempo (−${pen} ◈).`);
-      if (Math.random() < 0.5) closeDay(); else render();
+      if (!inGrace() && Math.random() < CALL_END_CHANCE) closeDay(); else render();
     }
   } else if (STATE.phase === 'FOOD_BREAK') {
     // Comer solo pausa el reloj de la jornada sin bloquear el juego
@@ -3022,6 +3133,7 @@ function tick(now) {
       }
       if (STATE.phase === 'DAY_ACTIVE' && STATE.timeRemaining <= 0) closeDay();
       if (STATE.phase === 'DAY_ACTIVE' && (hasAssigned('01') || hasAssigned('42'))) { STATE.autoRejectCooldown += dt; if (STATE.autoRejectCooldown >= (hasAssigned('42') ? 15 : 20)) { STATE.autoRejectCooldown = 0; const t = STATE.currentTicket; if (t && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero) && t.type !== 'AUTORIDAD' && !t.isDeriveCase) { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('RECHAZAR'); } } }
+      if (STATE.phase === 'DAY_ACTIVE' && hasAssigned('38')) { STATE.galactusCooldown = (Number(STATE.galactusCooldown) || 0) + dt; if (STATE.galactusCooldown >= 30) { const t = STATE.currentTicket; if (t && t.role === 'ALUMNO') { STATE.galactusCooldown = 0; t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket(t.expectedAction); } } }
       if (STATE.phase === 'DAY_ACTIVE' && hasAssigned('32')) { STATE.cyberCooldown += dt; if (STATE.cyberCooldown >= 15) { STATE.cyberCooldown = 0; const t = STATE.currentTicket; if (t && t.type === 'BLANQUEO_CLAVE' && t.expectedAction === 'APROBAR') { t.questions = { dniAsked: true, resolutionAsked: true }; resolveTicket('APROBAR'); } } }
       if (STATE.phase === 'DAY_ACTIVE') {
         if (STATE.surprise) { STATE.surprise.left -= dt; if (STATE.surprise.left <= 0) { endSurprise(false); save(); render(); } }

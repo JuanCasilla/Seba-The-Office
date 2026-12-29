@@ -108,3 +108,13 @@
 .of-lock { display: grid; place-items: center; aspect-ratio: 1; border: 2px dashed var(--border-light); border-radius: 8px; }
 .of-lock .px { width: 34%; height: 34%; }
 .of-desk .of-skill { left: 28%; right: 2px; }
+
+/* v0.2 — enlaces de sinergia y potenciadores */
+.of-synergy { border-left: 6px solid var(--syn, var(--border-dark)); }
+.of-wire { position: absolute; z-index: 4; border-radius: 4px; background: var(--syn); box-shadow: 0 0 9px 2px var(--syn); pointer-events: none; animation: ofWire 1.8s ease-in-out infinite; }
+.of-wire.right { left: 100%; top: 58%; width: 14px; height: 5px; margin-left: -2px; }
+.of-wire.down { top: 100%; left: 50%; width: 5px; height: 16px; margin: -3px 0 0 -2.5px; }
+.of-desk.boosted { border-color: #7ef3ff; box-shadow: 0 0 14px 2px rgba(126, 243, 255, .55); }
+.of-boost { position: absolute; z-index: 4; right: 2px; bottom: 2px; padding: 0 5px; border-radius: 6px; background: #7ef3ff; color: #10222a; font-size: 10px; font-weight: 900; }
+#office-pps-note { display: block; font-size: 11px; color: var(--text-muted); }
+@keyframes ofWire { 50% { opacity: .55; } }

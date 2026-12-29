@@ -90,3 +90,8 @@
 .tcg-card.large .tc-art { height: 78cqw; }
 .tcg-card.large .tc-syns { top: 99.5cqw; }
 .tcg-card.large .tc-ability { top: 108cqw; height: 23cqw; }
+
+/* El tamaño de las sinergias lo ajusta fitCardSynergies cuando no entran. */
+.tcg-card .tc-syns i { font-size: var(--syn-size, 4.3cqw); }
+.tcg-card .tc-syns.tight { gap: .8cqw; }
+.tcg-card .tc-syns.tight i { padding: 0 1cqw; }

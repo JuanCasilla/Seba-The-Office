@@ -1,6 +1,6 @@
 # Seba: The Office
 
-Juego de navegador en pixel art: atendés la ventanilla de un CEA, armás tu oficina y coleccionás 59 cartas.
+Juego de navegador en pixel art: atendés la ventanilla de un CEA, armás tu oficina y coleccionás 86 cartas.
 
 ## Descargar y jugar
 
@@ -51,6 +51,8 @@ HTML, CSS y JavaScript sin dependencias ni paso de compilación. Reglas fijas de
 - Cada acción responde con movimiento, color y sonido; la intensidad escala con el premio y se respeta `prefers-reduced-motion`.
 
 ## Cambios por versión
+
+La v0.2 y siguientes están en [CHANGELOG.md](CHANGELOG.md).
 
 ### v0.1.3
 
