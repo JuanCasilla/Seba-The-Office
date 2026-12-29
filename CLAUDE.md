@@ -1,25 +1,21 @@
-# Seba: The Office v0.5
+# Seba: The Office v0.5.1
 
 Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La interfaz y los textos están en español.
 
 ## Estructura
 
-- `index.html`: entrada; carga `css/`, `icons.js`, `audio.js` y los archivos de `js/`. Son scripts clásicos (el juego se abre con doble clic, por `file://`): comparten el ámbito global y **el orden importa**.
-- `icons.js`: iconos pixel art propios (`pxIcon(nombre)`).
-- `audio.js`: música en loop y efectos (Web Audio, sin archivos).
-- `js/data/`: `config.js` (economía, mejoras, objetivos), `cards.js` (86 cartas, sinergias, lore), `cases.js` (trámites, frases, circulares, bandeja de entrada, día en que se habilita cada trámite, historia), `progress.js` (ventajas, salas, combinaciones, raspadita, recorridos, árbol de Prestigio) y `faculty.js` (plano del minijuego del router).
-- `js/core/`: `prestige.js` (puntos, árbol por niveles, cartas heredadas y laminadas, vuelta a diciembre; va antes de `state.js`), `state.js` (guardado, migración, producción y precios), `boons.js` (ventaja del día, circular y salas), `tickets.js`, `day.js`, `events.js` y `main.js` (clics, teclado, reloj, arranque; va último).
-- `js/ui/`: una por pantalla, más `night.js` (cierre y apertura del día, próximo objetivo), `desk-life.js` (cuadros de Seba, papeles, reloj de pared, anuncio del día), `router-quest.js` (minijuego en `<canvas>`), `shredder.js`, `scratch.js`, `tours.js` (guías), `feedback.js` (avisos y correo de respuesta), `modals.js` y `app.js` (cabecera y dibujo general).
-- `css/`: `base.css` (paleta y piezas compartidas), `theme.css` (tema pixel art), `art.css` (arte ilustrado), `extras.css` (ventanas y sistemas nuevos, va último); el resto, uno por pantalla.
-- `assets/fonts/`: fuente pixel propia; se regenera con `node assets/fonts/make-font.js`.
-- `assets/art/`: arte del juego. `cartas/`: arte de las cartas (`1.webp` a `86.webp`; también acepta `.png` y `.jpg`).
-- `js/data/seba-art.js`: qué láminas nuevas de Seba con su silla existen; lo escribe `tools/recortar-seba.js` a partir de `arte-nuevo/` (carpeta local, no se sube). Ver `PROMPTS_SEBA_SILLAS.md`.
-- `tools/recortar-oficina.js`: corta los escritorios con marco (`lamina-puestos.png`) y el cuarto (`oficina-fondo.png`); informa las medidas del hueco y la chapa que usa `css/office.css`.
-- `tools/recortar-objetos.js`: corta cafeteras, teléfono, taza y a Don Sebastiani desde `arte-nuevo/lamina-objetos.png` y `lamina-vendedor.png`.
-- `js/data/desk-art.js`: lugar de cada periférico; lo escribe `tools/dibujar-perifericos.js`, que dibuja por código monitores, teclados, mouse, mousepads y parlantes con la perspectiva del escritorio.
-- `tools/`: `qa.js` (control de calidad), `cuadros-seba.js` (rearma los cuadros de tipeo y mirada si cambian `sentado-work` o `parado-work`), `optimizar-arte.js` (pasa imágenes nuevas a WebP) y `navegador.js` (Chrome sin ventana para los otros dos).
-- `README.md`: portada del repo (qué es, cómo jugar, versiones, arte) y, plegado, el diseño original. Los cambios se anotan en `CHANGELOG.md`; al publicar una versión se actualizan la primera línea, la tabla de versiones y `capturas/`.
-- `PROMPTS_ARTE_v0.2.md`: prompts del arte pendiente.
+- `index.html`: entrada; carga `css/estilos.css`, `icons.js`, `audio.js` y los archivos de `js/`. Son scripts clásicos (el juego se abre con doble clic, por `file://`): comparten el ámbito global y **el orden importa**. Cada archivo está dividido en bloques `/* ===== nombre ===== */`.
+- `icons.js`: iconos pixel art propios (`pxIcon(nombre)`). `audio.js`: música en loop y efectos (Web Audio, sin archivos).
+- `js/datos.js`: economía, mejoras y objetivos; 86 cartas y sinergias; trámites, frases y circulares (`CASE_GUIDE`); ventajas, salas, Prestigio y plano del router.
+- `js/desk-art.js`: lugar de cada periférico; lo escribe `tools/dibujar-perifericos.js`.
+- `js/reglas.js`: prestigio, guardado y migración, correo de respuesta, expedientes, jornada, ventajas y minijuegos.
+- `js/pantallas.js`: una sección por pantalla, más cierre del día, router, ventanas y dibujo general.
+- `js/main.js`: clics, teclado, reloj y arranque (va último).
+- `css/estilos.css`: paleta, pantallas y tema pixel art; lo de abajo pisa a lo de arriba.
+- `docs/CASOS.md`: qué se aprueba, rechaza y deriva; tiene que coincidir con `CASE_GUIDE`.
+- `assets/`: fuente pixel propia (`node assets/fonts/make-font.js`) y arte. `cartas/`: arte de las cartas (`1.webp` a `86.webp`; también `.png` y `.jpg`).
+- `tools/`: `qa.js` (control de calidad), `navegador.js` (Chrome sin ventana), `optimizar-arte.js` (pasa imágenes nuevas a WebP) y `dibujar-perifericos.js`.
+- `README.md`: portada del repo. Los cambios se anotan en `CHANGELOG.md`; al publicar una versión se actualizan la primera línea, la tabla de versiones y `capturas/`.
 
 ## Reglas fijas
 
@@ -29,8 +25,9 @@ Juego de navegador en un solo `index.html`, con guardado en `localStorage`. La i
   - `TAB_SAVE_KEY = 'seba_into_the_office_ui_v2'`
   - `DEV_PASSWORD = 'talkowskideveloper'`
 - **Migración:** `migrateState` debe seguir siendo retrocompatible con partidas anteriores.
+- **El repo es público:** no subir chats, capturas de conversaciones, fotos ni datos de personas reales, zips ni material de trabajo (prompts, propuestas, respaldos).
 - **Sin farmeo offline:** no se calcula ni se acredita tiempo con el juego cerrado.
-- **Nombre del juego:** Seba: The Office v0.5 (`APP_VERSION` en `js/data/config.js`).
+- **Nombre del juego:** Seba: The Office v0.5.1 (`APP_VERSION` en `js/data/config.js`).
 - **Cartas TCG:** son 86. La lista es append-only: se agrega al final y no se renumera de #01 a #44.
 - **Sinergias:** son 12 y una carta puede pertenecer a varias (multi-sinergia). Con 3 cartas se activa la regla del grupo (`ruleOn`).
 - **Seba-Slots (#44):** NO se coloca en escritorios. Se abre desde el Rincón de azar del Kiosco.

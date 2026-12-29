@@ -1,5 +1,56 @@
 # Changelog
 
+## v0.5.1 — Claridad y rachas
+
+### Proyecto más simple
+- El código pasa de 31 archivos de JavaScript y 11 de estilos a `js/datos.js`, `js/reglas.js`, `js/pantallas.js`, `js/main.js` y `css/estilos.css` (más iconos, audio y el plano del escritorio).
+- Se quitaron los dibujos viejos de Seba (ya no se cargaban), código y estilos sin uso y una herramienta que solo servía para esos dibujos.
+- Modo desarrollador: «Pasar a planta», «+1 día» y «+7 días».
+
+### Casos
+- El **certificado de alumno regular** se rechaza siempre: es por autogestión. Se quitó la circular que lo trataba como excepción.
+- El título del expediente ya no se disfraza de “Consulta” en trámites del CEA: solo en los que se derivan.
+- **Guía de casos** (botón o tecla G): qué pedir y qué responder, trámite por trámite, con el reloj detenido. Relevamiento en `docs/CASOS.md`.
+
+- **Alta de aula virtual** pasa a ser **Alta en campus virtual** y se deriva: que manden un mail a Campus Virtual.
+- Sin trámites por otra persona ni autorizaciones: quedan DNI y resolución.
+- **Autoridades:** se aprueban directo; lo contable, Pilagá y campus virtual se derivan. Rechazarlas cierra el día.
+
+### Gente y limpieza
+- 24 retratos nuevos (16 de alumnos y 8 de docentes).
+- Muchos más nombres y apellidos, DNI según la edad y caras que no se repiten seguidas.
+- El globo de lo que pide cada persona es más grande.
+- Se quitó el “Archivo Especial · Ale-Verse” y el material de trabajo viejo del repositorio.
+
+- En Servidores se ve la escala completa de categorías, de Transitoria a Categoría 1.
+
+- **Sala de servidores** más precaria: sin cocina, paredes crema, techo con humedad, piso sucio, racks viejos con etiquetas y un hueco.
+- **Prestigio:** el rango (medalla, da el bonus) y los puntos ★ del árbol se muestran por separado, con el antes y después de volver a diciembre.
+- **Árbol de Prestigio:** lo comprado después de volver a diciembre no hacía nada hasta la vuelta siguiente (llaves, herramientas, depósito, mobiliario, recomendado, caja chica, sobres, turno noche). Ahora se aplica al comprarlo, y las partidas ya guardadas lo recuperan al cargar.
+- La colita del globo de diálogo es proporcional, lleva el mismo borde y apunta a quien está en la ventanilla. La mano que toma la taza, redibujada.
+- Tres casos mal resueltos cierran la ventanilla, sean del tipo que sean y desde el primer día (antes solo contaban los errores graves, a partir del tercer día).
+- Antes del cierre cae un portón sobre la ventanilla, con su sonido.
+- El aviso de correo enviado ya no vuelve a aparecer cada vez que se redibuja la pantalla.
+- Don Sebastiani entrega el sobre con movimiento y a los 6 segundos vuelve a dormirse (antes quedaba 20 segundos quieto).
+- Café: Seba levanta el brazo derecho con la taza y deja el izquierdo en el teclado; la cafetera apoya más abajo.
+- La taza se ve en el mismo pixel art que Seba, igual en el escritorio y en la mano.
+- «Comenzar Día» pasa a la mesa de entradas, grande, arriba de las indicaciones. La cafetera, un poco más arriba y a la izquierda.
+- La taza equipada es más grande, va entre el mouse y el teléfono, y Seba toma de ella (mientras, no está en el escritorio).
+- El cuadro de Seba tomando café tenía la mano al revés: redibujada.
+
+### Se lee mejor
+- DNI con puntos y en grande bajo el nombre; cada papel muestra firma, nombre, DNI y año en negrita.
+- “Pedir DNI físico” y “Pedir resolución” en lugar de “Opcional”.
+- Al cerrar el día, **repaso de errores**: qué se veía, qué respondiste, qué correspondía y por qué.
+
+### Balance
+- El **Anillo** ya no duplica monedas: dura 12 s (20 con Lantern Team) y marca en verde la respuesta correcta.
+- Desafíos: como mucho 12 expedientes, y las rachas 8.
+- Economía apenas más amable: la jornada arranca en 36 s, los alumnos esperan 16 s y cada acierto paga 17 de base.
+
+### Router
+- Plano redibujado: pisos, paredes con ventanas y carteleras, pizarrones, muebles, y Seba y el router nuevos.
+
 ## v0.5 — Jugar bien conviene, y se puede volver roto
 
 ### El loop, a la vista

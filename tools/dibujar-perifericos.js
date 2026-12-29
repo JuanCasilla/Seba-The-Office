@@ -1,6 +1,6 @@
 /* Dibuja monitores, teclados, mouse, mousepads y parlantes en pixel art, con la perspectiva exacta del escritorio.
    Cada objeto se describe en centímetros sobre la mesa y se proyecta: comparten cámara, luz (arriba a la izquierda) y escala.
-   Uso: node tools/dibujar-perifericos.js  (escribe assets/art/escritorio/ y js/data/desk-art.js) */
+   Uso: node tools/dibujar-perifericos.js  (escribe assets/art/escritorio/ y js/desk-art.js) */
 const fs = require('fs'), path = require('path');
 const { RAIZ, servir, abrir } = require('./navegador');
 
@@ -140,7 +140,7 @@ function dibujar() {
   try {
     await nav.ir(web.url); const { comidas, ...r } = await nav.ejecutar(`(${dibujar})()`), lugares = [{}, {}, {}, {}, {}];
     for (const [nombre, { img, at }] of Object.entries(r)) { const [n, f] = nombre.split('/'); fs.writeFileSync(path.join(RAIZ, 'assets/art/escritorio', `${nombre}.webp`), Buffer.from(img, 'base64')); if (f && f !== 'parlantes') lugares[n][f] = at; }
-    fs.writeFileSync(path.join(RAIZ, 'js/data/desk-art.js'), `/* Lugar de cada periférico por nivel: [borde izquierdo, borde inferior, ancho] en la escena de 1920×1080.\n   Lo escribe tools/dibujar-perifericos.js: no editar a mano. */\n'use strict';\n\nconst DESK_GEAR = [\n${lugares.map(l => '  ' + JSON.stringify(l)).join(',\n')}\n];\n// Bandeja y centro del lugar de cada comida.\nconst DESK_TRAY = ${JSON.stringify(r.bandeja.at)}, DESK_FOOD = ${JSON.stringify(comidas)};\n`);
+    fs.writeFileSync(path.join(RAIZ, 'js/desk-art.js'), `/* Lugar de cada periférico por nivel: [borde izquierdo, borde inferior, ancho] en la escena de 1920×1080.\n   Lo escribe tools/dibujar-perifericos.js: no editar a mano. */\n'use strict';\n\nconst DESK_GEAR = [\n${lugares.map(l => '  ' + JSON.stringify(l)).join(',\n')}\n];\n// Bandeja y centro del lugar de cada comida.\nconst DESK_TRAY = ${JSON.stringify(r.bandeja.at)}, DESK_FOOD = ${JSON.stringify(comidas)};\n`);
     console.log(Object.keys(r).length + ' dibujos'); if (nav.errores.length) console.log(nav.errores.slice(0, 3));
   } finally { await nav.cerrar(); web.cerrar(); }
   process.exit(0);
