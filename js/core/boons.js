@@ -10,10 +10,7 @@ function chooseBoon(id) {
   if (!STATE.boonOffer?.includes(id)) return;
   STATE.boon = STATE.lastBoon = id; STATE.boonLeft = id === 'abogado' ? 2 : 0; STATE.boonOffer = null;
   playSfx('prize'); toast(`${BOONS[id].title}: vale hasta el próximo cierre.`);
-  save(); afterDayWrap();
-}
-function renderBoonModal() {
-  return `<div class="modal-overlay"><section class="modal boon-modal" role="dialog" aria-modal="true" aria-label="Elegí una ventaja"><h2>Elegí una ventaja para mañana</h2><div class="boon-list">${STATE.boonOffer.map((id, i) => `<button class="boon-card" data-action="boon-pick" data-id="${id}" style="--i:${i}"><i>${pxIcon(BOONS[id].icon)}</i><b>${BOONS[id].title}</b><span>${BOONS[id].text}</span><kbd class="key">${i + 1}</kbd></button>`).join('')}</div></section></div>`;
+  save();
 }
 // Vale para la próxima jornada: se decide una sola vez, al abrir el pedido del día.
 function drawCircular() {

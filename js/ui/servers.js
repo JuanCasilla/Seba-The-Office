@@ -3,6 +3,7 @@
 
 function buyUpgrade(key) {
   const u = CONFIG.upgrades[key], n = STATE.setup[key] || 0; if (!u || n >= u.tiers.length - 1) return;
+  if (upgradeLocked(key)) { toast('El último nivel se habilita en el Árbol de Prestigio.'); playSfx('error'); return; }
   const cost = costFor(key); if (!spend(cost)) { toast('No alcanzan los Sebacoins.'); return; }
   STATE.setup[key] = n + 1;
   if (key === 'telefono' && n === 0) { STATE.phonePurchasedDay = currentDaySerial(); STATE.hasPhoneCalled = false; toast('Teléfono instalado. El Tucu y el evento LLAMADA ya están habilitados.'); }
@@ -28,15 +29,17 @@ function upgradeArt(key, tier) {
   return `escritorio/${tier}/${key === 'mouse' && tier ? 'raton' : key}`;
 }
 function renderServerMachineItems(category) {
-  const keys = Object.keys(CONFIG.upgrades).filter(k => CONFIG.upgrades[k].category === category);
-  return keys.map(key => {
-    const u = CONFIG.upgrades[key], n = Number(STATE.setup[key]) || 0, max = n >= u.tiers.length - 1, cost = costFor(key);
-    return `<article class="machine-upgrade-tile"><div class="machine-upgrade-icon">${upgradePreview(key, n, max)}</div><b>${escapeHTML(u.label)} <i>${n+1}/${u.tiers.length}</i></b><div class="tile-info"><span class="tile-now">Tenés: ${escapeHTML(u.tiers[n])}</span><span class="tile-next">${max ? 'Nivel máximo alcanzado' : `Sigue: ${escapeHTML(u.tiers[n+1])}`}</span><p>${escapeHTML(u.benefit)}</p>${renderPerks(key)}</div><div class="machine-tile-footer"><strong>${max?'MAX':money(cost)}</strong><button class="btn small primary" data-action="upgrade" data-key="${key}" ${max||STATE.sebacoins<cost?'disabled':''}>${max?'Máx.':'Mejorar'}</button></div></article>`;
-  }).join('');
+  return Object.keys(CONFIG.upgrades).filter(k => CONFIG.upgrades[k].category === category).map(upgradeTile).join('');
 }
+function upgradeTile(key) {
+    const u = CONFIG.upgrades[key], n = Number(STATE.setup[key]) || 0, max = n >= u.tiers.length - 1, shut = !max && upgradeLocked(key), cost = costFor(key);
+    return `<article class="machine-upgrade-tile"><div class="machine-upgrade-icon">${upgradePreview(key, n, max)}</div><b>${escapeHTML(u.label)} <i>${n+1}/${u.tiers.length}</i></b><div class="tile-info"><span class="tile-now">Tenés: ${escapeHTML(u.tiers[n])}</span><span class="tile-next">${max ? 'Nivel máximo alcanzado' : `Sigue: ${escapeHTML(u.tiers[n+1])}`}</span><p>${escapeHTML(u.benefit)}</p>${renderPerks(key)}</div><div class="machine-tile-footer"><strong>${max?'MAX':shut?`${pxIcon('lock')} Prestigio`:money(cost)}</strong><button class="btn small primary" data-action="upgrade" data-key="${key}" ${max||shut||STATE.sebacoins<cost?'disabled':''}>${max?'Máx.':'Mejorar'}</button></div></article>`;
+}
+// El tupper sin dueño envejece con los días de la vuelta.
+const tupperNote = () => STATE.visits.tupper ? 'El tupper ya es de planta.' : TUPPER.filter(([d]) => daysWorked() >= d).at(-1)?.[1] || '';
 
 function renderServer() {
-  const target = prestigeThreshold(), current = Math.max(0, Number(STATE.totalSebacoinsThisMonth) || 0), progress = clamp(current / target * 100, 0, 100), canP = current >= target, canProm = STATE.tucuStatus === 'PERMANENT' && STATE.category > 1;
+  const canProm = STATE.tucuStatus === 'PERMANENT' && STATE.category > 1;
   const catLabel = STATE.tucuStatus === 'LOCKED' ? 'Contratado' : STATE.tucuStatus === 'TRIAL' ? `Planta Trans. (${STATE.tucuTrialDaysStreak}/7)` : `Categoría ${STATE.category}`;
   const opened = serverDrawerOpen;
   const fridgeOpen = opened && serverSubView === 'fridge', doorOpen = opened && serverSubView === 'tech';
@@ -44,7 +47,7 @@ function renderServer() {
   const est = dayBills({ estimate: true }), graceLeft = GRACE_DAYS - (Number(STATE.stats.daysPlayed) || 0);
   const due = est.grace ? `Primer vencimiento: en ${graceLeft} ${graceLeft === 1 ? 'día' : 'días'}` : isShiftOpen() ? 'Vence hoy al cerrar' : 'Vence al cerrar el próximo día';
   const billsNote = `<div class="fr-notes" aria-hidden="true"><div class="fr-note main"><small>GASTOS</small><b>${est.grace ? 'Sin deuda' : money(est.total)}</b><span>${due}</span></div></div>`;
-  const billsBoard = `<section class="fr-board"><header><b>En la puerta de la heladera</b><span>${due}</span></header><div>${est.grace ? '<article class="fr-note"><small>POR AHORA</small><b>0 ◈</b><span>Los primeros días no se paga nada.</span></article>' : est.items.map(([name, v]) => `<article class="fr-note"><small>${name.toUpperCase()}</small><b>${money(v)}</b></article>`).join('') + `<article class="fr-note"><small>CUOTA</small><b>${est.quota} aciertos</b><span>Si no llegás, los fijos suben 25%.</span></article>`}</div></section>`;
+  const billsBoard = `<section class="fr-board"><header><b>En la puerta de la heladera</b><span>${due}</span></header>${tupperNote() ? `<p class="fr-tupper">${tupperNote()}</p>` : ''}<div>${est.grace ? '<article class="fr-note"><small>POR AHORA</small><b>0 ◈</b><span>Los primeros días no se paga nada.</span></article>' : est.items.map(([name, v]) => `<article class="fr-note"><small>${name.toUpperCase()}</small><b>${money(v)}</b></article>`).join('') + `<article class="fr-note"><small>CUOTA</small><b>${est.quota} aciertos</b><span>Si no llegás, los fijos suben 25%.</span></article>`}</div></section>`;
   const unit = (sub, cls, art, isOpen, name, key) => `<button class="srv-unit ${cls} ${isOpen ? 'is-open' : ''}" data-action="server-sub" data-sub="${sub}" aria-pressed="${isOpen}" aria-label="${isOpen ? 'Cerrar' : 'Abrir'} ${name}"><img src="${ART}servidores/${art}-${isOpen ? 1 : 0}.webp" alt=""><span>${name} <kbd>${key}</kbd></span></button>`;
   const rack = n => `<div class="srv-rack" aria-hidden="true">${'<i></i>'.repeat(8)}<b>SRV-0${n}</b></div>`;
   // Los racks parpadean más rápido cuanto más produce la Oficina; SRV-03 avisa en rojo si hay un imprevisto.
@@ -56,7 +59,7 @@ function renderServer() {
       <div class="machine-upgrade-track" data-preserve-scroll data-scroll-key="srv-${serverSubView}">${renderServerMachineItems(serverSubView === 'fridge' ? 'food' : 'tech')}</div>
     </div>` : '';
   return `<main class="srv-main">
-    <div class="room-head"><h2>Sala de Servidores</h2><div class="room-metrics"><div class="metric"><small>Antigüedad</small><strong>★ ${STATE.seniorityPoints} · +${STATE.seniorityPoints*5}% global</strong></div><div class="metric"><small>Legajo</small><strong>${catLabel}</strong></div></div></div>
+    <div class="room-head"><h2>Sala de Servidores</h2><div class="room-metrics"><div class="metric"><small>Prestigio</small><strong>★ ${STATE.seniorityPoints} · +${Math.round(seniorityBonus() * 100)}% ingresos</strong></div><div class="metric"><small>Legajo</small><strong>${catLabel}</strong></div></div></div>
     <div class="srv-layout">
     <section class="srv-console ${opened ? 'open' : ''}">
       <div class="srv-cabinet">
@@ -68,16 +71,11 @@ function renderServer() {
       </div>
     </section>
     <aside class="srv-side" data-preserve-scroll data-scroll-key="srv-side">
+      ${renderPrestigePanel()}
       <section class="panel srv-block"><h3>Carrera · El Tucu</h3>
-        <p>${STATE.tucuStatus === 'LOCKED' ? 'Comprá el Teléfono y superá 500 ◈ totales.' : STATE.tucuStatus === 'TRIAL' ? `Prueba: ${STATE.tucuTrialDaysStreak}/7 jornadas sin errores.` : `${STATE.category === 1 ? 'Seba, the boss: categoría máxima.' : 'Plus de sueldo en Ventanilla y Oficina.'}`}</p>
+        <p>${STATE.tucuStatus === 'LOCKED' ? 'Comprá el Teléfono y superá 500 ◈ totales.' : STATE.tucuStatus === 'TRIAL' ? `Buenas jornadas: ${STATE.tucuTrialDaysStreak}/${TRIAL_DAYS}. Cuota cumplida y 85% de aciertos.` : `${STATE.category === 1 ? 'Seba, the boss: categoría máxima.' : 'Plus de sueldo en Ventanilla y Oficina.'}`}</p>
         ${renderCareerLadder()}
         ${STATE.tucuStatus === 'PERMANENT' && STATE.category > 1 ? `<button class="btn primary" data-action="promote" ${!canProm || STATE.sebacoins < categoryCost() ? 'disabled' : ''}>Ascender a Cat. ${STATE.category - 1} · ${money(categoryCost())}</button>` : ''}
-      </section>
-      <section class="panel srv-block srv-prestige"><h3>Antigüedad <span>★ ${STATE.seniorityPoints} → ${STATE.seniorityPoints + 1}</span></h3>
-        <div class="prestige-meter"><i style="width:${progress}%"></i></div>
-        <p><b>${money(current)}</b> de ${money(target)} generados este mes.</p>
-        <button class="btn warn" data-action="prestige" ${canP ? '' : 'disabled'}>✦ Cerrar Mes · +1 ★</button>
-        <p class="srv-warn">Reinicia todo, incluidas las cartas. Solo queda la Antigüedad (+5% global cada una).</p>
       </section>
     </aside>
     </div>

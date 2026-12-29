@@ -4,6 +4,8 @@
 const SCRATCH_GRID = 7; // cada casilla se divide en 7×7 zonas para saber cuánto se rascó
 let scratchOpen = !!STATE.scratch, scratchMarks = null, scratchLast = null;
 function scratchPrice() { return Math.max(60, Math.round(caseValue() * 5), Math.round(packListPrice('regular') * .2)); }
+// Cupo diario: el azar acompaña, no reemplaza a la ventanilla.
+const scratchLeft = () => Math.max(0, (daysWorked() <= SCRATCH.early ? SCRATCH.perDayEarly : SCRATCH.perDay) - (STATE.scratchDay === currentDaySerial() ? STATE.scratchCount : 0));
 // Precio de lista del próximo sobre, sin contar los gratis.
 function packListPrice(type) { const p = CONFIG.economy.packs[type]; return Math.min(p.cap, p.base * Math.pow(p.growth, STATE.packPurchases[type] || 0)); }
 function drawScratch(price) {
@@ -16,7 +18,10 @@ function drawScratch(price) {
 function buyScratch() {
   if (isPackPresentationOpen()) return;
   if (activeCallEvent || tucuModal || ['SOCKET_MINIGAME', 'EVENTS_MINIGAME', 'AUDIT_MODAL'].includes(STATE.phase)) { toast('Primero resolvé el evento o la llamada pendiente.'); return; }
+  if (!scratchLeft()) { toast('Don Sebastiani no te vende más raspaditas por hoy.'); return; }
   const price = scratchPrice(); if (!spend(price)) { toast('No alcanzan los Sebacoins.'); return; }
+  if (STATE.scratchDay !== currentDaySerial()) { STATE.scratchDay = currentDaySerial(); STATE.scratchCount = 0; }
+  STATE.scratchCount++;
   STATE.scratch = drawScratch(price); scratchOpen = true; scratchMarks = null; playSfx('paper'); save(); render();
 }
 function scratchPrizeText(p, price) { return p.pack ? `un Sobre ${p.pack === 'special' ? 'Especial' : 'Regular'} gratis` : money(price * p.mult); }
@@ -44,7 +49,7 @@ function renderScratch() {
     <div class="rs-ticket ${p ? 'win' : ''}"><header><b>RASPADITA</b><span>3 iguales ganan</span></header>
       <div class="rs-board">${s.cells.map((id, i) => `<div class="rs-cell ${s.open.includes(i) ? 'open' : ''} ${p && id === s.prize ? 'hit' : ''}" data-i="${i}">${slotImg(id)}</div>`).join('')}${s.done ? '' : '<canvas class="rs-foil" width="420" height="420" aria-label="Rascá con el mouse"></canvas>'}</div>
       <p class="rs-status" aria-live="polite">${s.done ? (p ? `¡Ganaste ${scratchPrizeText(p, s.price)}!` : 'Esta vez no hubo suerte.') : 'Rascá con el mouse o el dedo'}</p></div>
-    <aside class="rs-side"><h3>Premios</h3><ul>${table}</ul><small>Pagaste ${money(s.price)}</small>${s.done ? `<button class="btn warn" data-action="scratch-again" ${STATE.sebacoins < scratchPrice() ? 'disabled' : ''}>Otra · ${money(scratchPrice())}</button>` : '<button class="btn" data-action="scratch-all">Rascar todo</button>'}<button class="btn primary" data-action="scratch-close">${s.done ? 'Cerrar' : 'Cobrar y cerrar'}</button></aside>
+    <aside class="rs-side"><h3>Premios</h3><ul>${table}</ul><small>Pagaste ${money(s.price)}</small>${s.done ? `<button class="btn warn" data-action="scratch-again" ${STATE.sebacoins < scratchPrice() || !scratchLeft() ? 'disabled' : ''}>${scratchLeft() ? `Otra · ${money(scratchPrice())}` : 'Mañana hay más'}</button>` : '<button class="btn" data-action="scratch-all">Rascar todo</button>'}<button class="btn primary" data-action="scratch-close">${s.done ? 'Cerrar' : 'Cobrar y cerrar'}</button></aside>
   </section></div>`;
 }
 // Pinta la capa plateada. Se llama en cada dibujo: respeta lo que ya se rascó.

@@ -3,11 +3,12 @@
 
 const INITIAL_STATE = {
   schemaVersion: APP_VERSION, saveVersion: APP_VERSION, phase: 'IDLE_BETWEEN_DAYS', day: 1, month: 1,
-  sebacoins: 0, totalSebacoinsThisMonth: 0, totalSebacoinsLifetime: 0, seniorityPoints: 0, category: 0,
+  sebacoins: 0, totalSebacoinsRun: 0, totalSebacoinsLifetime: 0, seniorityPoints: 0, prestigeTree: {}, cardStars: {}, nightLeft: 60, routerCredit: 0, legacyLimits: false,
+  visits: {}, visitIn: 0, visitId: '', cardClock: {}, tenureDay: 0, miracleDay: 0, askedDay: 0, replyAll: 0, quest: null, questAt: 0, lastQuestDay: -99, newsDay: 0, scratchDay: 0, scratchCount: 0, category: 0,
   tucuStatus: 'LOCKED', tucuTrialDaysStreak: 0, hasPhoneCalled: false, pendingTucu: false, phonePurchasedDay: null, hasStartedDay: false,
-  dailyWarnings: 0, dailyErrors: 0, dailyHits: 0, streakHits: 0, approvedStreak: 0, dailyNetSebacoins: 0, dailyPenaltyForgiven: false,
+  shut: false, becarioClock: 0, dailyWarnings: 0, dailyErrors: 0, dailyHits: 0, streakHits: 0, approvedStreak: 0, dailyNetSebacoins: 0, dailyPenaltyForgiven: false,
   dailyPassive: 0, galactusCooldown: 0, jodinskiUsedDay: 0, zenUsedDay: 0, zenActiveTime: 0, thanosLastUsedDay: -99, mcTalkowskiPending: false,
-  timeRemaining: 150, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
+  timeRemaining: 0, dayLength: 0, ringCooldown: 0, ringActiveTime: 0, callBuffTime: 0, callDebuffTime: 0, energyHits: 0, foodShield: false, surprise: null, surpriseAt: 0, achieved: {}, claimed: {}, alCapoArmed: false, alCapoUsedDay: 0, doomActiveTime: 0, doomUsedDay: 0,
   gusanoUsedDay: 0, creeperUsedDay: 0, wolverineUsedDay: 0, balduinoWeek: 0, packPity: 0, spiderArmedDay: 0, spiderUsedToday: false, electricCooldownDay: 0, autoRejectCooldown: 0, cyberCooldown: 0,
   foodBreakUsedDay: 0, foodBreakRemaining: 0, cerealBars: 0, cerealBarsPurchased: 0,
   setup: { silla: 0, teclado: 0, mouse: 0, mousepad: 0, monitor: 0, parlantes: 0, cafe: 0, arroz: 0, pollo: 0, arvejas: 0, telefono: 0, anillo: 0 },
@@ -24,7 +25,6 @@ const INITIAL_STATE = {
   skillFeedback: null, newUnlockMessage: '', currentTicket: null, audit: null, eventSummary: null,
   monthlyBackupUsed: false, permanentBonuses: {},
   telemetry: { recentResults: [], avgTicketSec: 12, errorStreak: 0, totalDaysWorked: 1 },
-  comboCharge: 0, backupGuardUsedDay: 0, breakingForgivenDay: 0, breakingRejectBonusPending: false,
   v05Socket: { colors: [], targets: [], connections: {}, mistakes: 0, seed: 0 },
   socketTime: 0, socketReturnPhase: '', socketCountdown: 0, callCountdown: 0, pendingCall: null,
   v05PackResult: null, v05PrestigeCount: 0, pendingPackSpin: null, pendingSlotsPrize: 0, deferredSystemEvent: false
@@ -49,6 +49,18 @@ const FORMATION_SLOTS = 3; // equipos de Oficina que se pueden guardar
 const PITY_LIMIT = 60; // sobre que garantiza Legendaria
 function migrateState(raw) {
   const s = mergeState(clone(INITIAL_STATE), raw || {});
+  // Antes de la v0.4: lo farmeado en el mes tenía otro nombre, cada punto valía lo mismo y no había árbol.
+  if (raw && raw.totalSebacoinsRun === undefined) s.totalSebacoinsRun = Number(raw.totalSebacoinsThisMonth) || 0;
+  s.totalSebacoinsRun = Math.max(0, Number(s.totalSebacoinsRun) || 0);
+  s.seniorityPoints = Math.max(0, Math.floor(Number(s.seniorityPoints) || 0));
+  if (raw && raw.prestigeTree === undefined) s.legacyLimits = (Number(raw.stats?.daysPlayed) || 0) > 0;
+  // En la v0.4 cada nodo era sí o no; ahora guarda su nivel.
+  s.prestigeTree = Object.fromEntries(Object.keys(PRESTIGE_TREE).filter(id => Number(s.prestigeTree?.[id]) > 0).map(id => [id, Math.min(nodeMax(id), Math.floor(Number(s.prestigeTree[id])))]));
+  s.cardStars = Object.fromEntries(Object.entries(s.cardStars || {}).filter(([id, n]) => CARD_BY_ID[id] && id !== SEBA_SLOTS_ID && Number(n) > 0).map(([id, n]) => [id, Math.floor(Number(n))]));
+  if (treeSpent(s.prestigeTree, s.cardStars) > s.seniorityPoints) { s.prestigeTree = {}; s.cardStars = {}; } // gasto imposible: se devuelven los puntos
+  s.nightLeft = Math.max(0, Number(s.nightLeft) || 0);
+  // Las tazas ahora se ganan con objetivos: quien ya los cobró, las recibe.
+  for (const g of GOALS) if (g.cup && s.claimed?.[g.id] && !s.coffeeMugsUnlocked.includes(g.cup)) s.coffeeMugsUnlocked.push(g.cup);
   if (!Array.isArray(s.officeSlots)) s.officeSlots = Array(2).fill(null);
   while (s.officeSlots.length < 2) s.officeSlots.push(null);
   // La expansión ahora tiene un tope de 10 puestos. Las partidas anteriores
@@ -75,10 +87,12 @@ function migrateState(raw) {
   s.sebacoins = (Number(s.sebacoins) || 0) + Math.max(0, Number(s.pendingSlotsPrize) || 0);
   s.pendingSlotsPrize = 0;
   s.setup = Object.assign({ silla:0, teclado:0, mouse:0, mousepad:0, monitor:0, parlantes:0, cafe:0, arroz:0, pollo:0, arvejas:0, telefono:0, anillo:0 }, s.setup || {});
-  if (!['DAY_ACTIVE', 'IDLE_BETWEEN_DAYS', 'AUDIT_MODAL', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME', 'FOOD_BREAK'].includes(s.phase)) s.phase = 'IDLE_BETWEEN_DAYS';
+  if (!['DAY_ACTIVE', 'IDLE_BETWEEN_DAYS', 'AUDIT_MODAL', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME', 'FOOD_BREAK', 'ROUTER_QUEST'].includes(s.phase)) s.phase = 'IDLE_BETWEEN_DAYS';
+  if (s.phase === 'ROUTER_QUEST') { if (QUEST_ROOMS[s.quest?.room] && s.currentTicket) s.quest = { room: s.quest.room, spot: s.quest.spot, stage: 'alert', left: QUEST_ALERT }; else s.phase = s.currentTicket ? 'DAY_ACTIVE' : 'IDLE_BETWEEN_DAYS'; }
+  if (s.phase !== 'ROUTER_QUEST') s.quest = null;
   // Un minijuego a medias se retoma al recargar; si le faltan datos, se descarta.
   if (s.phase === 'SOCKET_MINIGAME' && !(s.v05Socket?.colors?.length && s.socketTime > 0)) s.phase = s.hasStartedDay && s.timeRemaining > 0 ? 'DAY_ACTIVE' : 'IDLE_BETWEEN_DAYS';
-  if (s.phase === 'EVENTS_MINIGAME' && !(s.eventSummary?.remaining > 0)) { s.phase = 'IDLE_BETWEEN_DAYS'; s.eventSummary = null; }
+  if (s.phase === 'EVENTS_MINIGAME' && !(s.eventSummary?.remaining > 0 && s.eventSummary.kind === 'inbox')) { s.phase = 'IDLE_BETWEEN_DAYS'; s.eventSummary = null; }
   if (s.phase === 'AUDIT_MODAL' && !s.audit) s.phase = 'IDLE_BETWEEN_DAYS';
   if (s.phase === 'DAY_ACTIVE' && !s.currentTicket) s.phase = 'IDLE_BETWEEN_DAYS';
   if (s.phase === 'FOOD_BREAK' && s.foodBreakRemaining <= 0) s.phase = 'DAY_ACTIVE';
@@ -108,7 +122,7 @@ function migrateState(raw) {
   if (!CIRCULARES[s.circular]) s.circular = '';
   if (s.nextCircular && !CIRCULARES[s.nextCircular]) s.nextCircular = null;
   if (!BOONS[s.boon]) s.boon = null;
-  s.boonOffer = Array.isArray(s.boonOffer) && s.phase === 'IDLE_BETWEEN_DAYS' && s.boonOffer.some(id => BOONS[id]) ? s.boonOffer.filter(id => BOONS[id]) : null;
+  s.boonOffer = Array.isArray(s.boonOffer) && ['IDLE_BETWEEN_DAYS', 'AUDIT_MODAL'].includes(s.phase) && s.boonOffer.some(id => BOONS[id]) ? s.boonOffer.filter(id => BOONS[id]) : null;
   s.rooms = Object.fromEntries(Object.keys(ROOMS).filter(id => s.rooms?.[id]).map(id => [id, true]));
   if (!Array.isArray(s.scratch?.cells)) s.scratch = null;
   // Volumen en dos canales; una partida vieja silenciada arranca en 0.
@@ -168,7 +182,7 @@ let eventSummaryModal = false, tucuModal = false, welcomeModal = !STATE.onboardi
 let resetConfirmStage = 0, prestigeConfirmOpen = false, helpModal = STATE.pendingHelp || null;
 let devLoginOpen = false, devPanelOpen = false, devModeUnlocked = false, devLoginError = '';
 let activeCallEvent = null, callCountdown = 72;
-let lookbackTimer = null, bubbles = [], bubbleId = 0, eventNextSpawn = 0, eventLastPaint = 0;
+let lookbackTimer = null, deskUpgrade = '', azarOpen = false;
 let socketReturnPhase = 'IDLE_BETWEEN_DAYS', socketCountdown = 62;
 let ringLastPaint = 0, saveClock = 0, lastFrame = 0, activeWireSource = null, wirePointerState = null;
 let packSpinTimer = null;
@@ -178,7 +192,7 @@ let stageFlashClass = '', stageShakeActive = false;
 const root = document.getElementById('app');
 
 function fmt(n, d = 0) { return Number(n || 0).toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d }); }
-function money(n) { return fmt(Math.floor(n)) + ' ◈'; }
+function money(n) { const v = Math.floor(n), big = [[1e12, 'B'], [1e9, 'mM'], [1e6, 'M']].find(([k]) => Math.abs(v) >= k * 10); return (big ? `${fmt(v / big[0], 2)} ${big[1]}` : fmt(v)) + ' ◈'; }
 function escapeHTML(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function rarityKey(r) { return CONFIG.rarityClass[r] || 'common'; }
 function cardObj(id) { return CARD_BY_ID[id] || null; }
@@ -199,26 +213,29 @@ function isSebaSlotsOpen() { return sebaSlotsOpen && owns(SEBA_SLOTS_ID); }
 function isPackPresentationOpen() { return !!(STATE.pendingPackSpin || activeReveal || packSummary || cupReveal || isSebaSlotsOpen() || scratchOpen || shredOpen); }
 // Con una ventana abierta no corren el reloj ni los plazos. La Oficina sigue produciendo.
 function isClockHeld() {
-  return isPackPresentationOpen() || !!helpModal?.key || tutorialModal || goalsModal || saveToolsModal || prestigeConfirmOpen || devLoginOpen || !!activeCardModal || isTourOpen();
+  return isPackPresentationOpen() || !!helpModal?.key || tutorialModal || goalsModal || saveToolsModal || prestigeConfirmOpen || treeOpen || !!deskUpgrade || azarOpen || devLoginOpen || !!activeCardModal || isTourOpen() || isNewsOpen();
 }
 // Tope global a los descuentos acumulados de multas, sobres y setup.
 const DISCOUNT_CAP = 0.45;
 const discounted = (amount, cuts) => amount * Math.max(1 - DISCOUNT_CAP, cuts.reduce((keep, cut) => keep * (1 - cut), 1));
 // Cartas asignadas que suman segundos al plazo de los alumnos.
 const DEADLINE_CARDS = { '55': 4, '79': 5 };
-const deadlineCardBonus = () => Object.entries(DEADLINE_CARDS).reduce((a, [id, s]) => a + (hasAssigned(id) ? s : 0), 0);
+const deadlineCardBonus = () => (ruleOn('Criaturas') ? 4 : 0) + Object.entries(DEADLINE_CARDS).reduce((a, [id, s]) => a + (hasAssigned(id) ? s : 0), 0);
 const weekSerial = () => Math.floor((currentDaySerial() - 1) / 7) + 1;
 const nextDayNumber = () => STATE.hasStartedDay && STATE.stats.daysPlayed > 0 ? STATE.day % 30 + 1 : STATE.day;
 // Rey Balduino anula una advertencia por semana.
 function addWarning() {
+  if (ruleOn('FDDERECHO') && STATE.tenureDay !== currentDaySerial()) { STATE.tenureDay = currentDaySerial(); cardFx('04', 'Estabilidad laboral: este error grave no cuenta.'); return; }
   if (hasAssigned('62') && STATE.balduinoWeek !== weekSerial()) { STATE.balduinoWeek = weekSerial(); toast('Rey Balduino IV anuló la advertencia de la semana.'); return; }
   STATE.dailyWarnings++;
+  const left = maxStrikes() - STATE.dailyWarnings;
+  if (left > 0) toast(left === 1 ? ALE_LINES.last : `Error grave ${STATE.dailyWarnings}/${maxStrikes()}. ${pick(ALE_LINES.strike)}`);
 }
-const fakeDni = t => !!t && t.type !== 'AUTORIDAD' && !t.isDeriveCase && t.type !== 'GRADUADO_MAIL_CREATE' && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero);
+const fakeDni = t => !!t && t.type !== 'AUTORIDAD' && t.type !== 'VISITA' && !t.isDeriveCase && t.type !== 'GRADUADO_MAIL_CREATE' && (!t.dniFisicoPresentado || t.dniFisico !== t.dniDeclarado || t.esDniTercero);
 
 function officeSlotPrice() {
   const bought = Math.max(0, STATE.officeSlots.length - 2);
-  return Math.round(CONFIG.economy.officeSlots.baseCost * Math.pow(CONFIG.economy.officeSlots.growth, bought));
+  return Math.round(CONFIG.economy.officeSlots.baseCost * Math.pow(CONFIG.economy.officeSlots.growth, bought) * (treeHas('puestos') ? .85 : 1));
 }
 function flushDeferredSystemEvent() {
   if (STATE.deferredSystemEvent && STATE.phase === 'IDLE_BETWEEN_DAYS' && !isPackPresentationOpen()) {
@@ -254,24 +271,21 @@ function neighbors(i, len) {
   return out;
 }
 
-/* Sinergias: el grado depende solo de cuántas cartas únicas del grupo están colocadas
-   (Seba-Slots #44 cuenta en Judíos sin ocupar puesto). level: 0 inactiva · 1 G1 · 2 Completa · 1.5 G2 */
+/* Sinergias: cuentan las cartas distintas del grupo que están colocadas (Seba-Slots cuenta en La Timba sin ocupar puesto).
+   level: 0 inactiva · 1 suma producción · 2 además activa su regla. */
 function synergyInfo() {
-  const slots = STATE.officeSlots, active = [], tier1 = [], activeMembers = [], details = {};
-  const bonusMap = CONFIG.economy.synergyBonus;
+  const slots = STATE.officeSlots, active = [], activeMembers = [], details = {};
   let bonus = 0;
   for (const [group, required] of Object.entries(CONFIG.synergies)) {
-    const presentIds = required.filter(id => id === SEBA_SLOTS_ID ? owns(id) : slots.includes(id) && owns(id));
-    const count = presentIds.length, total = required.length;
-    const level = count === total ? 2 : total >= 4 && count >= synergyG2Count(total) ? 1.5 : count >= 2 ? 1 : 0;
-    const value = bonusMap[group] * (1 + roomSum('synergy')) * (level === 2 ? 1 : level === 1.5 ? .75 : level === 1 ? .5 : 0);
+    const presentIds = required.filter(id => id === SEBA_SLOTS_ID ? owns(id) : slots.includes(id) && owns(id)), count = presentIds.length;
+    const step = SYNERGY_STEPS.find(([n]) => count >= n), level = count >= SYNERGY_RULE_AT ? 2 : step ? 1 : 0, value = (step?.[1] || 0) * (1 + roomSum('synergy'));
     if (level === 2) { active.push(group); activeMembers.push(...presentIds.map(id => slots.indexOf(id)).filter(i => i >= 0)); }
-    else if (level) tier1.push(group);
     bonus += value;
-    details[group] = { level, count, total, required, presentIds, value, label: level === 2 ? 'COMPLETA' : level === 1.5 ? 'G2' : level === 1 ? 'G1' : 'INACTIVA' };
+    details[group] = { level, count, total: count >= SYNERGY_RULE_AT && required.length > 4 ? 5 : SYNERGY_RULE_AT, required, presentIds, value, label: ['INACTIVA', 'EN MARCHA', 'REGLA ACTIVA'][level] };
   }
-  return { active, tier1, activeMembers: [...new Set(activeMembers)], bonus, bonusMap, details };
+  return { active, activeMembers: [...new Set(activeMembers)], bonus, details };
 }
+const ruleOn = group => synergyInfo().active.includes(group);
 
 // Cartas que potencian a las de al lado: id -> bonus.
 const ADJ_BOOSTS = { '39': .5, '49': .2, '07': .05, '60': .10, '62': .12 };
@@ -300,7 +314,7 @@ function benefitsFor(i, info) {
     if (shared.length) out.push(`Sinergia ${shared[0]}: al lado de ${name(x)} (${pct(NEIGHBOR_BONUS)})`);
   }
   for (const [group, d] of Object.entries(info.details)) {
-    if (d.value && d.presentIds.includes(id)) out.push(`Sinergia ${group} ${d.level === 2 ? 'completa' : d.label}: ${pct(d.value)} a toda la Oficina`);
+    if (d.value && d.presentIds.includes(id)) out.push(`Sinergia ${group} ${d.level === 2 ? '(regla activa)' : ''}: ${pct(d.value)} a toda la Oficina`);
   }
   if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) out.push(`${name('34')} mejora a FDDERECHO (+20%)`);
   if (hasAssigned('42')) out.push(`${name('42')} mejora toda la Oficina (+25%)`);
@@ -311,9 +325,9 @@ function benefitsFor(i, info) {
   if (boonIs('horas') && isShiftOpen()) out.push('Horas extra: toda la Oficina (+25%)');
   if (STATE.shredBoost > 0) out.push('Cortocircuito de la trituradora: toda la Oficina (+50%)');
   own(id === '13' && near.some(x => cardObj(x).synergies.includes('DC')), 'al lado de una carta DC (×2)');
-  own(id === '15' && info.active.includes('Lantern Team'), 'Lantern Team completa (+10%)');
+  own(id === '15' && info.active.includes('Lantern Team'), 'la regla de Lantern Team está activa (+10%)');
   own(id === '26' && STATE.officeSlots.some((x, j) => x && Math.floor(j / OFFICE_COLS) === Math.floor(i / OFFICE_COLS) && j !== i), 'tiene compañía en la fila (+10%)');
-  own(id === '45' && near.some(x => cardObj(x).synergies.includes('Criaturas Mitológicas')), 'criaturas mitológicas al lado');
+  own(id === '45' && near.some(x => cardObj(x).synergies.includes('Criaturas')), 'otra criatura al lado');
   own(id === '50' && inShift && STATE.timeRemaining <= Math.min(25, durationForDay() / 3), 'final de la jornada (+40%)');
   own(id === '80' && inShift && STATE.timeRemaining > durationForDay() / 2, 'primera mitad de la jornada (+22%)');
   own(id === '02' && inShift && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0, 'cierre sin errores (×2)');
@@ -331,6 +345,7 @@ function productionForSlot(i, info = synergyInfo()) {
   for (const b of boostsFor(i)) mod *= 1 + b.pct;
   if (c.id === '13' && near.some(x => cardObj(x)?.synergies.includes('DC'))) mod *= 2;
   if (c.id === '15' && info.active.includes('Lantern Team')) mod *= 1.10;
+  if (c.id === '16') mod *= 1 + Math.min(.6, .04 * (daysWorked() - 1));
   if (c.synergies.includes('FDDERECHO') && hasAssigned('34')) mod *= 1.20;
   if (c.id === '50' && inShift && STATE.timeRemaining <= Math.min(25, durationForDay() / 3)) mod *= 1.40;
   if (c.id === '80' && inShift && STATE.timeRemaining > durationForDay() / 2) mod *= 1.22;
@@ -338,13 +353,13 @@ function productionForSlot(i, info = synergyInfo()) {
   if (STATE.setup.arroz > 0 && STATE.setup.pollo > 0) mod *= 1.15;
   if (STATE.setup.arvejas > 0) mod *= 1.05;
   if (c.id === '02' && inShift && STATE.timeRemaining <= Math.min(30, durationForDay() / 3) && STATE.dailyErrors === 0) mod *= 2;
-  const mythicalAdjacency = c.id === '45' ? near.filter(x => cardObj(x)?.synergies.includes('Criaturas Mitológicas')).length * 0.6 : 0;
+  const mythicalAdjacency = c.id === '45' ? near.filter(x => cardObj(x)?.synergies.includes('Criaturas')).length * 0.6 : 0;
   return cardOutput(id) * mod + mythicalAdjacency;
 }
 // Lo que genera la carta por sí sola, y el número que lleva impreso: valor de nivel 1 × nivel (3 copias repetidas = 1 nivel) × su propia habilidad.
 const SELF_RATE = { '11': 0.75, '21': 1.2 };
 const COPIES_PER_LEVEL = 3;
-function cardOutput(id) { return (cardObj(id)?.stats.production || 0) * (STATE.unlockedSebas[id]?.level || 1) * (SELF_RATE[id] || 1); }
+function cardOutput(id) { return (cardObj(id)?.stats.production || 0) * (STATE.unlockedSebas[id]?.level || 1) * (SELF_RATE[id] || 1) * (1 + cardStars(id)); }
 const num = v => Number(v || 0).toLocaleString('es-AR', { maximumFractionDigits: 2 });
 // La cuenta del puesto i paso a paso; el último renglón es lo que entra al saldo por segundo.
 function productionBreakdown(i, info = synergyInfo(), prod = officeProduction(info)) {
@@ -352,7 +367,7 @@ function productionBreakdown(i, info = synergyInfo(), prod = officeProduction(in
   if (!c) return [];
   if (STATE.stunnedSlot === i) return ['Puesto stunneado: no produce.'];
   const own = productionForSlot(i, info), out = cardOutput(id), level = STATE.unlockedSebas[id]?.level || 1, full = own * globalProductionMultiplier(info) * (1 + (careerStep()?.office || 0));
-  const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level}${SELF_RATE[id] ? ` × ${num(SELF_RATE[id])} por su habilidad` : ''} = ${num(out)} ◈/s`];
+  const lines = [`Carta: ${num(c.stats.production)} × Nivel ${level}${SELF_RATE[id] ? ` × ${num(SELF_RATE[id])} por su habilidad` : ''}${cardStars(id) ? ` × ${1 + cardStars(id)} por sus ★` : ''} = ${num(out)} ◈/s`];
   if (Math.abs(own - out) > 0.005) lines.push(`Puesto (vecinos, celda, comida, habilidades): ×${num(own / out)} = ${num(own)} ◈/s`);
   if (own && Math.abs(full - own) > 0.005) lines.push(`Toda la Oficina (sinergias, cartas globales, categoría): ×${num(full / own)} = ${num(full)} ◈/s`);
   lines.push(prod.factor ? `Suma al saldo: ${num(full)} ◈/s` : 'En pausa o sin luz: ahora no suma.');
@@ -368,7 +383,7 @@ function levelBar(id) {
   return `<span class="lv-bar" role="img" aria-label="Nivel ${p.level}. ${text}" title="${text}"><b>Nv ${p.level}</b><span class="lv-track">${Array.from({ length: COPIES_PER_LEVEL }, (_, i) => `<i class="${i < p.have ? 'on' : ''}"></i>`).join('')}</span><small>${p.have}/${COPIES_PER_LEVEL}</small></span>`;
 }
 function globalProductionMultiplier(info) {
-  let m = (1 + info.bonus) * (1 + 0.05 * (STATE.seniorityPoints || 0));
+  let m = (1 + info.bonus) * (1 + seniorityBonus()) * legendBonus();
   if (hasAssigned('42')) m *= 1.25;
   if (hasAssigned('61')) m *= 1.18;
   if (hasAssigned('56')) { const low = STATE.officeSlots.filter(id => id && ['Común','Poco Común'].includes(cardObj(id)?.rarity)).length; m *= 1 + 0.04 * low; }
@@ -380,9 +395,11 @@ function globalProductionMultiplier(info) {
   if (STATE.callDebuffTime > 0) m *= 0.5;
   return m;
 }
-// La Oficina rinde siempre lo que dicen las cartas, haya jornada o no; solo se detiene en pausa o durante un corte de luz.
+/* En la jornada la Oficina rinde pleno. Con el reloj detenido (entre días o con una ventana abierta) gasta su turno de noche:
+   dejar el juego abierto no puede rendir más que jugar. */
+const shiftRunning = () => STATE.phase === 'DAY_ACTIVE' ? !isClockHeld() : ['FOOD_BREAK', 'ROUTER_QUEST', 'EVENTS_MINIGAME'].includes(STATE.phase);
 function productionPhaseFactor() {
-  return gamePaused || STATE.phase === 'SOCKET_MINIGAME' ? 0 : 1;
+  return gamePaused || STATE.phase === 'SOCKET_MINIGAME' || (!shiftRunning() && STATE.nightLeft <= 0) ? 0 : 1;
 }
 /* Única fuente de verdad: lo que devuelve total es lo que tick() acredita por segundo
    y lo que muestran la cabecera, la Oficina y cada escritorio. */
@@ -410,7 +427,7 @@ function careerStep() {
 const careerText = c => `+${Math.round((c.desk - 1) * 100)}% ventanilla · +${Math.round(c.office * 100)}% Oficina`;
 function renderCareerLadder() {
   const now = careerStep(), at = CAREER.indexOf(now);
-  return `<ol class="career-ladder" aria-label="Plus de sueldo por categoría">${CAREER.map((c, i) => `<li class="${i === at ? 'on' : i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''}><b>${c.short}</b><span>+${Math.round((c.desk - 1) * 100)}%</span><small>Oficina +${Math.round(c.office * 100)}%</small></li>`).join('')}</ol>`;
+  return `<ol class="career-ladder" aria-label="Plus de sueldo por categoría">${CAREER.map((c, i) => Math.abs(i - Math.max(0, at)) > 1 && i !== CAREER.length - 1 ? '' : `<li class="${i === at ? 'on' : i < at ? 'done' : ''}" ${i === at ? 'aria-current="step"' : ''}><b>${c.short}</b><span>+${Math.round((c.desk - 1) * 100)}%</span><small>Oficina +${Math.round(c.office * 100)}%</small></li>`).join('')}</ol>`;
 }
 function categoryMultiplier() { return careerStep()?.desk || 1; }
 function setupMultiplier() {
@@ -418,10 +435,22 @@ function setupMultiplier() {
   return 1 + 0.03 * s.silla + 0.025 * s.teclado + 0.025 * s.mouse + 0.02 * s.mousepad + 0.03 * s.monitor + 0.02 * s.parlantes + 0.025 * s.cafe + 0.02 * s.arroz + 0.025 * s.pollo + 0.02 * (s.arvejas || 0);
 }
 // La jornada arranca en 30 s y crece con los días trabajados, la silla y el café. Tope: 3 minutos.
-function durationForDay() {
+/* La duración se fija al abrir la jornada: comprar una silla o mover una carta con el día empezado vale desde mañana.
+   Con el día cerrado, es la de la próxima jornada. Nunca guardar una copia para mostrarla: usar durationForDay() y clockSeconds(). */
+function nextDayLength() {
   const worked = Math.max(1, Number(STATE.telemetry?.totalDaysWorked) || 1), t = CONFIG.pace;
   return Math.min(t.maxDay, t.firstDay + t.perDay * (worked - 1) + t.perTier * (STATE.setup.silla + STATE.setup.cafe) + roomSum('seconds') + (boonIs('cafe') ? 12 : 0) + (hasAssigned('08') ? 5 : 0) + (hasAssigned('86') ? 6 : 0) + (hasAssigned('19') && STATE.setup.cafe <= 2 ? 8 : 0));
 }
+const OPEN_PHASES = ['DAY_ACTIVE', 'FOOD_BREAK', 'ROUTER_QUEST'];
+// Hay una jornada en curso, aunque esté interrumpida por un corte de luz o por el router.
+const dayOpen = () => OPEN_PHASES.includes(STATE.phase) || (STATE.phase === 'SOCKET_MINIGAME' && OPEN_PHASES.includes(socketReturnPhase));
+const durationForDay = () => dayOpen() && STATE.dayLength > 0 ? STATE.dayLength : nextDayLength();
+// Lo que muestra el reloj: lo que queda de hoy; cerrada la jornada, cero; y a la mañana, lo que va a durar el día.
+const clockSeconds = () => dayOpen() ? Math.max(0, Number(STATE.timeRemaining) || 0) : STATE.phase === 'IDLE_BETWEEN_DAYS' ? nextDayLength() : 0;
+const clockText = (left = clockSeconds()) => `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(Math.floor(left % 60)).padStart(2, '0')}`;
+const clockPct = () => clamp(clockSeconds() / Math.max(1, durationForDay()) * 100, 0, 100);
+// Contadores del día: a la mañana arrancan en cero, sin arrastrar los de ayer.
+const todayCount = key => STATE.phase === 'IDLE_BETWEEN_DAYS' ? 0 : STATE[key];
 function foodBreakDuration() {
   const r = clamp(Number(STATE.setup.arroz) || 0, 0, 3), p = clamp(Number(STATE.setup.pollo) || 0, 0, 3), a = clamp(Number(STATE.setup.arvejas) || 0, 0, 3);
   return Math.min(60, 8 + 4 * r + 6 * p + 5 * a + (r > 0 && p > 0 ? 12 : 0));
@@ -435,6 +464,7 @@ function costFor(key) {
   if (isFinalJump) c *= CONFIG.economy.serverFinalTierMultiplier;
   const cuts = [];
   if (boonIs('proveedores')) cuts.push(.15);
+  if (treeHas('garantia')) cuts.push(.10 * treeLevel('garantia'));
   if (hasAssigned('24') && u.category === 'tech') cuts.push(.10);
   if (hasAssigned('52') && u.category === 'tech' && hasAssigned('18')) {
     const elf = STATE.officeSlots.indexOf('52'), claus = STATE.officeSlots.indexOf('18');
@@ -448,8 +478,8 @@ function costFor(key) {
 
 function packCuts() {
   const cuts = [];
-  if (hasAssigned('29')) cuts.push(.10);
-  if (synergyInfo().active.includes('Judíos')) cuts.push(.05);
+  if (treeHas('mayorista')) cuts.push(.10 * treeLevel('mayorista'));
+  if (ruleOn('La Timba')) cuts.push(.10);
   if (hasAssigned('75')) cuts.push(.15);
   if (hasAssigned('18') && STATE.day >= 21) cuts.push(.15);
   return cuts;
@@ -467,9 +497,8 @@ function packPrice(type, qty = 1) {
   return total;
 }
 function cerealBarPrice() { const base = Math.min(360, Math.round(85 * Math.pow(1.10, STATE.cerealBarsPurchased || 0))); return hasAssigned('45') ? Math.max(1, Math.round(base * 0.9)) : base; }
-function prestigeThreshold(points = STATE.seniorityPoints) { return Math.round(8500 * Math.pow(1.55, Math.max(0, Number(points) || 0))); }
 function categoryCost() { return Math.round(1100 * Math.pow(1.65, 7 - STATE.category)); }
-function earns(amount) { if (!Number.isFinite(amount) || amount <= 0) return; STATE.sebacoins = Math.max(0, STATE.sebacoins + amount); STATE.totalSebacoinsThisMonth += amount; STATE.totalSebacoinsLifetime += amount; }
+function earns(amount) { if (!Number.isFinite(amount) || amount <= 0) return; STATE.sebacoins = Math.max(0, STATE.sebacoins + amount); STATE.totalSebacoinsRun += amount; STATE.totalSebacoinsLifetime += amount; }
 function spend(amount) { if (amount < 0 || STATE.sebacoins < amount) return false; STATE.sebacoins -= amount; STATE.stats.moneySpent += amount; return true; }
 function adaptiveDocumentErrorProb() { return clamp(0.22 + (STATE.telemetry?.totalDaysWorked || 1) * 0.014, 0.22, 0.50); }
 function adaptiveSpecialProb() { return clamp(0.12 + (STATE.telemetry?.totalDaysWorked || 1) * 0.010, 0.12, 0.34); }
@@ -489,21 +518,35 @@ function importSave(file) {
     try {
       const p = JSON.parse(r.result), raw = p && p.format === 'SEBA_INTO_THE_OFFICE_SAVE' ? p.state : p, tab = p?.activeTab || 'Escritorio';
       if (!raw || typeof raw !== 'object' || !Number.isFinite(Number(raw.sebacoins)) || !raw.setup) throw new Error('no es una partida');
-      stopAmbient(); STATE = migrateState(raw); saveToolsModal = false; restoreTransient(); saveActiveTab(tab); save(); render(); toast(`Partida importada a v${APP_VERSION}.`);
+      resetTransient(); STATE = migrateState(raw); welcomeModal = !STATE.onboardingSeen; helpModal = STATE.pendingHelp || null; restoreTransient(); saveActiveTab(tab); save(); render(); toast(`Partida importada a v${APP_VERSION}.`);
     } catch (e) { toast('Archivo de partida inválido.'); }
   };
   r.readAsText(file);
 }
-function resetSaveFinal() { stopAmbient(); const volume = STATE.settings; STATE = migrateState(clone(INITIAL_STATE)); STATE.settings = volume; activeCallEvent = null; welcomeModal = true; resetConfirmStage = 0; saveActiveTab('Escritorio'); save(); render(); toast('Partida reiniciada.'); }
+/* Todo lo que vive fuera de la partida guardada y se refiere a ella. Cada vez que se reemplaza STATE (reinicio, Prestigio,
+   importación) pasa por acá: si se suma una variable de este tipo, va en esta lista. */
+function resetTransient() {
+  stopAmbient(); clearTimeout(prestigeCelebrationTimer); clearTimeout(newsTimer); mailTimers.forEach(clearTimeout); mailTimers = [];
+  activeCallEvent = null; callCountdown = 72; socketCountdown = 62; socketReturnPhase = 'IDLE_BETWEEN_DAYS'; activeWireSource = null; wirePointerState = null;
+  activeReveal = null; activeCardModal = null; cupReveal = null; packSummary = null; officeCardContext = null; selectedSebId = null; heirPicks = [];
+  tucuModal = eventSummaryModal = tutorialModal = saveToolsModal = prestigeConfirmOpen = prestigeCelebration = treeOpen = azarOpen = orderModal = goalsModal = false;
+  scratchOpen = shredOpen = shredBusy = sebaSlotsOpen = sebaSlotsSpinning = serverDrawerOpen = false; shredPicks = []; shredResult = null; scratchMarks = scratchLast = null;
+  helpModal = null; deskUpgrade = ''; nightBoon = nightOrder = ''; resetConfirmStage = 0; storyStep = 0; officeView = 'floor'; deskPops.clear();
+  newsUntil = 0; vendorHappyUntil = 0; arrivedTicket = null; lastCaseType = ''; lentowskiSays = ''; fxQueue.length = 0; stageFlashClass = ''; stageShakeActive = false; tourAt = null;
+  document.querySelectorAll('.mail-fx, .card-fx, .day-news, .booth-leaving, .reply-all').forEach(el => el.remove());
+}
+function resetSaveFinal() { resetTransient(); const volume = STATE.settings; STATE = migrateState(clone(INITIAL_STATE)); STATE.settings = volume; welcomeModal = true; saveActiveTab('Escritorio'); save(); render(); toast('Partida reiniciada.'); }
 
 /* Economía: gastos al cerrar el día y multas que crecen con el progreso.
    Un "expediente" es lo que paga hoy un acierto con el equipo y la categoría actuales. */
 const GRACE_DAYS = 5;
 const CALL_END_CHANCE = 0.15;
-function caseValue() { return CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * (1 + roomSum('desk')); }
+function caseValue() { return CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * (1 + roomSum('desk')) * (1 + seniorityBonus()) * legendBonus(); }
+// Lo que paga hoy un acierto, con el aporte de la Oficina: las multas se miden contra esto.
+const payValue = () => caseValue() + CONFIG.economy.ticketProductionSeconds * getProductionPerSecond();
 function inGrace() { return (Number(STATE.stats.daysPlayed) || 0) < GRACE_DAYS; }
 // Multa positiva: en los primeros días es la fija de siempre; después, varios expedientes.
-function fineFor(cases, early) { return inGrace() ? early : Math.max(early, Math.round(caseValue() * cases)); }
+function fineFor(cases, early) { return inGrace() ? early : Math.max(early, Math.round(payValue() * cases)); }
 /* Fijos (viáticos y luz): como mucho 6 expedientes. Expensas: parte de lo que la Oficina produjo de verdad.
    El total nunca supera la mitad de lo que entró en el día. `estimate` proyecta una jornada normal. */
 const BILLS = { fixedCases: 8, officeShare: 0.2, incomeCap: 0.5, lateFee: 1.25 };

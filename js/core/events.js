@@ -39,14 +39,15 @@ function resolveSocket(success, instant = false) {
   } else {
     const fine = socketFine();
     STATE.dailyNetSebacoins -= fine;
-    addWarning(); STATE.dailyErrors++; STATE.streakHits = 0;
+    STATE.dailyErrors++; STATE.streakHits = 0;
     playSfx('stun');
     toast(`¡Fallo eléctrico! Multa de −${fine} ◈ y Puesto ${(STATE.stunnedSlot ?? 0) + 1} stunneado el resto de la jornada.`);
   }
+  socketCountdown = 1e9;
   STATE.phase = socketReturnPhase || 'IDLE_BETWEEN_DAYS';
   STATE.socketTime = 0;
   STATE.v05Socket = { colors: [], targets: [], connections: {}, mistakes: 0, seed: 0 };
-  activeWireSource = null; wirePointerState = null; save(); render(); socketCountdown = 74 + Math.random() * 28;
+  activeWireSource = null; wirePointerState = null; save(); render();
 }
 function attemptWireConnect(src, dst) {
   if (STATE.phase !== 'SOCKET_MINIGAME' || !src || !dst || STATE.v05Socket.connections[src]) return;
@@ -78,54 +79,58 @@ function wirePointerUp(e) {
 }
 
 /* Eventos de Sistemas + Ayudas + Persistencia */
-function startEvents() { if (isPackPresentationOpen()) { STATE.deferredSystemEvent = true; save(); return; } STATE.deferredSystemEvent = false; STATE.phase = 'EVENTS_MINIGAME'; const inbox = STATE.day % 6 === 0; // se alternan: anotar eventos y ordenar la bandeja
-  STATE.eventSummary = { kind: inbox ? 'inbox' : 'bubbles', shown: 0, hits: 0, incorrect: 0, reward: 0, remaining: inbox ? 22 : 15, total: inbox ? 22 : 15, countdown: 5, unit: eventUnitValue() };
-  if (inbox) { const mails = trap => shuffleArr(INBOX_MAILS.map((m, i) => i).filter(i => INBOX_MAILS[i][2] === trap)); STATE.eventSummary.queue = shuffleArr([...mails(true).slice(0, 5), ...mails(false).slice(0, 5)]); STATE.eventSummary.at = 0; }
-  bubbles = []; eventNextSpawn = 0; eventLastPaint = 0; save(); render(); }
-function spawnBubble(now) { const good = ['🔌','💻','📶'], bad = ['🖨️','📁','📞','☕','🪑','📦'], icon = Math.random() < 0.55 ? good[Math.floor(Math.random() * good.length)] : bad[Math.floor(Math.random() * bad.length)]; bubbles.push({ id: ++bubbleId, icon, x: 5 + Math.random() * 82, y: 6 + Math.random() * 74, expires: now + 1050 + Math.random() * 450 }); }
-function clickBubble(id) { if (STATE.phase !== 'EVENTS_MINIGAME') return; const b = bubbles.find(x => x.id === id); if (!b) return; STATE.eventSummary.shown++; if (['🔌','💻','📶'].includes(b.icon)) { STATE.eventSummary.hits++; STATE.eventSummary.reward += STATE.eventSummary.unit || eventUnitValue(); playSfx('success'); } else { STATE.eventSummary.incorrect++; STATE.eventSummary.reward = Math.max(0, STATE.eventSummary.reward - Math.round((STATE.eventSummary.unit || eventUnitValue()) / 2)); playSfx('error'); } bubbles = bubbles.filter(x => x.id !== id); renderBubbles(); updateLiveUI(); save(); }
-const EVENT_ICONS = { '🔌': 'plug', '💻': 'laptop', '📶': 'wifi', '🖨️': 'printer', '📁': 'folder', '📞': 'phone', '☕': 'cup', '🪑': 'chair', '📦': 'box' };
-function bubbleMarkup(b) { if (b.big === undefined) b.big = roll('mouse', 'burbuja'); return `<button class="event-bubble ${b.big ? 'big' : ''}" style="left:${b.x}%;top:${b.y}%" data-action="event-bubble" data-id="${b.id}">${pxIcon(EVENT_ICONS[b.icon])}</button>`; }
-function renderBubbles() {
-  const f = document.getElementById('event-field'); if (!f) return;
-  const live = new Set(bubbles.map(b => String(b.id)));
-  for (const node of [...f.children]) if (!live.has(node.dataset.id)) node.remove();
-  const shown = new Set([...f.children].map(n => n.dataset.id));
-  for (const b of bubbles) if (!shown.has(String(b.id))) f.insertAdjacentHTML('beforeend', bubbleMarkup(b));
+function startEvents() {
+  if (isPackPresentationOpen()) { STATE.deferredSystemEvent = true; save(); return; }
+  STATE.deferredSystemEvent = false; STATE.phase = 'EVENTS_MINIGAME';
+  const mails = trap => shuffleArr(INBOX_MAILS.map((m, i) => i).filter(i => INBOX_MAILS[i][2] === trap)).slice(0, 5), queue = shuffleArr([...mails(true), ...mails(false)]);
+  // El mouse marca algunas trampas; se sortea al empezar para que no cambie al redibujar.
+  STATE.eventSummary = { kind: 'inbox', shown: 0, hits: 0, incorrect: 0, reward: 0, remaining: 22, total: 22, countdown: 5, unit: eventUnitValue(), queue, at: 0, marked: queue.filter(i => INBOX_MAILS[i][2] && roll('mouse', 'trampa')) };
+  save(); render();
 }
-// Cada evento anotado vale un expediente y medio más 15 s de producción de la Oficina.
+// Cada correo bien resuelto vale medio expediente y 4 s de Oficina: una buena tanda es media jornada, no dos.
 function eventUnitValue() {
   const ticket = CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier();
-  return Math.round(Math.max(25, ticket * 1.5 + getProductionPerSecond() * 15) * (hasAssigned('43') ? 2 : 1) * (hasAssigned('82') ? 1.05 : 1));
+  return Math.round(Math.max(8, ticket * .5 + getProductionPerSecond() * 4) * (hasAssigned('43') ? 2 : 1));
 }
 /* Bandeja de entrada: cada correo se responde o se reporta mirando el remitente. */
 function answerInbox(isTrap) {
   const d = STATE.eventSummary; if (STATE.phase !== 'EVENTS_MINIGAME' || d?.kind !== 'inbox' || d.countdown > 0) return;
   const mail = INBOX_MAILS[d.queue[d.at]]; if (!mail) return;
   const good = isTrap === mail[2]; d.shown++; d.at++;
-  if (good) { d.hits++; d.reward += d.unit; } else { d.incorrect++; d.reward = Math.max(0, d.reward - Math.round(d.unit / 2)); }
+  if (good) { d.hits++; d.reward += d.unit; } else { d.incorrect++; if (!(d.incorrect === 1 && hasAssigned('82'))) d.reward = Math.max(0, d.reward - Math.round(d.unit / 2)); }
   d.last = { good, text: good ? (mail[2] ? 'Trampa reportada.' : 'Correo respondido.') : mail[2] ? `Era trampa: ${mail[3]}.` : 'Ese correo era real.' };
   playSfx(good ? 'success' : 'error'); save();
   if (d.at >= d.queue.length) { finishEvents(); return; }
   const field = document.getElementById('inbox-field'); if (field) field.innerHTML = inboxMail(d);
   updateLiveUI();
 }
+// El terror de cualquier oficina: mañana, 40 personas van a pedir salir de la cadena.
+function replyToAll() {
+  const d = STATE.eventSummary; if (d?.kind !== 'inbox' || STATE.replyAll) return;
+  STATE.replyAll = 14; d.reward += d.unit * 2; playSfx('mail'); toast('Le respondiste a 412 personas. Ale también lo recibió.'); save(); render();
+}
 function inboxMail(d) {
   const m = INBOX_MAILS[d.queue[d.at]]; if (!m) return '';
-  return `<div class="ib-mail"><small>De</small><b class="ib-from">${escapeHTML(m[0])}</b><small>Asunto</small><b>${escapeHTML(m[1])}</b></div><p class="ib-last ${d.last ? (d.last.good ? 'ok' : 'bad') : ''}">${d.last ? escapeHTML(d.last.text) : 'Los correos del CEA terminan en @cea.uba.ar'}</p><p class="ib-left">${d.at + 1} de ${d.queue.length}</p>`;
+  return `<div class="ib-mail"><small>De</small><b class="ib-from">${escapeHTML(m[0])}</b><small>Asunto</small><b>${escapeHTML(m[1])}</b>${d.marked?.includes(d.queue[d.at]) ? `<em class="ib-mark">${pxIcon('warn')} El mouse tiembla sobre este correo</em>` : ''}</div><p class="ib-last ${d.last ? (d.last.good ? 'ok' : 'bad') : ''}">${d.last ? escapeHTML(d.last.text) : 'Los correos del CEA terminan en @cea.uba.ar'}</p><p class="ib-left">${d.at + 1} de ${d.queue.length}</p>`;
 }
 function renderInbox(d) {
-  return `<div class="modal-overlay"><section class="modal mg inbox-modal">${mgHead('mail', 'Bandeja de entrada', 'Premio <b id="event-reward">' + money(d.reward) + '</b>', 'event-time', d.remaining, d.total)}<div id="inbox-field">${inboxMail(d)}</div><div class="ib-actions"><button class="btn danger" data-action="inbox-answer" data-trap="1">${pxIcon('warn')}<span>Reportar</span><kbd class="key">←</kbd></button><button class="btn primary" data-action="inbox-answer" data-trap="">${pxIcon('mail')}<span>Responder</span><kbd class="key">→</kbd></button></div><button class="btn event-skip" data-action="event-skip">Omitir</button></section></div>`;
+  return `<div class="modal-overlay"><section class="modal mg inbox-modal">${mgHead('mail', 'Bandeja de entrada', 'Premio <b id="event-reward">' + money(d.reward) + '</b>', 'event-time', d.remaining, d.total)}<div id="inbox-field">${inboxMail(d)}</div><div class="ib-actions"><button class="btn danger" data-action="inbox-answer" data-trap="1">${pxIcon('warn')}<span>Reportar</span><kbd class="key">←</kbd></button><button class="btn primary" data-action="inbox-answer" data-trap="">${pxIcon('mail')}<span>Responder</span><kbd class="key">→</kbd></button></div>${STATE.replyAll ? '' : '<button class="btn warn ib-all" data-action="inbox-all">Responder a TODOS</button>'}<button class="btn event-skip" data-action="event-skip">Omitir</button></section></div>`;
 }
 function renderEventsIntro(d) {
-  if (d.kind === 'inbox') return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Bandeja de entrada</h2><p>Llegaron correos y algunos son trampas. <b>Respondé</b> los reales y <b>reportá</b> los falsos.</p><div class="ib-rule"><b>nombre<em>@cea.uba.ar</em></b><span>Así terminan los correos reales. Mirá letra por letra.</span></div><p class="ev-pay">Cada correo bien ordenado: <b>${money(d.unit)}</b> · sin errores y con 5 o más: <b>×1,5</b>. Equivocarte resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
-  const good = [['plug', 'Enchufe'], ['laptop', 'Notebook'], ['wifi', 'Wifi']];
-  return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Anotar eventos</h2><p>Anotá los eventos que van llegando: tocá <b>solo</b> estos símbolos.</p><div class="ev-targets">${good.map(([icon, name]) => `<figure>${pxIcon(icon)}<figcaption>${name}</figcaption></figure>`).join('')}</div><p class="ev-ignore">Ignorá impresoras, carpetas, teléfonos, tazas, sillas y cajas.</p><p class="ev-pay">Cada evento anotado: <b>${money(d.unit || eventUnitValue())}</b> · sin errores y con 5 o más: <b>×1,5</b>. Tocar otra cosa resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
+  return `<div class="modal-overlay"><section class="modal mg event-intro" role="dialog" aria-modal="true"><h2>Bandeja de entrada</h2><p>Llegaron correos y algunos son trampas. <b>Respondé</b> los reales y <b>reportá</b> los falsos.</p><div class="ib-rule"><b>nombre<em>@cea.uba.ar</em></b><span>Así terminan los correos reales. Mirá letra por letra.</span></div><p class="ev-pay">Cada correo bien ordenado: <b>${money(d.unit)}</b> · sin errores y con 5 o más: <b>×1,5</b>. Equivocarte resta.</p><div class="ev-count"><small>Empieza en</small><b id="event-countdown">${Math.ceil(d.countdown)}</b></div><button class="btn" data-action="event-skip">Omitir</button></section></div>`;
 }
-function finishEvents() { const d = STATE.eventSummary; if (!d) return; d.perfect = d.incorrect === 0 && d.hits >= 5; if (d.perfect) d.reward = Math.round(d.reward * 1.5); earns(d.reward); d.remaining = 0; STATE.phase = 'IDLE_BETWEEN_DAYS'; bubbles = []; eventSummaryModal = true; save(); render(); }
+function finishEvents() { const d = STATE.eventSummary; if (!d) return; d.perfect = d.incorrect === 0 && d.hits >= 5; if (d.perfect) d.reward = Math.round(d.reward * 1.5); earns(d.reward); d.remaining = 0; STATE.phase = 'IDLE_BETWEEN_DAYS'; eventSummaryModal = true; save(); render(); }
 // Omitir cierra sin resumen; lo que ya se había anotado se cobra.
-function skipEvents() { const d = STATE.eventSummary; if (STATE.phase !== 'EVENTS_MINIGAME' || !d) return; if (d.reward > 0) earns(d.reward); STATE.phase = 'IDLE_BETWEEN_DAYS'; STATE.eventSummary = null; bubbles = []; save(); render(); }
+function skipEvents() { const d = STATE.eventSummary; if (STATE.phase !== 'EVENTS_MINIGAME' || !d) return; if (d.reward > 0) earns(d.reward); STATE.phase = 'IDLE_BETWEEN_DAYS'; STATE.eventSummary = null; save(); render(); }
 
+/* Pedirle a Lentowski: siempre dice que no. A la número 20, va. */
+let lentowskiSays = '';
+function askLentowski() {
+  if (STATE.phase !== 'SOCKET_MINIGAME') return;
+  const n = STATE.stats.lentowski = stat('lentowski') + 1;
+  if (n % (LENTOWSKI.length + 1) === 0) { lentowskiSays = ''; resolveSocket(true); cardFx('11', 'Fue. Trajo el cable equivocado. Funcionó igual.'); return; }
+  lentowskiSays = LENTOWSKI[(n - 1) % (LENTOWSKI.length + 1)]; playSfx('paper'); save(); render();
+}
 function mgHead(icon, title, hint, timeId, remaining, total) {
   const spent = Math.max(0, total - remaining);
   return `<header class="mg-head">${pxIcon(icon)}<div><h2>${title}</h2><p>${hint}</p></div><b class="mg-time" id="${timeId}">${fmt(remaining,1)}s</b></header><div class="mg-timer"><i style="animation-duration:${total}s;animation-delay:-${spent}s"></i></div>`;
@@ -136,7 +141,7 @@ function renderWireModal() {
   const wire = id => WIRES.find(w => w.id === id);
   const paths = Object.keys(conn).filter(id => conn[id]).map(id => { const a = 40 + colors.indexOf(id) * 48, b = 40 + targets.indexOf(id) * 48; return `<path d="M 8 ${a} C 45 ${a}, 55 ${b}, 92 ${b}" stroke="${wire(id)?.hex || '#fff'}" stroke-width="8" fill="none"/>`; }).join('');
   const node = (id, side, label) => { const w = wire(id); return `<button class="wire-node ${conn[id]?'connected':''} ${side==='src'&&activeWireSource===id?'selected-src':''}" data-wire-${side==='src'?'source':'target'}="${id}" data-action="wire-pick-${side}" style="--wire:${w.hex}" title="${label}" aria-label="${label}" ${conn[id]?'disabled':''}><i>${w.symbol}</i></button>`; };
-  return `<div class="modal-overlay"><section class="modal mg wire-modal">${mgHead('plug', 'Puesto ' + ((STATE.stunnedSlot ?? 0) + 1) + ' sin luz', 'Uní cada cable con su color. Un error y falla (−' + money(socketFine()) + ').', 'socket-time', STATE.socketTime, total)}<div class="wire-board" id="wire-board"><svg class="wire-svg" viewBox="0 0 100 280" preserveAspectRatio="none" aria-hidden="true">${paths}<path id="wire-live-path" d="" fill="none" stroke="#fff" stroke-width="8"/></svg><div class="wire-col">${colors.map(id => node(id, 'src', 'Cable ' + wire(id).name)).join('')}</div><div class="wire-col">${targets.map(id => node(id, 'dst', 'Borne ' + wire(id).name)).join('')}</div></div><div class="mg-actions">${canUseOfficeSkill('23')?`<button class="btn warn" data-action="skill-use" data-id="23">${pxIcon('bolt')}<span>Seba Señor Eléctrico</span></button>`:''}<button class="btn small ghost" data-action="socket-cancel">Abandonar</button></div></section></div>`;
+  return `<div class="modal-overlay"><section class="modal mg wire-modal">${mgHead('plug', 'Puesto ' + ((STATE.stunnedSlot ?? 0) + 1) + ' sin luz', 'Uní cada cable con su color. Un error y falla (−' + money(socketFine()) + ').', 'socket-time', STATE.socketTime, total)}<div class="wire-board" id="wire-board"><svg class="wire-svg" viewBox="0 0 100 280" preserveAspectRatio="none" aria-hidden="true">${paths}<path id="wire-live-path" d="" fill="none" stroke="#fff" stroke-width="8"/></svg><div class="wire-col">${colors.map(id => node(id, 'src', 'Cable ' + wire(id).name)).join('')}</div><div class="wire-col">${targets.map(id => node(id, 'dst', 'Borne ' + wire(id).name)).join('')}</div></div><div class="mg-actions">${canUseOfficeSkill('23')?`<button class="btn warn" data-action="skill-use" data-id="23">${pxIcon('bolt')}<span>Seba Señor Eléctrico</span></button>`:''}<button class="btn small ghost" data-action="socket-cancel">Abandonar</button></div><div class="wire-help"><button class="btn small" data-action="ask-lentowski">Pedirle a Lentowski</button>${lentowskiSays ? `<q>${lentowskiSays}</q>` : ''}</div></section></div>`;
 }
 function renderCallModal() {
   const ev = activeCallEvent; if (!ev) return '';

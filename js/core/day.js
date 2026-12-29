@@ -1,28 +1,40 @@
 /* Jornada: apertura, cierre, comida, llamadas, habilidades, sorpresas y pedidos */
 'use strict';
 
+/* Un solo incidente grande por jornada: router, corte de luz o auditoría sorpresa. Los días de bandeja no hay router ni corte. */
+function planIncident() {
+  STATE.surpriseAt = 0; STATE.questAt = 0; STATE.quest = null; socketCountdown = 1e9;
+  if (daysWorked() < 4) return;
+  const at = Math.round(STATE.timeRemaining * (.35 + Math.random() * .35)), calm = eventNight(), wires = STATE.officeSlots.some(id => id && id !== '11') && !boonIs('silencio');
+  const pool = [['nada', 30], ['sorpresa', 40], ['cables', calm || !wires ? 0 : hasAssigned('21') ? 45 : 20], ['router', !calm && questReady() ? 30 : 0]];
+  let n = Math.random() * pool.reduce((a, x) => a + x[1], 0); const kind = pool.find(x => (n -= x[1]) < 0)?.[0];
+  if (kind === 'sorpresa') STATE.surpriseAt = at; else if (kind === 'router') STATE.questAt = at; else if (kind === 'cables') socketCountdown = Math.max(5, STATE.timeRemaining - at);
+}
 function startDay() {
-  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME'].includes(STATE.phase) || tucuModal) return;
+  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME', 'ROUTER_QUEST'].includes(STATE.phase) || tucuModal) return;
   if (STATE.hasStartedDay && STATE.stats.daysPlayed > 0) { STATE.day++; if (STATE.day > 30) { STATE.day = 1; STATE.month++; STATE.monthlyBackupUsed = false; } }
   STATE.hasStartedDay = true; STATE.phase = 'DAY_ACTIVE'; STATE.avatarMood = 'work'; STATE.avatarMoodTime = 0; STATE.lookbackQuote = '';
-  STATE.timeRemaining = durationForDay(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = 0; STATE.dailyPassive = 0; STATE.galactusCooldown = 0; STATE.dailyPenaltyForgiven = false;
+  STATE.timeRemaining = STATE.dayLength = nextDayLength(); STATE.dailyWarnings = 0; STATE.dailyErrors = 0; STATE.dailyHits = 0; STATE.streakHits = 0; STATE.approvedStreak = 0; STATE.mcTalkowskiPending = false; STATE.zenActiveTime = 0; STATE.dailyNetSebacoins = treeHas('cajachica') ? Math.round(caseValue() * 2) : 0; STATE.dailyPassive = 0; STATE.galactusCooldown = 0; STATE.dailyPenaltyForgiven = false;
   beginDayOrder();
   drawCircular(); STATE.circular = STATE.nextCircular; STATE.nextCircular = null;
   if (STATE.circular) STATE.lastCircular = STATE.circular;
+  STATE.shut = false; STATE.becarioClock = 0;
   STATE.surprise = null; STATE.energyHits = 0; STATE.foodShield = false;
-  STATE.surpriseAt = (Number(STATE.stats.daysPlayed) || 0) >= 2 && Math.random() < 0.55 ? Math.round(STATE.timeRemaining * (0.4 + Math.random() * 0.35)) : 0;
+  planIncident(); planVisit();
   STATE.currentTicket = generateTicket(); STATE.audit = null; STATE.eventSummary = null; STATE.spiderUsedToday = false; STATE.ringActiveTime = 0; STATE.doomActiveTime = 0; STATE.alCapoArmed = false; STATE.stunnedSlot = null;
-  if (!(socketCountdown > 0)) socketCountdown = 54 + Math.random() * 34;
-  if (hasAssigned('21')) socketCountdown = Math.min(socketCountdown, 38 + Math.random() * 20);
   if (!(callCountdown > 0)) callCountdown = 62 + Math.random() * 48;
-  save(); render(); playSfx('arrival'); startAmbient(); toast('Jornada iniciada. Ventanilla 01 abierta.');
+  announceDay(); save(); render(); playSfx('arrival'); startAmbient();
 }
 
+// Una buena jornada: cuota cumplida, 85% de aciertos y sin que Ale baje la persiana.
+const TRIAL_DAYS = 7, TRIAL_ACCURACY = .85;
+const goodDay = () => !STATE.shut && STATE.dailyHits >= dayQuota() && STATE.dailyHits / Math.max(1, STATE.dailyHits + STATE.dailyErrors) >= TRIAL_ACCURACY;
 function closeDay() {
   if (!['DAY_ACTIVE', 'FOOD_BREAK'].includes(STATE.phase)) return;
   stopAmbient(); activeCallEvent = null;
-  const bills = dayBills(); // antes de sumar el día jugado
-  STATE.surprise = null; STATE.surpriseAt = 0;
+  const bills = dayBills(), good = goodDay(); // antes de sumar el día jugado
+  let trial = null;
+  STATE.surprise = null; STATE.surpriseAt = 0; STATE.questAt = 0;
   const closedDay = STATE.day; STATE.telemetry.totalDaysWorked = Math.max(1, (STATE.telemetry.totalDaysWorked || 1) + 1);
   const unlocks = [];
   for (const [tab, day] of Object.entries({ 'Oficina': 1, 'Sala de Servidores': 2, 'El Kiosco': 3 })) if (closedDay >= day && !STATE.unlockedTabs[tab]) { STATE.unlockedTabs[tab] = true; unlocks.push(tab === 'El Kiosco' ? 'El Kiosco y la Colección' : tab); }
@@ -32,22 +44,26 @@ function closeDay() {
   const earned = STATE.dailyNetSebacoins || 0;
   if (earned > 0) earns(earned); else if (earned < 0) STATE.sebacoins = Math.max(0, STATE.sebacoins + earned);
   if (STATE.tucuStatus === 'TRIAL') {
-    if (STATE.dailyErrors === 0) { STATE.tucuTrialDaysStreak++; if (STATE.tucuTrialDaysStreak >= 7) { STATE.tucuStatus = 'PERMANENT'; STATE.category = 7; toast(`¡Planta Permanente! Categoría 7: ${careerText(careerStep())}.`); } }
-    else if (hasAssigned('41') && !STATE.monthlyBackupUsed) { STATE.monthlyBackupUsed = true; toast('Seba Platinum salvó la racha de El Tucu.'); }
-    else { STATE.tucuTrialDaysStreak = 0; toast('La racha de El Tucu volvió a cero.'); }
+    const saved = !good && hasAssigned('41') && !STATE.monthlyBackupUsed; if (saved) STATE.monthlyBackupUsed = true;
+    if (good || saved) {
+      STATE.tucuTrialDaysStreak++; trial = { ok: true, text: `${saved ? 'Seba Platinum te cubrió: ' : ''}Buena jornada para El Tucu: ${STATE.tucuTrialDaysStreak}/${TRIAL_DAYS}.` };
+      if (STATE.tucuTrialDaysStreak >= TRIAL_DAYS) { STATE.tucuStatus = 'PERMANENT'; STATE.category = 7; trial.text = `¡Planta Permanente! Categoría 7: ${careerText(careerStep())}.`; }
+    } else trial = { ok: false, text: `Para El Tucu hacen falta la cuota y 85% de aciertos. Seguís en ${STATE.tucuTrialDaysStreak}/${TRIAL_DAYS}.` };
   }
   const order = settleDayOrder(earned);
   payDayBills(bills);
-  const gift = boonIs('cortesia') && STATE.dailyHits >= 6;
+  const gift = boonIs('cortesia') && STATE.dailyHits >= 8;
   if (gift) { STATE.freePacks.regular = (STATE.freePacks.regular || 0) + 1; toast('Cortesía del Kiosco: ganaste un Sobre Regular.'); }
   STATE.boon = null; STATE.circular = '';
-  STATE.audit = { bills, order, hits: STATE.dailyHits, errors: STATE.dailyErrors, warnings: STATE.dailyWarnings, day: STATE.day, earned }; save();
+  STATE.nightLeft = nightLimit(); nightBoon = nightOrder = '';
+  if (STATE.stats.daysPlayed >= 2) offerBoons();
+  if (daysWorked() >= 3) drawCircular();
+  const mood = STATE.shut ? 'shut' : STATE.dailyErrors ? 'rough' : 'clean';
+  STATE.replyAll = 0;
+  STATE.audit = { bills, order, trial, shut: STATE.shut, ale: pick(ALE_LINES[mood]), hits: STATE.dailyHits, errors: STATE.dailyErrors, warnings: STATE.dailyWarnings, day: STATE.day, earned }; save();
   maybeTucu(); render();
 }
 
-function nextAfterAudit() { STATE.newUnlockMessage = ''; STATE.phase = 'IDLE_BETWEEN_DAYS'; STATE.audit = null; if (STATE.stats.daysPlayed >= 2) { offerBoons(); save(); render(); return; } save(); afterDayWrap(); }
-// Después de elegir la ventaja: minijuego cada tres días y llamada del Tucu.
-function afterDayWrap() { const ev = STATE.day % 3 === 0; if (STATE.pendingTucu && tucuModal) { render(); return; } if (ev) { startEvents(); return; } maybeTucu(); render(); }
 function maybeTucu() {
   if (!['IDLE_BETWEEN_DAYS', 'AUDIT_MODAL'].includes(STATE.phase)) return;
   const purchased = Number.isFinite(Number(STATE.phonePurchasedDay)) ? Number(STATE.phonePurchasedDay) : null;
@@ -59,7 +75,7 @@ function maybeTucu() {
 function acceptTucu() { const ev = STATE.day % 3 === 0; tucuModal = false; STATE.tucuStatus = 'TRIAL'; STATE.category = 1; STATE.tucuTrialDaysStreak = 0; STATE.hasPhoneCalled = true; STATE.pendingTucu = false; save(); toast(`El Tucu te incorporó a Planta Transitoria: ${careerText(careerStep())}.`); if (ev && STATE.phase === 'IDLE_BETWEEN_DAYS') startEvents(); else render(); }
 const RING_COOLDOWN = 120;
 const ringCooldownPct = () => Math.round(clamp(STATE.ringCooldown / RING_COOLDOWN * 100, 0, 100));
-function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el Anillo.'); return; } if (STATE.ringCooldown > 0) { toast('El Anillo sigue recargando.'); return; } STATE.ringActiveTime = 15; STATE.ringCooldown = RING_COOLDOWN; playSfx('ring'); spawnJuice('¡ANILLO ×2!', 'good', 48, 38); toast('¡Frenesí Green Lantern ×2 por 15s!'); save(); render(); }
+function useRing() { if (STATE.setup.anillo !== 1) { toast('Aún no compraste el Anillo.'); return; } if (STATE.ringCooldown > 0) { toast('El Anillo sigue recargando.'); return; } STATE.ringActiveTime = ruleOn('Lantern Team') ? 25 : 15; STATE.ringCooldown = RING_COOLDOWN; playSfx('ring'); spawnJuice('¡ANILLO ×2!', 'good', 48, 38); toast(`¡Frenesí Green Lantern ×2 por ${STATE.ringActiveTime} s!`); save(); render(); }
 
 /* Comer: solo pausa el reloj de la jornada sin bloquear el juego ni la Oficina */
 function startFoodBreak() {
@@ -144,15 +160,6 @@ function activateOfficeSkill(id) {
 }
 
 function promote() { if (STATE.tucuStatus !== 'PERMANENT' || STATE.category <= 1) return; const c = categoryCost(); if (!spend(c)) { toast('No alcanzan los Sebacoins.'); return; } STATE.category--; save(); render(); toast(`¡Promoción! Categoría ${STATE.category}: ${careerText(careerStep())}.`); }
-function completePrestige() {
-  if (STATE.totalSebacoinsThisMonth < prestigeThreshold()) { prestigeConfirmOpen = false; render(); return; }
-  const nextPoints = (STATE.seniorityPoints || 0) + 1, nextCount = (STATE.v05PrestigeCount || 0) + 1;
-  stopAmbient(); const volume = STATE.settings; STATE = migrateState(clone(INITIAL_STATE)); STATE.settings = volume; activeCallEvent = null; STATE.seniorityPoints = nextPoints; STATE.v05PrestigeCount = nextCount; STATE.onboardingSeen = true; STATE.tutorialMode = false;
-  prestigeConfirmOpen = false; activeReveal = null; activeCardModal = null; selectedSebId = null; officeCardContext = null; saveActiveTab('Escritorio'); save();
-  prestigeCelebration = true; clearTimeout(prestigeCelebrationTimer); render(); playSfx('prestige');
-  prestigeCelebrationTimer = setTimeout(() => { prestigeCelebration = false; render(); toast(`Cierre de Mes: +1 Antigüedad (${nextPoints} pts).`); }, 2500);
-}
-
 function surprise() { return STATE.surprise && SURPRISES[STATE.surprise.id]; }
 function startSurprise(id) {
   const ids = Object.keys(SURPRISES);
@@ -164,7 +171,7 @@ function endSurprise(won) {
   const e = surprise(); if (!e) return;
   STATE.surprise = null;
   if (won) STATE.stats.surprisesWon = stat('surprisesWon') + 1;
-  if (won && e.coins) { const c = Math.round(caseValue() * e.coins * (hasAssigned('82') ? 1.05 : 1)); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
+  if (won && e.coins) { const c = Math.round(caseValue() * e.coins ); STATE.dailyNetSebacoins += c; toast(`${e.title} superada: +${money(c)}.`); playSfx('success'); }
   else if (won && e.pack) { STATE.freePacks[e.pack] = (STATE.freePacks[e.pack] || 0) + 1; toast(`${e.title}: ganaste un sobre gratis en El Kiosco.`); playSfx('success'); }
   else if (!won && e.fine) { const f = fineFor(e.fine, 30); STATE.dailyNetSebacoins -= f; toast(`${e.title} no superada: −${money(f)}.`); playSfx('error'); }
   else if (!won && e.pack) toast(`${e.title}: esta vez no hubo premio.`);
@@ -207,15 +214,9 @@ function orderPrize(o) {
 }
 function orderCoins(o) { return Math.round(CONFIG.ticketBase.hit * categoryMultiplier() * setupMultiplier() * orderGoal(o) * (o.reward.coins || 0) / 2); }
 function openOrderModal() {
-  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME'].includes(STATE.phase) || tucuModal || STATE.boonOffer) return;
-  drawCircular(); orderModal = true; save(); render();
-}
-function chooseOrder(id) {
-  orderModal = false;
-  const o = DAY_ORDERS[id];
-  STATE.nextOrder = o && orderOffer().includes(id) && (!o.needs || perk(...o.needs)) ? id : null;
-  startDay();
-  if (STATE.phase !== 'DAY_ACTIVE') render();
+  if (['DAY_ACTIVE', 'EVENTS_MINIGAME', 'SOCKET_MINIGAME', 'ROUTER_QUEST'].includes(STATE.phase) || tucuModal) return;
+  if (daysWorked() < 3) { startDay(); return; } // los dos primeros días son solo para aprender a atender
+  drawCircular(); nightBoon = ''; nightOrder = STATE.nextOrder || ''; orderModal = true; save(); render();
 }
 function beginDayOrder() {
   const id = STATE.nextOrder, o = DAY_ORDERS[id];

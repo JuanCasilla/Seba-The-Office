@@ -3,7 +3,7 @@
 
 const SAVE_KEY = 'seba_into_the_office_save_v1';
 const TAB_SAVE_KEY = 'seba_into_the_office_ui_v2';
-const APP_VERSION = '0.3';
+const APP_VERSION = '0.5';
 const ART = './assets/art/';
 const CARD_ART_DIR = './cartas/';
 const DEV_PASSWORD = 'talkowskideveloper';
@@ -14,6 +14,7 @@ const SEBA_SLOTS = {
   minBet: 10,
   presets: [100, 500, 1000, 5000],
   pairMultiplier: 1.08,
+  tableCases: 8, freeFrom: 10, // hasta el día 10 la mesa tiene tope: 8 expedientes por tirada
   // Retorno esperado ≈ 99%: un par deja una ganancia chica; a la larga la casa apenas gana.
   symbols: [
     { id: 'coffee', name: 'Café', weight: 30, triple: 5 },
@@ -40,7 +41,7 @@ const CONFIG = {
     serverGlobalGrowth: 1.04,
     serverFinalTierMultiplier: 4.5,
     socketPenalty: 60,
-    officeSlots: { baseCost: 500, growth: 1.45, max: 10 },
+    officeSlots: { baseCost: 500, growth: 1.45, base: 8, max: 10 }, // de 8 a 10 con el nodo «Puestos extra»
     authorityRequests: [
       'Blanqueo de clave institucional',
       'Alta de acceso administrativo',
@@ -86,6 +87,26 @@ const CONFIG = {
   specialOdds: [['Raro', 72], ['Épico', 23.5], ['Legendario', 4.5]],
   ticketBase: { hit: 16, minor: -8, major: -18, timeout: 15 },
   callEvents: [
+    { id: 'velador', caller: 'Sala de Profesores', text: '¡CHICOS, DESENCHUFARON EL VELADOR DE LA SALA DE PROFES!', options: [
+      { label: 'Voy con una zapatilla', kind: 'ok', msg: 'Hubo luz. Hubo aplausos. Hubo un velador.' },
+      { label: 'Eso es de Hardware', kind: 'bad', penalty: 55, msg: 'Hardware dice que no es de ellos.' },
+      { label: 'Estudien de día', kind: 'bad_strong', penalty: 110, msg: 'Nota al Decano. Escrita a oscuras.' } ] },
+    { id: 'hardware', caller: 'Hardware', text: 'Nos llegó tu pedido. No es nuestro.', options: [
+      { label: 'Lo anoto en Redmine', kind: 'ok', msg: 'Quedó anotado. Ale casi sonríe.' },
+      { label: '¿Y de quién es?', kind: 'bad', penalty: 50, msg: 'Dos horas de llamada. Sigue sin ser de nadie.' },
+      { label: 'Vengan igual', kind: 'bad_strong', penalty: 105, msg: 'Dijeron que pasan. Hace un mes.' } ] },
+    { id: 'interno', caller: 'Zoppi', text: '¡Mandaron el ticket sin poner el interno!', options: [
+      { label: 'Pedir el interno y reenviarlo', kind: 'ok', msg: 'Era el mismo teléfono desde el que llamaba.' },
+      { label: 'Mandar otro ticket', kind: 'bad', penalty: 55, msg: 'Ahora hay dos tickets sin interno.' },
+      { label: 'Llamalos vos', kind: 'bad_strong', penalty: 110, msg: '¿Con qué teléfono?' } ] },
+    { id: 'voyyo', caller: 'Ale', text: 'Hay que ir a Decanato. ¿Van ustedes o voy yo?', options: [
+      { label: 'Vamos nosotros', kind: 'ok', msg: 'Era una notebook apagada. Ya no.' },
+      { label: 'Ahora vamos', kind: 'bad', penalty: 60, msg: '“¿Ahora cuándo?”' },
+      { label: 'Andá vos', kind: 'bad_strong', penalty: 120, msg: 'Fue. Y volvió con una lista.' } ] },
+    { id: 'misterio', caller: 'Fran', text: 'Apareció un servidor que nadie conocía. Dicen que es ULTRA IMPORTANTE.', options: [
+      { label: 'Anotarlo y hacer backup', kind: 'ok_bonus', bonus: 90, msg: 'Guardaba el menú del buffet de 2011. Se salvó.' },
+      { label: 'Nunca lo vimos', kind: 'bad', penalty: 60, msg: 'Él sí los vio a ustedes.' },
+      { label: 'Apagarlo a ver quién grita', kind: 'bad_strong', penalty: 120, msg: 'Gritaron todos.' } ] },
     { id: 'bedelia', caller: 'Bedelía', text: 'Se colgó el acta de examen y hay 80 alumnos esperando la nota.', options: [
       { label: 'Recuperar el acta del backup', kind: 'ok', msg: 'El acta apareció entera. Bedelía te invita facturas.' },
       { label: 'Que la carguen a mano', kind: 'bad_strong', penalty: 110, msg: '80 alumnos en tu puerta.' },
@@ -148,7 +169,7 @@ const CONFIG = {
 const PERKS = {
   monitor: { marca: [3, .35, .15, 'marca en rojo el dato que no coincide'], freno: [4, .12, .08, 'frena un veredicto equivocado antes de enviarlo'], sugiere: [5, .75, 0, 'una vez por día sugiere un veredicto y acierta'] },
   teclado: { doble: [3, .4, .15, 'deja hacer las dos preguntas juntas (tecla E)'], atajo: [4, .15, .1, 'un acierto suma 2 s a la jornada'] },
-  mouse: { burbuja: [3, .4, .15, 'agranda cada burbuja al anotar eventos'], oro: [4, .08, .06, 'un acierto paga doble'] },
+  mouse: { trampa: [3, .3, .15, 'marca cada correo trampa en la bandeja de entrada'], oro: [4, .08, .06, 'un acierto paga doble'] },
   parlantes: { aviso: [3, .5, .15, 'avisa 3 s antes de que suene el teléfono'], musica: [5, 1, 0, 'suma +5% desde la segunda respuesta seguida'] },
   cafe: { plazo: [4, .35, .15, '+3 s de plazo para un alumno'] },
   silla: { perdon: [4, .3, .1, 'perdona el primer error del día'] },
@@ -176,16 +197,18 @@ const GOALS = [
   { id: 'epico', title: 'Primera carta Épica', target: 1, value: () => ownedOf('Épico'), pack: 'special' },
   { id: 'legendario', title: 'Primer Seba Legendario', target: 1, value: () => ownedOf('Legendario'), cases: 25 },
   { id: 'cartas10', title: 'Juntá 10 cartas distintas', target: 10, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'regular' },
-  { id: 'cartas25', title: 'Juntá 25 cartas distintas', target: 25, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'special' },
+  { id: 'cartas25', title: 'Juntá 25 cartas distintas', target: 25, value: () => Object.keys(STATE.unlockedSebas).length, pack: 'special', cup: 'Taza Gorrinski' },
   { id: 'cartas86', get title() { return `Completá el Multiverso (${CONFIG.cards.length} cartas)`; }, get target() { return CONFIG.cards.length; }, value: () => Object.keys(STATE.unlockedSebas).length, cases: 200 },
   { id: 'marveldc', title: '¿Team Marvel o DC?', target: 1, value: () => ['Marvel', 'DC'].some(g => CONFIG.synergies[g].every(owns)) ? 1 : 0, pack: 'special', cases: 40, badge: () => ['Marvel', 'DC'].map(g => `${g} ${CONFIG.synergies[g].filter(owns).length}/${CONFIG.synergies[g].length}`).join(' · ') },
   { id: 'sinergia', title: 'Completá una sinergia en la Oficina', target: 1, value: () => Object.values(synergyInfo().details).some(d => d.level >= 2) ? 1 : 0, pack: 'special' },
   { id: 'piso', title: 'Desbloqueá los 10 puestos', target: 10, value: () => STATE.officeSlots.length, pack: 'special' },
-  { id: 'casos50', title: 'Resolvé bien 50 expedientes', target: 50, value: () => stat('casesCorrect'), pack: 'regular' },
-  { id: 'casos300', title: 'Resolvé bien 300 expedientes', target: 300, value: () => stat('casesCorrect'), pack: 'special' },
-  { id: 'racha10', title: 'Lográ 10 aciertos seguidos', target: 10, value: () => stat('bestStreak'), cases: 15 },
+  { id: 'casos50', title: 'Resolvé bien 50 expedientes', target: 50, value: () => stat('casesCorrect'), pack: 'regular', cup: 'Taza CEA' },
+  { id: 'casos300', title: 'Resolvé bien 300 expedientes', target: 300, value: () => stat('casesCorrect'), pack: 'special', cup: 'Taza de Ale' },
+  { id: 'racha10', title: 'Lográ 10 aciertos seguidos', target: 10, value: () => stat('bestStreak'), cases: 15, cup: 'Taza Green Lantern' },
   { id: 'auditorias', title: 'Superá 5 auditorías sorpresa', target: 5, value: () => stat('surprisesWon'), pack: 'special' },
-  { id: 'jackpot', title: 'Pegá un trío grande en Seba-Slots', target: 1, value: () => stat('jackpots'), cases: 20 },
+  { id: 'jackpot', title: 'Pegá un trío grande en Seba-Slots', target: 1, value: () => stat('jackpots'), cases: 20, cup: 'Taza Seba-Slots' },
+  { id: 'planta', title: 'Pasá a Planta Permanente', target: 1, value: () => STATE.tucuStatus === 'PERMANENT' ? 1 : 0, cases: 20, cup: 'Taza El Tucu' },
+  { id: 'visitas', title: 'Atendé a 6 Sebas del multiverso', target: 6, value: () => Object.keys(STATE.visits).length, pack: 'special', cup: 'Taza Retro CRT' },
   { id: 'equipo', title: 'Comprá 25 mejoras', target: 25, value: () => totalSetupUpgrades(), cases: 30 }
 ];
 
