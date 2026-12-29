@@ -1,4 +1,4 @@
-# Seba: The Office v0.5
+# Seba: The Office v0.5.1
 
 1. Descomprimí el zip.
 2. Abrí `index.html` con Chrome o Edge. No hace falta instalar nada.

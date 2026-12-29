@@ -135,6 +135,8 @@ const SFX = {
   error: () => { AudioEngine.tone(196, 0, .18, 'sawtooth', .05, 110); AudioEngine.tone(147, .14, .28, 'sawtooth', .05, 80); },
   stamp: () => { AudioEngine.tone(180, .05, .12, 'sine', .12, 55); AudioEngine.noise(.05, .07, .09, 900); },
   'pack-open': () => { AudioEngine.noise(0, .32, .12, 1200, 6000); AudioEngine.noise(.14, .18, .08, 3500, 800); AudioEngine.tone(220, .05, .45, 'sawtooth', .025, 880); sfxSparkle(.3, 5); },
+  // Portón: la cadena que corre, el golpe contra el mostrador y el rebote.
+  gate: () => { for (let i = 0; i < 9; i++) AudioEngine.noise(i * .054, .045, .05 + i * .007, 2800 - i * 190, 900); AudioEngine.tone(70, 0, .5, 'sawtooth', .03, 150); sfxBoom(.5); AudioEngine.noise(.5, .32, .17, 2200, 180); AudioEngine.tone(415, .5, .45, 'square', .035, 370); AudioEngine.tone(277, .5, .55, 'triangle', .07, 255); AudioEngine.tone(130, .69, .2, 'sine', .1, 50); AudioEngine.noise(.69, .09, .08, 900, 300); },
   'roulette-stop': () => { sfxBoom(); AudioEngine.tone(1319, .02, .5, 'triangle', .08); AudioEngine.tone(1976, .05, .5, 'sine', .04); },
   // Un sonido propio por rareza.
   'reveal-common': () => { AudioEngine.tone(430, 0, .07, 'sine', .14, 170); AudioEngine.noise(0, .04, .06, 2600); },
