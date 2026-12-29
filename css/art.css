@@ -2,7 +2,7 @@
 .nav .tab-art { width: 24px; height: 24px; object-fit: contain; }
 
 /* Oficina */
-.of-floor { background: #2a2420 url('../assets/art/ui/piso.jpg') center top / cover; image-rendering: auto; }
+.of-floor { background: #2a2420 url('../assets/art/ui/piso.webp') center top / cover; image-rendering: auto; }
 .of-desk { background: none; border-color: transparent; }
 .of-desk.of-locked { opacity: 1; }
 .of-label { text-shadow: 0 1px 0 #000; }
@@ -24,7 +24,7 @@
 .collection-group.rarity-legendary { --rc: var(--legendary); }
 
 /* Kiosco: el precio va sobre un pizarrón colgante */
-.ks-tag { background: url('../assets/art/ui/etiqueta.png') center / 100% 100% no-repeat; padding: calc(2.6 * var(--u)) calc(1.4 * var(--u)) calc(1.1 * var(--u)); }
+.ks-tag { background: url('../assets/art/ui/etiqueta.webp') center / 100% 100% no-repeat; padding: calc(2.6 * var(--u)) calc(1.4 * var(--u)) calc(1.1 * var(--u)); }
 
 /* Cartas grandes: el puesto es más alto y la carta se apoya sobre el escritorio. */
 .of-desks .of-desk { width: min(calc(100cqw / var(--cols) - 10px), calc((100cqh / var(--rows) - 34px) / 1.2)); }
@@ -51,7 +51,7 @@
 /* Sala de Servidores ilustrada: la escena mantiene su proporción y la heladera y la puerta se apoyan encima. */
 @media (min-width: 901px) {
   .srv-main .srv-console { flex: 0 0 auto; align-self: center; width: min(100%, calc((100dvh - 190px) * 16 / 9)); min-width: min(100%, 760px); min-height: 0; aspect-ratio: 16 / 9; }
-  .srv-console .srv-cabinet, .srv-console.open .srv-cabinet { position: relative; display: block; flex: 1 1 0; min-height: 0; padding: 0; background: url('../assets/art/ui/servidores.jpg') center / cover; }
+  .srv-console .srv-cabinet, .srv-console.open .srv-cabinet { position: relative; display: block; flex: 1 1 0; min-height: 0; padding: 0; background: url('../assets/art/ui/servidores.webp') center / cover; }
   /* Luces sobre los cuatro racks pintados (posiciones en % de la imagen). */
   .srv-console .srv-racks { display: block; position: absolute; inset: 0; pointer-events: none; }
   .srv-console .srv-rack { position: absolute; top: 28%; height: 46%; width: 7.4%; padding: 0; gap: 0; justify-content: space-between; background: none; border: 0; }

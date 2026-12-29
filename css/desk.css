@@ -19,7 +19,7 @@
 /* Reflejo del vidrio sobre la persona. */
 .booth-citizen::after { content: ''; position: absolute; inset: 0; background: linear-gradient(118deg, transparent 48%, rgba(255, 248, 230, .16) 50%, rgba(255, 248, 230, .16) 53%, transparent 55%, transparent 58%, rgba(255, 248, 230, .1) 59%, transparent 62%); }
 /* La bandeja se vuelve a dibujar por delante. */
-.dk-tray { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url('../assets/art/fondo.jpg') 0 0 / 100% 100%; clip-path: polygon(56.2% 55.2%, 57.6% 54%, 57.6% 48%, 58.8% 46.7%, 67.8% 47.4%, 69.6% 49.8%, 69.6% 54.6%, 70.6% 55.4%, 67% 57.8%, 56.2% 56.2%); }
+.dk-tray { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: url('../assets/art/fondo.webp') 0 0 / 100% 100%; clip-path: polygon(56.2% 55.2%, 57.6% 54%, 57.6% 48%, 58.8% 46.7%, 67.8% 47.4%, 69.6% 49.8%, 69.6% 54.6%, 70.6% 55.4%, 67% 57.8%, 56.2% 56.2%); }
 .booth-closed-sign { position: absolute; left: 64.5%; top: 32%; translate: -50% 0; padding: 6px 14px; background: rgba(24, 27, 34, .9); border: 3px solid var(--wood-light); border-radius: 10px; font-size: 13px; text-align: center; white-space: nowrap; }
 .citizen-speech { position: absolute; right: 43.5%; top: max(21%, calc((var(--w) * 9 / 16 - 100cqh) * .7 + 44px)); max-width: 20%; z-index: 8; padding: 8px 12px; background: var(--text-main); color: #241a12; border: 3px solid var(--ink); border-radius: 12px; font-size: 13px; }
 .citizen-speech::before { content: ''; position: absolute; right: -12px; top: 14px; border: 6px solid transparent; border-left: 9px solid var(--text-main); }
@@ -144,7 +144,7 @@
 .dossier-note.bad { border-color: var(--reject); color: #a3261b; background: rgba(231, 76, 60, .14); font-weight: 800; }
 .dossier-note.hintv { font-weight: 700; }
 /* En pantallas menos apaisadas el expediente se angosta para que la ventanilla entre casi entera. */
-.dk-viewport::before { content: ''; position: absolute; inset: -12px; background: url('../assets/art/fondo.jpg') top center / cover; filter: blur(7px) brightness(.55); }
+.dk-viewport::before { content: ''; position: absolute; inset: -12px; background: url('../assets/art/fondo.webp') top center / cover; filter: blur(7px) brightness(.55); }
 @media (min-width: 1000px) and (max-aspect-ratio: 2/1) { .dk-main { grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px); } }
 .buff-badge.debuff { border-color: var(--reject); color: #ffb4ac; }
 .buff-badge.debuff em { background: var(--reject); }

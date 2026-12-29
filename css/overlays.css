@@ -144,7 +144,7 @@ body:has(.pk-reveal) [class*="toast"] { display: none; }
 .order-bills { font-size: 13px; color: var(--text-muted); }
 
 /* Menú principal */
-.title-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; overflow: auto; padding: 12px; background: linear-gradient(rgba(20, 17, 31, .82), rgba(20, 17, 31, .94)), url('../assets/art/fondo.jpg') center / cover; animation: tsFade .4s ease-out; }
+.title-screen { position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; overflow: auto; padding: 12px; background: linear-gradient(rgba(20, 17, 31, .82), rgba(20, 17, 31, .94)), url('../assets/art/fondo.webp') center / cover; animation: tsFade .4s ease-out; }
 .title-screen.leaving { animation: tsOut .38s ease-in forwards; pointer-events: none; }
 .ts-content { display: flex; flex-direction: column; align-items: center; gap: clamp(4px, 1.4vh, 14px); text-align: center; }
 .ts-title { margin: 0; font-size: clamp(38px, min(9vw, 13vh), 104px); line-height: 1; color: var(--cream); text-shadow: 0 5px 0 var(--ink), 0 9px 18px rgba(0, 0, 0, .6); animation: tsDrop .7s cubic-bezier(.2, 1.5, .4, 1) both; }
